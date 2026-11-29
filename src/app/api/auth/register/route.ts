@@ -1,18 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getAuth } from '@/lib/auth/server'
+import { queryOne } from '@/lib/db'
+import { deleteRowById, insertRow } from '@/lib/sql-helpers'
+import { errorMessage, fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
-
+// Multi-tenant shop signup, converted 1:1 (the flow itself is unchanged;
+// the open rebrand-or-remove decision on /auth/register still stands).
+//
+// Order of steps is deliberate: slug check → shop → seed → auth user →
+// admin_users link. The auth user is created AFTER the SQL steps, so a
+// failure before it needs only SQL rollbacks. Better Auth's server API
+// has no way to delete another user's account (deleteUser deletes the
+// session user), so if the final admin_users insert fails after the user
+// was created, the shop + seed are rolled back but the auth user stays
+// orphaned in Neon Auth — that is the one known limitation here.
+//
+// Creating the user via the server API never establishes a browser
+// session (no cookie is set), which matches the original
+// supabaseAdmin.auth.admin.createUser behavior.
 export async function POST(request: NextRequest) {
-  let createdUserId: string | null = null
-  let createdShopId: number | null = null
+  let createdShopId: string | null = null
 
   try {
-    const body = await request.json()
+    const body = (await request.json()) as {
+      email?: string
+      password?: string
+      shopName?: string
+      shopSlug?: string
+      shopPhone?: string
+      shopAddress?: string
+      shopLogo?: string
+    }
     const { email, password, shopName, shopSlug, shopPhone, shopAddress, shopLogo } = body
 
     // 1. التحقق من المدخلات
@@ -27,13 +47,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. التحقق من فرادة الـ slug في قاعدة البيانات
-    const { data: existingShop, error: slugCheckError } = await supabaseAdmin
-      .from('shops')
-      .select('id')
-      .eq('slug', trimmedSlug)
-      .maybeSingle()
-
-    if (slugCheckError) {
+    let existingShop: { id: string } | null
+    try {
+      existingShop = await queryOne<{ id: string }>(
+        `SELECT id FROM public.shops WHERE slug = $1`,
+        [trimmedSlug],
+      )
+    } catch {
       return jsonError('حدث خطأ أثناء التحقق من توفر رابط المحل', 500)
     }
 
@@ -41,57 +61,27 @@ export async function POST(request: NextRequest) {
       return jsonError('رابط المحل هذا محجوز مسبقاً، يرجى اختيار رابط آخر', 400)
     }
 
-    // 3. إنشاء المستخدم في Supabase Auth باستخدام Service Role لكي يفعل الحساب فوراً
-    const { data: userData, error: userCreationError } = await supabaseAdmin.auth.admin.createUser({
-      email: email.trim().toLowerCase(),
-      password: password,
-      email_confirm: true,
-    })
+    const normalizedEmail = email.trim().toLowerCase()
 
-    if (userCreationError || !userData.user) {
-      return jsonError(userCreationError?.message || 'فشل إنشاء حساب المستخدم الصلاحي', 500)
-    }
-
-    createdUserId = userData.user.id
-
-    // 4. إدراج المحل الجديد في جدول shops
-    const { data: shopData, error: shopInsertionError } = await supabaseAdmin
-      .from('shops')
-      .insert({
+    // 3. إدراج المحل الجديد في جدول shops
+    const shopData = await insertRow<{ id: string }>(
+      'public.shops',
+      {
         name: shopName.trim(),
         slug: trimmedSlug,
-        owner_email: email.trim().toLowerCase(),
+        owner_email: normalizedEmail,
         is_active: true,
-      })
-      .select('id')
-      .single()
+      },
+      ['name', 'slug', 'owner_email', 'is_active'],
+    )
 
-    if (shopInsertionError || !shopData) {
-      // Rollback: حذف حساب المستخدم إذا فشلت هذه الخطوة
-      await supabaseAdmin.auth.admin.deleteUser(createdUserId)
-      return jsonError(shopInsertionError?.message || 'فشل تسجيل بيانات المحل الجديد', 500)
+    if (!shopData) {
+      return jsonError('فشل تسجيل بيانات المحل الجديد', 500)
     }
 
     createdShopId = shopData.id
 
-    // 5. ربط مستخدم الأدمن بالمحل الجديد في جدول admin_users
-    const { error: adminUserLinkError } = await supabaseAdmin
-      .from('admin_users')
-      .insert({
-        user_id: createdUserId,
-        email: email.trim().toLowerCase(),
-        shop_id: createdShopId,
-        is_active: true,
-      })
-
-    if (adminUserLinkError) {
-      // Rollback: حذف المحل والمستخدم إذا فشلت هذه الخطوة
-      await supabaseAdmin.from('shops').delete().eq('id', createdShopId)
-      await supabaseAdmin.auth.admin.deleteUser(createdUserId)
-      return jsonError(adminUserLinkError.message || 'فشل ربط المستخدم بالمحل', 500)
-    }
-
-    // 6. تهيئة إعدادات المحل وقاعدة البيانات الافتراضية له في smart_invoice_data
+    // 4. تهيئة إعدادات المحل وقاعدة البيانات الافتراضية له في smart_invoice_data
     const defaultSettings = {
       shopName: shopName.trim(),
       shopAddress: shopAddress.trim(),
@@ -103,28 +93,63 @@ export async function POST(request: NextRequest) {
       maintenanceJobs: [],
     }
 
-    // منتجات افتراضية لمساعدة المحل على البدء فوراً
-    const defaultProducts = [
-      { sku: "IPH16PM", name: "iPhone 16 Pro Max", cost: 0, price: 0, stock: 0, colors: ["بدون لون", "تيتانيوم صحراوي", "تيتانيوم طبيعي", "تيتانيوم أبيض", "تيتانيوم أسود"], capacities: ["بدون سعة", "256GB", "512GB", "1TB"] },
-      { sku: "IPH16P", name: "iPhone 16 Pro", cost: 0, price: 0, stock: 0, colors: ["بدون لون", "تيتانيوم صحراوي", "تيتانيوم طبيعي", "تيتانيوم أبيض", "تيتانيوم أسود"], capacities: ["بدون سعة", "128GB", "256GB", "512GB", "1TB"] },
-      { sku: "IPH15PM", name: "iPhone 15 Pro Max", cost: 0, price: 0, stock: 0, colors: ["بدون لون", "تيتانيوم طبيعي", "تيتانيوم أزرق", "تيتانيوم أبيض", "تيتانيوم أسود"], capacities: ["بدون سعة", "256GB", "512GB", "1TB"] }
-    ]
+    let seed: { id: string } | null
+    try {
+      seed = await insertRow<{ id: string }>(
+        'public.smart_invoice_data',
+        {
+          id: createdShopId,
+          invoices: [],
+          customers: [],
+          settings: defaultSettings,
+        },
+        ['id', 'invoices', 'customers', 'settings'],
+      )
+    } catch (error) {
+      await deleteRowById('public.shops', createdShopId)
+      return jsonError('فشل تهيئة قاعدة البيانات الافتراضية للمحل الجديد: ' + errorMessage(error), 500)
+    }
 
-    const { error: seedError } = await supabaseAdmin
-      .from('smart_invoice_data')
-      .insert({
-        id: createdShopId,
-        invoices: [],
-        customers: [],
-        settings: defaultSettings,
-      })
+    if (!seed) {
+      await deleteRowById('public.shops', createdShopId)
+      return jsonError('فشل تهيئة قاعدة البيانات الافتراضية للمحل الجديد', 500)
+    }
 
-    if (seedError) {
-      // Rollback: تنظيف كامل البيانات لضمان عدم حدوث تعليق
-      await supabaseAdmin.from('admin_users').delete().eq('user_id', createdUserId)
-      await supabaseAdmin.from('shops').delete().eq('id', createdShopId)
-      await supabaseAdmin.auth.admin.deleteUser(createdUserId)
-      return jsonError('فشل تهيئة قاعدة البيانات الافتراضية للمحل الجديد: ' + seedError.message, 500)
+    // 5. إنشاء المستخدم في Neon Managed Auth (email+password).
+    // signUp.email requires a name — the shop name is used.
+    const { data: userData, error: userCreationError } = await getAuth().signUp.email({
+      name: shopName.trim(),
+      email: normalizedEmail,
+      password,
+    })
+
+    if (userCreationError || !userData?.user) {
+      // Rollback: حذف المحل (يحذف معه سجل smart_invoice_data تلقائياً
+      // عبر ON DELETE CASCADE)
+      await deleteRowById('public.shops', createdShopId)
+      return jsonError(userCreationError?.message || 'فشل إنشاء حساب المستخدم الصلاحي', 500)
+    }
+
+    const createdUserId = userData.user.id
+
+    // 6. ربط مستخدم الأدمن بالمحل الجديد في جدول admin_users.
+    // (admin_users has no shop_id column — the shop is resolved through
+    // shops.owner_email = admin_users.email, see lib/auth/admin.ts.)
+    const link = await insertRow<{ id: string }>(
+      'public.admin_users',
+      {
+        user_id: createdUserId,
+        email: normalizedEmail,
+        is_active: true,
+      },
+      ['user_id', 'email', 'is_active'],
+    )
+
+    if (!link) {
+      // Rollback: حذف المحل (والـ seed معه عبر CASCADE). The auth user
+      // cannot be deleted server-side — see the header note.
+      await deleteRowById('public.shops', createdShopId)
+      return jsonError('فشل ربط المستخدم بالمحل', 500)
     }
 
     // 7. الرد بنجاح التسجيل
@@ -133,10 +158,7 @@ export async function POST(request: NextRequest) {
       message: 'تم تسجيل المحل وتهيئة النظام بالكامل بنجاح!',
       shopSlug: trimmedSlug,
     })
-
   } catch (error) {
-    // معالجة استثنائية عامة
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء المعالجة'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

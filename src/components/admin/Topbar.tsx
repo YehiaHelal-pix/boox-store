@@ -2,7 +2,6 @@
 
 import { IoNotificationsOutline, IoSearchOutline, IoPersonCircleOutline, IoMenuOutline } from 'react-icons/io5'
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 interface TopbarProps {
   onMenuClick?: () => void;
@@ -10,12 +9,14 @@ interface TopbarProps {
 
 export default function Topbar({ onMenuClick }: TopbarProps) {
   const [userEmail, setUserEmail] = useState<string | null>(null)
-  
+
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
-      setUserEmail(data.user?.email || null)
-    })
+    fetch('/api/admin/session')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { email?: string | null } | null) => {
+        setUserEmail(data?.email ?? null)
+      })
+      .catch(() => setUserEmail(null))
   }, [])
 
   return (

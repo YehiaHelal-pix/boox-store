@@ -2,7 +2,16 @@
 
 ## Project
 Boox Store ("ملك التفاح") — iPhone, accessories, and repair shop.
-Stack: Next.js 15, React 19, TypeScript, Tailwind v4, Supabase, Zustand, framer-motion 11.
+Stack: Next.js 16, React 19, TypeScript, Tailwind v4, Neon Postgres, Better Auth (Neon Managed), Zustand, framer-motion 11.
+
+## Engineering principles (owner's standing bar, 2026-11-29)
+World-class, professional, and easy to develop/extend — for the code as much as the design:
+- One place for each concern: data access in `src/lib/db.ts` + `queries.ts`, auth in `src/lib/auth/*`, shared logic in helpers — never the same SQL or check copy-pasted across routes. Route files stay thin.
+- Typed everywhere: every table has a type in `src/types/database.ts`; no `any` where a real type exists.
+- The database evolves through versioned migration files (`neon/0001_init.sql`, `0002_...`, ...) — never an undocumented change on the live DB.
+- No hardcoded values: shop settings (WhatsApp, socials, contact) come from the admin settings, never from code.
+- Every change keeps `tsc` + `build` green (CI enforces it).
+- Build the foundation with full strength and no rushing — quality over speed; verify every step (owner's mandate, 2026-11-29).
 
 ## Workflow (non-negotiable)
 - Work ONLY on branch `boox-store-2`. Never commit to `main`.
@@ -35,6 +44,7 @@ Stack: Next.js 15, React 19, TypeScript, Tailwind v4, Supabase, Zustand, framer-
 
 ## Build lesson (do not reintroduce)
 - The build runs with NO Supabase env vars, so it must pass without them. Never create a Supabase client during render/prerender — only inside event handlers, effects, or per-request server code. Admin pages that fetch live data must be `force-dynamic`.
+- **Next.js 16 (upgraded 2026-11-29, codemod + manual review):** Next 16.4.6, React 19.3.1, Turbopack build by default. The auth gate lives in `src/proxy.ts` (NOT `middleware.ts` — renamed by the 16 upgrade; the export must be named `proxy` or the gate silently stops running). `npm install` works cleanly — no `--legacy-peer-deps` needed anymore (the @neondatabase/auth Next >= 16 peer is satisfied). Auth + DB clients are created lazily (see `src/lib/db.ts`, `src/lib/auth/server.ts`) so the build never needs env vars.
 
 ## Notes
 - `اقساط/` is a separate standalone app with its own config; it is excluded from this repo's root typecheck — do not include it in store builds.

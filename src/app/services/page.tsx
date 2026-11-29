@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { createClient } from '@/lib/supabase/client'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { uploadFiles } from '@/lib/client-uploads'
 
 const ALL_MODELS = [
   'iPhone 16 Pro Max', 'iPhone 16 Pro', 'iPhone 16 Plus', 'iPhone 16', 'iPhone 15 Pro Max', 'iPhone 15 Pro', 'iPhone 15 Plus', 'iPhone 15', 'iPhone 14 Pro Max', 'iPhone 14 Pro', 'iPhone 14 Plus', 'iPhone 14', 'iPhone 13 Pro Max', 'iPhone 13 Pro', 'iPhone 13', 'iPhone 13 mini', 'iPhone 12 Pro Max', 'iPhone 12 Pro', 'iPhone 12', 'iPhone 12 mini', 'iPhone 11 Pro Max', 'iPhone 11 Pro', 'iPhone 11', 'iPhone XS Max', 'iPhone XS', 'iPhone XR', 'iPhone X', 'iPhone 8 Plus', 'iPhone 8', 'iPhone SE (3rd gen)', 'iPhone SE (2nd gen)',
@@ -44,13 +43,11 @@ async function compressImg(file: File): Promise<Blob> {
   }
 }
 
-async function uploadImg(supabase: SupabaseClient, file: File, prefix: string) {
+async function uploadImg(file: File, subdir: string) {
   try {
     const blob = await compressImg(file)
-    const name = `${prefix}-${Date.now()}.jpg`
-    const { error } = await supabase.storage.from('trade-media').upload(name, blob, { contentType: 'image/jpeg' })
-    if (error) throw error
-    return supabase.storage.from('trade-media').getPublicUrl(name).data.publicUrl
+    const urls = await uploadFiles([new File([blob], file.name, { type: 'image/jpeg' })], subdir)
+    return urls[0] ?? null
   } catch {
     return null
   }
@@ -114,17 +111,20 @@ export default function ServicesPage() {
     setShowProgress(true)
     setProgressWidth('30%')
     try {
-      const supabase = createClient()
       const mediaUrls: string[] = []
       for (const file of mediaFiles) {
-        const u = await uploadImg(supabase, file, 'mt')
+        const u = await uploadImg(file, 'maintenance')
         if (u) mediaUrls.push(u)
       }
       setProgressWidth('70%')
-      const { error } = await supabase.from('maintenance_requests').insert([{
-        customer_name: name, customer_phone: phone, device_model: deviceModel, issue_description: description, notes: '', media_urls: mediaUrls
-      }])
-      if (error) throw error
+      const response = await fetch('/api/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: name, customer_phone: phone, device_model: deviceModel, issue_description: description, notes: '', media_urls: mediaUrls,
+        }),
+      })
+      if (!response.ok) throw new Error('فشل إرسال طلب الصيانة')
       setProgressWidth('100%')
       setSuccessMsg('تم إرسال طلبك بنجاح! سنتواصل معك قريباً.')
     } catch {
@@ -152,17 +152,20 @@ export default function ServicesPage() {
     setShowProgress(true)
     setProgressWidth('30%')
     try {
-      const supabase = createClient()
       const mediaUrls: string[] = []
       for (const file of mediaFiles) {
-        const u = await uploadImg(supabase, file, 'tr')
+        const u = await uploadImg(file, 'trade')
         if (u) mediaUrls.push(u)
       }
       setProgressWidth('70%')
-      const { error } = await supabase.from('trade_requests').insert([{
-        customer_name: name, customer_phone: phone, device_model: `${deviceModel} - ${storageSize}`, device_condition: condition, desired_model: desiredDevice, notes: '', media_urls: mediaUrls
-      }])
-      if (error) throw error
+      const response = await fetch('/api/trade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: name, customer_phone: phone, device_model: `${deviceModel} - ${storageSize}`, device_condition: condition, desired_model: desiredDevice, notes: '', media_urls: mediaUrls,
+        }),
+      })
+      if (!response.ok) throw new Error('فشل إرسال طلب الاستبدال')
       setProgressWidth('100%')
       setSuccessMsg('تم إرسال طلب الاستبدال! سنقيّم جهازك ونتواصل معك.')
     } catch {

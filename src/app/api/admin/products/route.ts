@@ -8,15 +8,12 @@ import {
   removeUploadedProductImages,
   resolveUniqueProductSlug,
 } from '@/lib/admin-products'
-import { buildProductWritePayload, normalizeProductRow } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { buildProductWritePayload, normalizeProductRow, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
+import { insertRow } from '@/lib/sql-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { ProductRow } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function POST(request: NextRequest) {
   const access = await requireAdminApiAccess()
@@ -51,14 +48,14 @@ export async function POST(request: NextRequest) {
     payload.slug = await resolveUniqueProductSlug(input.name)
     payload.created_at = new Date().toISOString()
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .insert(payload)
-      .select('*')
-      .single()
+    const data = await insertRow<ProductRow>(
+      'public.products',
+      payload as Record<string, unknown>,
+      PRODUCT_WRITE_COLUMNS,
+    )
 
-    if (error) {
-      throw new Error(error.message)
+    if (!data) {
+      throw new Error('فشل إنشاء المنتج')
     }
 
     await logAdminActivity({
@@ -71,7 +68,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories)), { status: 201 })
   } catch (error) {
     await removeUploadedProductImages(uploadedImagePaths)
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

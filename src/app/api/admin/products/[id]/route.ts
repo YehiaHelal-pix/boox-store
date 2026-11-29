@@ -8,15 +8,12 @@ import {
   parseAdminProductFormData,
   removeUploadedProductImages,
 } from '@/lib/admin-products'
-import { buildProductWritePayload, normalizeCondition, normalizeProductRow, slugify } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { buildProductWritePayload, normalizeCondition, normalizeProductRow, slugify, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
+import { updateRowById } from '@/lib/sql-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { ProductRow } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function PUT(
   request: NextRequest,
@@ -70,18 +67,15 @@ export async function PUT(
 
     payload.slug = input.name?.trim() && input.name.trim() !== existing.name ? slugify(input.name) : existing.slug
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .update({
-        ...payload,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', existing.id)
-      .select('*')
-      .single()
+    const data = await updateRowById<ProductRow>(
+      'public.products',
+      { ...payload, updated_at: new Date().toISOString() } as Record<string, unknown>,
+      PRODUCT_WRITE_COLUMNS,
+      existing.id,
+    )
 
-    if (error) {
-      throw new Error(error.message)
+    if (!data) {
+      throw new Error('فشل تحديث المنتج')
     }
 
     await logAdminActivity({
@@ -95,7 +89,6 @@ export async function PUT(
     return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories)))
   } catch (error) {
     await removeUploadedProductImages(uploadedImagePaths)
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

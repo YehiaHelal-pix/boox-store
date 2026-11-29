@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { normalizeDashboardStats } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { queryOne } from '@/lib/db'
+import { fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function GET(request: NextRequest) {
   const access = await requireAdminApiAccess()
@@ -16,15 +13,16 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data, error } = await supabaseAdmin.from('dashboard_stats').select('*').single()
+    const data = await queryOne<Record<string, unknown>>(
+      `SELECT * FROM public.dashboard_stats WHERE id = 1`,
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('إحصائيات اللوحة غير موجودة', 500)
     }
 
-    return NextResponse.json(normalizeDashboardStats((data ?? {}) as Record<string, unknown>))
+    return NextResponse.json(normalizeDashboardStats(data))
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

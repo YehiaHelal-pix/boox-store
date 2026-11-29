@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { isAdminUser, sanitizeAdminNextPath } from '@/lib/auth/admin'
-import { createClient } from '@/lib/supabase/server'
 
 const DEFAULT_ADMIN_USERNAME = 'box2026'
 
@@ -58,22 +57,40 @@ export async function POST(request: Request) {
     return NextResponse.redirect(buildLoginUrl(request, 'invalid_credentials', nextPath), { status: 303 })
   }
 
-  const supabase = await createClient()
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
+  // Sign in through the app's own auth proxy (/api/auth/*), which is the
+  // SDK handler: it sets the session cookie on its response. The server
+  // API (getAuth().signIn.email) only verifies credentials and returns
+  // the session data — it never sets a browser cookie, so a redirect
+  // built from it alone would land unauthenticated.
+  const authResponse = await fetch(new URL('/api/auth/sign-in/email', request.url), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
   })
 
-  if (error || !data.user) {
+  let authData: { user?: { id: string } } | null = null
+  try {
+    authData = (await authResponse.json()) as { user?: { id: string } }
+  } catch {
+    authData = null
+  }
+
+  if (!authResponse.ok || !authData?.user) {
     return NextResponse.redirect(buildLoginUrl(request, 'invalid_credentials', nextPath), { status: 303 })
   }
 
-  const isAdmin = await isAdminUser(data.user.id)
+  const isAdmin = await isAdminUser(authData.user.id)
 
   if (!isAdmin) {
-    await supabase.auth.signOut()
+    // No cookies are forwarded, so the browser never receives the
+    // session created above — it stays orphaned upstream and expires
+    // untouched.
     return NextResponse.redirect(buildLoginUrl(request, 'not_admin', nextPath), { status: 303 })
   }
 
-  return NextResponse.redirect(new URL(nextPath, request.url), { status: 303 })
+  const success = NextResponse.redirect(new URL(nextPath, request.url), { status: 303 })
+  for (const cookie of authResponse.headers.getSetCookie()) {
+    success.headers.append('Set-Cookie', cookie)
+  }
+  return success
 }

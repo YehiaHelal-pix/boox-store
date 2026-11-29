@@ -1,6 +1,5 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 export interface CustomerData {
     name: string
@@ -47,17 +46,24 @@ export function useCustomer() {
         setIsLoaded(true)
     }, [])
 
-    const syncToSupabase = async (sid: string, data: CustomerData) => {
+    const syncToServer = async (sid: string, data: CustomerData) => {
         if (!sid) return
-        const sb = createClient()
-        await sb.from('customer_sessions').upsert({
-            session_id: sid,
-            name: data.name,
-            phone: data.phone,
-            viewed_products: data.viewed_products,
-            favorite_ids: data.favorite_ids,
-            last_seen: new Date().toISOString()
-        }, { onConflict: 'session_id' })
+        try {
+            await fetch('/api/customer-sessions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: sid,
+                    name: data.name,
+                    phone: data.phone,
+                    viewed_products: data.viewed_products,
+                    favorite_ids: data.favorite_ids,
+                }),
+            })
+        } catch (e) {
+            // Best-effort sync: the local copy is the source of truth.
+            console.error('Failed to sync customer session', e)
+        }
     }
 
     const saveCustomer = (update: Partial<CustomerData>) => {
@@ -66,7 +72,7 @@ export function useCustomer() {
             localStorage.setItem(CUSTOMER_KEY, JSON.stringify(next))
             if (next.name) document.cookie = `boox_customer_name=${encodeURIComponent(next.name)}; path=/; max-age=31536000`
             if (next.phone) document.cookie = `boox_customer_phone=${encodeURIComponent(next.phone)}; path=/; max-age=31536000`
-            if (sessionId) syncToSupabase(sessionId, next)
+            if (sessionId) syncToServer(sessionId, next)
             return next
         })
     }
@@ -77,7 +83,7 @@ export function useCustomer() {
         localStorage.removeItem(CUSTOMER_KEY)
         document.cookie = 'boox_customer_name=; path=/; max-age=0'
         document.cookie = 'boox_customer_phone=; path=/; max-age=0'
-        if (sessionId) syncToSupabase(sessionId, empty)
+        if (sessionId) syncToServer(sessionId, empty)
     }
 
     return { customer, saveCustomer, clearCustomer, isLoaded, sessionId }

@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { Phone, User, Send, CheckCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { useToastStore } from '@/components/ui/Toast'
 import { useCustomer } from '@/hooks/useCustomer'
 
@@ -34,14 +33,17 @@ export default function CallbackForm({ productId }: { productId: string }) {
 
         setLoading(true)
         try {
-            const sb = createClient()
-            const { error } = await sb.from('callback_requests').insert({
-                customer_name: form.name,
-                customer_phone: form.phone,
-                product_id: productId
+            const response = await fetch('/api/callbacks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customer_name: form.name,
+                    customer_phone: form.phone,
+                    product_id: productId,
+                }),
             })
 
-            if (error) throw error
+            if (!response.ok) throw new Error('فشل إرسال الطلب')
             setSubmitted(true)
             addToast('تم استلام طلبك، سنتصل بك قريباً', 'success')
         } catch (err) {

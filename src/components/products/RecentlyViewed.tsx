@@ -1,8 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { normalizeProductRow } from '@/lib/products'
-import type { Category, Product, ProductRow } from '@/types/database'
+import type { Product } from '@/types/database'
 import { useCustomer } from '@/hooks/useCustomer'
 import ProductCard from './ProductCard'
 import { Clock } from 'lucide-react'
@@ -24,25 +22,19 @@ export default function RecentlyViewed({ excludeId }: { excludeId?: string }) {
       }
 
       setLoading(true)
-      const client = createClient()
-      const [{ data: productRows }, { data: categories }] = await Promise.all([
-        client.from('products').select('*').in('id', ids.slice(0, 6)),
-        client.from('categories').select('*').eq('is_active', true),
-      ])
+      // /api/products?ids= returns the normalized products; the ids filter
+      // bypasses the availability filter, like the old in('id', ...) query.
+      const response = await fetch(`/api/products?ids=${ids.slice(0, 6).join(',')}`)
+      const data = (await response.json()) as Product[]
+      const byId = new Map((Array.isArray(data) ? data : []).map((product) => [product.id, product]))
 
-      const categoryMap = new Map<string, Category>()
-      ;(categories ?? []).forEach((category) => {
-        categoryMap.set(category.id, category)
-        categoryMap.set(category.slug, category)
-      })
-
-      const normalized = ids
+      // Keep the order the customer viewed them in.
+      const ordered = ids
         .slice(0, 6)
-        .map((id) => (productRows as ProductRow[] | null)?.find((product) => product.id === id))
-        .filter((product): product is ProductRow => Boolean(product))
-        .map((product) => normalizeProductRow(product, categoryMap))
+        .map((id) => byId.get(id))
+        .filter((product): product is Product => Boolean(product))
 
-      setProducts(normalized)
+      setProducts(ordered)
       setLoading(false)
     }
 

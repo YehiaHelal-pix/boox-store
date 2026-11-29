@@ -56,7 +56,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <p className="text-sm uppercase tracking-[0.35em] text-[var(--neon-cyan)]">Boox Store</p>
           <h2 className="mt-4 text-5xl font-black leading-tight text-white">أمان حقيقي للوحة الإدارة</h2>
           <p className="mt-4 max-w-xl text-lg leading-9 text-gray-300">
-            الدخول ما زال معتمد على Supabase Auth وجلسة آمنة، لكن واجهة الأدمن الآن مخصصة باسم مستخدم وكلمة مرور فقط.
+            الدخول معتمد على جلسة آمنة، وواجهة الأدمن مخصصة باسم مستخدم وكلمة مرور فقط.
           </p>
           <div className="mt-8 grid gap-4 text-sm text-gray-300">
             <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4">تسجيل دخول باسم المستخدم وكلمة المرور</div>

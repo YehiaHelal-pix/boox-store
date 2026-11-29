@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { createClient } from '@/lib/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { queryOne } from '@/lib/db'
+import { fail } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,27 +12,18 @@ const defaultAnnouncement = {
   text_color: '#ffffff',
 }
 
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
+type Announcement = typeof defaultAnnouncement
 
 export async function GET() {
   try {
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('value')
-      .eq('key', 'announcement')
-      .maybeSingle()
+    const data = await queryOne<{ value: Announcement | null }>(
+      `SELECT value FROM public.site_settings WHERE "key" = $1`,
+      ['announcement'],
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data?.value as typeof defaultAnnouncement | null) ?? defaultAnnouncement)
+    return NextResponse.json(data?.value ?? defaultAnnouncement)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -43,20 +34,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as typeof defaultAnnouncement
-    const { data, error } = await supabaseAdmin
-      .from('site_settings')
-      .upsert({ key: 'announcement', value: body }, { onConflict: 'key' })
-      .select('value')
-      .single()
+    const body = (await request.json()) as Announcement
+    const data = await queryOne<{ value: Announcement | null }>(
+      `INSERT INTO public.site_settings ("key", value) VALUES ($1, $2)
+       ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value
+       RETURNING value`,
+      ['announcement', body],
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data?.value as typeof defaultAnnouncement | null) ?? defaultAnnouncement)
+    return NextResponse.json(data?.value ?? defaultAnnouncement)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

@@ -6,16 +6,15 @@ import {
   normalizeProductRow,
   normalizeCondition,
   parseSearchValue,
-  slugify,
+  PRODUCT_WRITE_COLUMNS,
 } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
-import type { Category, ProductRow, ProductWriteInput } from '@/types/database'
+import { query } from '@/lib/db'
+import { ConditionBuilder, insertRow } from '@/lib/sql-helpers'
+import { getCategoryMap, resolveUniqueProductSlug } from '@/lib/supabase/queries'
+import { fail, jsonError } from '@/lib/api-helpers'
+import type { ProductRow, ProductWriteInput } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 function parseListParam(value: string | null): string[] {
   if (!value) return []
@@ -25,85 +24,51 @@ function parseListParam(value: string | null): string[] {
     .filter(Boolean)
 }
 
-async function getCategories() {
-  const { data, error } = await supabaseAdmin
-    .from('categories')
-    .select('*')
-    .order('name_ar', { ascending: true })
-
-  if (error) {
-    throw new Error(error.message)
-  }
-
-  return (data ?? []) as Category[]
-}
-
-async function resolveUniqueSlug(baseName: string) {
-  const baseSlug = slugify(baseName)
-  const { data, error } = await supabaseAdmin
-    .from('products')
-    .select('id')
-    .eq('slug', baseSlug)
-    .maybeSingle()
-
-  if (error) {
-    throw new Error(error.message)
-  }
-
-  if (!data) {
-    return baseSlug
-  }
-
-  return `${baseSlug}-${Date.now()}`
-}
-
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
     const { isAdmin } = await getAdminAuthState()
-    const categories = await getCategories()
-    const categoryMap = new Map<string, Category>()
+    const categoryMap = await getCategoryMap()
 
-    categories.forEach((category) => {
-      categoryMap.set(category.id, category)
-      categoryMap.set(category.slug, category)
-    })
-
-    let query = supabaseAdmin.from('products').select('*').order('created_at', { ascending: false })
-
-    if (!isAdmin) {
-      query = query.eq('is_available', true).eq('is_visible', true)
-    }
-
-    const category = searchParams.get('category')
     const search = parseSearchValue(searchParams.get('search'))
     const condition = parseListParam(searchParams.get('condition')).map(normalizeCondition)
     const colors = parseListParam(searchParams.get('color'))
     const storageSizes = parseListParam(searchParams.get('storage'))
     const featured = searchParams.get('featured')
+    // ids: fetch specific products (RecentlyViewed). Like the original
+    // in('id', ...) query, this bypasses the availability filter.
+    const ids = parseListParam(searchParams.get('ids'))
+    // min_price uses Number(param ?? '') = 0 when absent, so `price >= 0`
+    // is always applied — the original `gte` behavior, preserved.
     const minPrice = Number(searchParams.get('min_price') ?? '')
     const maxPrice = Number(searchParams.get('max_price') ?? '')
     const batteryMin = Number(searchParams.get('battery_min') ?? '')
 
-    if (category) query = query.eq('category', category)
-    if (condition.length === 1) query = query.eq('condition', condition[0])
-    if (condition.length > 1) query = query.in('condition', condition)
-    if (colors.length === 1) query = query.eq('color', colors[0])
-    if (colors.length > 1) query = query.in('color', colors)
-    if (storageSizes.length === 1) query = query.eq('storage_size', storageSizes[0])
-    if (storageSizes.length > 1) query = query.in('storage_size', storageSizes)
-    if (!Number.isNaN(minPrice)) query = query.gte('price', minPrice)
-    if (!Number.isNaN(maxPrice) && maxPrice > 0) query = query.lte('price', maxPrice)
-    if (!Number.isNaN(batteryMin) && batteryMin > 0) query = query.gte('battery_health', batteryMin)
-    if (featured === '1' || featured === 'true') query = query.eq('is_featured', true)
-
-    const { data, error } = await query
-
-    if (error) {
-      return jsonError(error.message, 500)
+    const where = new ConditionBuilder()
+    if (!isAdmin && ids.length === 0) {
+      where.raw('is_available = true').raw('is_visible = true')
     }
+    const category = searchParams.get('category')
+    if (category) where.eq('category', category)
+    if (ids.length > 0) where.in('id', ids)
+    if (condition.length === 1) where.eq('condition', condition[0])
+    if (condition.length > 1) where.in('condition', condition)
+    if (colors.length === 1) where.eq('color', colors[0])
+    if (colors.length > 1) where.in('color', colors)
+    if (storageSizes.length === 1) where.eq('storage_size', storageSizes[0])
+    if (storageSizes.length > 1) where.in('storage_size', storageSizes)
+    if (!Number.isNaN(minPrice)) where.gte('price', minPrice)
+    if (!Number.isNaN(maxPrice) && maxPrice > 0) where.lte('price', maxPrice)
+    if (!Number.isNaN(batteryMin) && batteryMin > 0) where.gte('battery_health', batteryMin)
+    if (featured === '1' || featured === 'true') where.raw('is_featured = true')
 
-    const products = ((data ?? []) as ProductRow[])
+    const { where: whereSql, params } = where.build()
+    const rows = await query<ProductRow>(
+      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC`,
+      params,
+    )
+
+    const products = rows
       .map((row) => normalizeProductRow(row, categoryMap))
       .filter((product) => {
         if (!search) return true
@@ -122,8 +87,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(products)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -148,19 +112,22 @@ export async function POST(request: NextRequest) {
       return jsonError('السعر مطلوب', 400)
     }
 
-    const categories = await getCategories()
+    const categoryMap = await getCategoryMap()
+    // The map keys each category twice (by id and by slug); dedupe for the
+    // payload builder, which expects one entry per category.
+    const categories = [...new Set(categoryMap.values())]
     const payload = buildProductWritePayload(body, categories)
-    payload.slug = await resolveUniqueSlug(body.name)
+    payload.slug = await resolveUniqueProductSlug(body.name)
     payload.created_at = new Date().toISOString()
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .insert(payload)
-      .select('*')
-      .single()
+    const data = await insertRow<ProductRow>(
+      'public.products',
+      payload as Record<string, unknown>,
+      PRODUCT_WRITE_COLUMNS,
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('فشل إنشاء المنتج', 500)
     }
 
     await logAdminActivity({
@@ -170,15 +137,8 @@ export async function POST(request: NextRequest) {
       newData: payload as Record<string, unknown>,
     })
 
-    const categoryMap = new Map<string, Category>()
-    categories.forEach((category) => {
-      categoryMap.set(category.id, category)
-      categoryMap.set(category.slug, category)
-    })
-
     return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap), { status: 201 })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

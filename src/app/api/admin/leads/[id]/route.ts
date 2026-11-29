@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { updateRowById } from '@/lib/sql-helpers'
+import { LEAD_WRITE_COLUMNS } from '@/lib/supabase/queries'
+import { errorMessage, jsonError } from '@/lib/api-helpers'
+import type { Lead } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,18 +12,24 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const access = await requireAdminApiAccess()
   if ('response' in access) return access.response
 
+  let body: Record<string, unknown>
   try {
-    const body = await request.json()
-    const { data, error } = await supabaseAdmin
-      .from('leads')
-      .update(body)
-      .eq('id', id)
-      .select('*')
-      .single()
+    body = (await request.json()) as Record<string, unknown>
+  } catch {
+    return jsonError('Internal Server Error', 500)
+  }
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  try {
+    // The original updated with the raw body and failed inside .single()
+    // when the id did not exist; that surfaced as a 500. Keep the status.
+    const data = await updateRowById<Lead>('public.leads', body, LEAD_WRITE_COLUMNS, id)
+
+    if (!data) {
+      return jsonError('الطلب غير موجود', 500)
+    }
+
     return NextResponse.json(data)
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    return jsonError(errorMessage(error), 500)
   }
 }

@@ -1,50 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
-import { buildProductWritePayload, normalizeProductRow, normalizeCondition, slugify } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
-import type { Category, ProductRow, ProductWriteInput } from '@/types/database'
+import { buildProductWritePayload, normalizeProductRow, normalizeCondition, slugify, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
+import { updateRowById } from '@/lib/sql-helpers'
+import { findProductByIdOrSlug, getCategoryMap } from '@/lib/supabase/queries'
+import { fail, jsonError } from '@/lib/api-helpers'
+import type { ProductRow, ProductWriteInput } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
-
-async function getCategories() {
-  const { data, error } = await supabaseAdmin
-    .from('categories')
-    .select('*')
-    .order('name_ar', { ascending: true })
-
-  if (error) {
-    throw new Error(error.message)
-  }
-
-  return (data ?? []) as Category[]
-}
-
-async function findProduct(identifier: string) {
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier)
-
-  if (isUuid) {
-    const byId = await supabaseAdmin.from('products').select('*').eq('id', identifier).maybeSingle()
-    if (byId.error) {
-      throw new Error(byId.error.message)
-    }
-
-    if (byId.data) {
-      return byId.data as ProductRow
-    }
-  }
-
-  const bySlug = await supabaseAdmin.from('products').select('*').eq('slug', identifier).maybeSingle()
-  if (bySlug.error) {
-    throw new Error(bySlug.error.message)
-  }
-
-  return (bySlug.data ?? null) as ProductRow | null
-}
 
 export async function GET(
   _request: NextRequest,
@@ -52,7 +15,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params
-    const product = await findProduct(id)
+    const product = await findProductByIdOrSlug(id)
 
     if (!product) {
       return jsonError('المنتج غير موجود', 404)
@@ -64,17 +27,11 @@ export async function GET(
       return jsonError('المنتج غير متاح', 404)
     }
 
-    const categories = await getCategories()
-    const categoryMap = new Map<string, Category>()
-    categories.forEach((category) => {
-      categoryMap.set(category.id, category)
-      categoryMap.set(category.slug, category)
-    })
+    const categoryMap = await getCategoryMap()
 
     return NextResponse.json(normalizeProductRow(product, categoryMap))
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -89,14 +46,15 @@ export async function PUT(
 
   try {
     const { id } = await params
-    const existing = await findProduct(id)
+    const existing = await findProductByIdOrSlug(id)
 
     if (!existing) {
       return jsonError('المنتج غير موجود', 404)
     }
 
     const body = (await request.json()) as Partial<ProductWriteInput>
-    const categories = await getCategories()
+    const categoryMap = await getCategoryMap()
+    const categories = [...new Set(categoryMap.values())]
     const payload = buildProductWritePayload(
       {
         name: body.name ?? existing.name,
@@ -131,18 +89,15 @@ export async function PUT(
       payload.slug = existing.slug
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .update({
-        ...payload,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', existing.id)
-      .select('*')
-      .single()
+    const data = await updateRowById<ProductRow>(
+      'public.products',
+      { ...payload, updated_at: new Date().toISOString() } as Record<string, unknown>,
+      PRODUCT_WRITE_COLUMNS,
+      existing.id,
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('فشل تحديث المنتج', 500)
     }
 
     await logAdminActivity({
@@ -153,16 +108,9 @@ export async function PUT(
       newData: data as unknown as Record<string, unknown>,
     })
 
-    const categoryMap = new Map<string, Category>()
-    categories.forEach((category) => {
-      categoryMap.set(category.id, category)
-      categoryMap.set(category.slug, category)
-    })
-
     return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap))
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -177,25 +125,22 @@ export async function DELETE(
 
   try {
     const { id } = await params
-    const existing = await findProduct(id)
+    const existing = await findProductByIdOrSlug(id)
 
     if (!existing) {
       return jsonError('المنتج غير موجود', 404)
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .update({
-        is_available: false,
-        is_visible: false,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', existing.id)
-      .select('*')
-      .single()
+    // Soft delete: hide the product instead of removing it.
+    const data = await updateRowById<ProductRow>(
+      'public.products',
+      { is_available: false, is_visible: false, updated_at: new Date().toISOString() },
+      ['is_available', 'is_visible', 'updated_at'],
+      existing.id,
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('فشل حذف المنتج', 500)
     }
 
     await logAdminActivity({
@@ -208,7 +153,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

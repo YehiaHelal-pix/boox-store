@@ -1,30 +1,35 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createLead } from '@/lib/supabase/queries'
+import { errorMessage, jsonError } from '@/lib/api-helpers'
+import type { Lead } from '@/types/database'
 
 export async function POST(request: Request) {
+  let body: Partial<Lead>
   try {
-    const body = await request.json()
-    const supabase = await createClient()
+    body = (await request.json()) as Partial<Lead>
+  } catch {
+    // The original returned this exact English message for non-insert
+    // failures (e.g. an unreadable request body).
+    return jsonError('Internal server error', 500)
+  }
 
-    const { data, error } = await supabase
-      .from('leads')
-      .insert([{
-        product_id: body.product_id || null,
-        product_name: body.product_name || null,
-        customer_name: body.customer_name || null,
-        customer_phone: body.customer_phone || null,
-        customer_message: body.customer_message || null,
-        source: body.source || 'ask_boox',
-      }])
-      .select()
-      .single()
+  try {
+    const data = await createLead({
+      product_id: body.product_id || null,
+      product_name: body.product_name || null,
+      customer_name: body.customer_name || null,
+      customer_phone: body.customer_phone || null,
+      customer_message: body.customer_message || null,
+      source: body.source || 'ask_boox',
+    })
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 })
+    if (!data) {
+      return jsonError('فشل حفظ الطلب', 400)
     }
 
     return NextResponse.json(data, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch (error) {
+    // Insert failures surfaced as 400 with the database error message.
+    return jsonError(errorMessage(error), 400)
   }
 }

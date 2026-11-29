@@ -2,16 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
 import { isValidPhone, normalizeOrderRow, normalizePhone, toNumber } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { queryOne } from '@/lib/db'
+import { insertRow, updateRowById } from '@/lib/sql-helpers'
+import { getOrderWithProduct, listOrdersWithProduct } from '@/lib/supabase/queries'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { OrderRow, OrderStatus } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
 const VALID_ORDER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function GET(request: NextRequest) {
   const access = await requireAdminApiAccess()
@@ -20,23 +19,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .select('*, products(name, slug)')
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    const orders = ((data ?? []) as Array<OrderRow & { products?: { name: string; slug: string } | null }>).map((row) =>
-      normalizeOrderRow(row),
-    )
-
-    return NextResponse.json(orders)
+    const rows = await listOrdersWithProduct()
+    return NextResponse.json(rows.map((row) => normalizeOrderRow(row)))
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -63,32 +49,32 @@ export async function POST(request: NextRequest) {
     const quantity = Math.max(1, Number(body.quantity ?? 1))
     const totalPrice = toNumber(body.total_price) ?? null
 
-    const insertPayload = {
-      customer_name: body.customer_name.trim(),
-      customer_phone: normalizePhone(body.customer_phone),
-      customer_address: body.customer_address?.trim() || null,
-      product_id: body.product_id ?? null,
-      quantity,
-      total_price: totalPrice,
-      notes: body.notes?.trim() || null,
+    const inserted = await insertRow<OrderRow>(
+      'public.orders',
+      {
+        customer_name: body.customer_name.trim(),
+        customer_phone: normalizePhone(body.customer_phone),
+        customer_address: body.customer_address?.trim() || null,
+        product_id: body.product_id ?? null,
+        quantity,
+        total_price: totalPrice,
+        notes: body.notes?.trim() || null,
+      },
+      ['customer_name', 'customer_phone', 'customer_address', 'product_id', 'quantity', 'total_price', 'notes'],
+    )
+
+    if (!inserted) {
+      return jsonError('فشل إنشاء الطلب', 500)
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .insert(insertPayload)
-      .select('*, products(name, slug)')
-      .single()
+    const created = await getOrderWithProduct(inserted.id)
 
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json(normalizeOrderRow(data as OrderRow & { products?: { name: string; slug: string } | null }), {
-      status: 201,
-    })
+    return NextResponse.json(
+      normalizeOrderRow(created ?? inserted),
+      { status: 201 },
+    )
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -113,42 +99,42 @@ export async function PUT(request: NextRequest) {
       return jsonError('حالة الطلب غير صحيحة', 400)
     }
 
-    const { data: previous, error: previousError } = await supabaseAdmin
-      .from('orders')
-      .select('*')
-      .eq('id', body.id)
-      .single()
+    const previous = await queryOne<OrderRow>(
+      `SELECT * FROM public.orders WHERE id = $1`,
+      [body.id],
+    )
 
-    if (previousError || !previous) {
+    if (!previous) {
       return jsonError('الطلب غير موجود', 404)
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .update({
+    const data = await updateRowById<OrderRow>(
+      'public.orders',
+      {
         status: body.status ?? previous.status,
         notes: body.notes?.trim() ?? previous.notes,
         updated_at: new Date().toISOString(),
-      })
-      .eq('id', body.id)
-      .select('*, products(name, slug)')
-      .single()
+      },
+      ['status', 'notes', 'updated_at'],
+      body.id,
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('فشل تحديث الطلب', 500)
     }
+
+    const updated = await getOrderWithProduct(body.id)
 
     await logAdminActivity({
       action: 'update_order',
       entityType: 'order',
       entityId: body.id,
       oldData: previous as unknown as Record<string, unknown>,
-      newData: data as unknown as Record<string, unknown>,
+      newData: (updated ?? data) as unknown as Record<string, unknown>,
     })
 
-    return NextResponse.json(normalizeOrderRow(data as OrderRow & { products?: { name: string; slug: string } | null }))
+    return NextResponse.json(normalizeOrderRow(updated ?? data))
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

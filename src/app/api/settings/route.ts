@@ -1,31 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { createClient } from '@/lib/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { queryOne } from '@/lib/db'
+import { fail } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
+type SiteConfig = Record<string, unknown>
+
+async function getSetting(key: string) {
+  return queryOne<{ value: SiteConfig | null }>(
+    `SELECT value FROM public.site_settings WHERE "key" = $1`,
+    [key],
+  )
+}
+
+async function upsertSetting(key: string, value: SiteConfig) {
+  return queryOne<{ value: SiteConfig | null }>(
+    `INSERT INTO public.site_settings ("key", value) VALUES ($1, $2)
+     ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value
+     RETURNING value`,
+    [key, value],
+  )
 }
 
 export async function GET() {
   try {
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('value')
-      .eq('key', 'site_config')
-      .maybeSingle()
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data?.value as Record<string, unknown> | null) ?? {})
+    const data = await getSetting('site_config')
+    return NextResponse.json(data?.value ?? {})
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -36,27 +39,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const payload = (await request.json()) as Record<string, unknown>
-
-    const { data, error } = await supabaseAdmin
-      .from('site_settings')
-      .upsert(
-        {
-          key: 'site_config',
-          value: payload,
-        },
-        { onConflict: 'key' },
-      )
-      .select('value')
-      .single()
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data?.value as Record<string, unknown> | null) ?? {})
+    const payload = (await request.json()) as SiteConfig
+    const data = await upsertSetting('site_config', payload)
+    return NextResponse.json(data?.value ?? {})
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

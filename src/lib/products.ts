@@ -42,6 +42,40 @@ export const COLOR_OPTIONS = [
 ] as const
 export const DEFAULT_NETWORK: ProductNetwork = 'unlocked'
 
+// Columns a write payload may set on a product. The raw request body is
+// never used as SQL directly — inserts/updates allowlist through this.
+export const PRODUCT_WRITE_COLUMNS = [
+  'name',
+  'slug',
+  'description',
+  'price',
+  'original_price',
+  'model',
+  'storage',
+  'storage_size',
+  'color',
+  'color_hex',
+  'condition',
+  'battery_health',
+  'network',
+  'images',
+  'in_stock',
+  'stock_quantity',
+  'is_featured',
+  'is_visible',
+  'warranty_days',
+  'views_count',
+  'is_tax_exempt',
+  'tax_value',
+  'category',
+  'category_id',
+  'price_on_inquiry',
+  'grade',
+  'is_available',
+  'updated_at',
+  'created_at',
+] as const
+
 export function slugify(value: string): string {
   const slug = value
     .toLowerCase()

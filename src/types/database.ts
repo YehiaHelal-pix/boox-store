@@ -253,3 +253,93 @@ export type Lead = {
   created_at: string
 }
 
+export type CallbackStatus = 'new' | 'contacted' | 'done'
+
+export interface CallbackRequest {
+  id: string
+  customer_name: string
+  customer_phone: string
+  product_id: string | null
+  status: CallbackStatus
+  created_at: string
+}
+
+export type ReservationStatus = 'pending' | 'confirmed' | 'cancelled'
+
+export interface Reservation {
+  id: string
+  customer_name: string
+  customer_phone: string
+  product_id: string | null
+  pickup_date: string | null
+  pickup_time: string | null
+  status: ReservationStatus
+  created_at: string
+}
+
+export interface CustomerSession {
+  session_id: string
+  name: string | null
+  phone: string | null
+  viewed_products: string[]
+  favorite_ids: string[]
+  last_seen: string
+  created_at: string
+}
+
+export interface Shop {
+  id: string
+  name: string
+  slug: string
+  owner_email: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+// smart_invoice_data — per-shop invoice-app data stored as JSONB blobs.
+// The payloads are free-form shop data; only the fields the share route
+// reads or strips are typed, the rest stays open via the index signature.
+export type SharedInvoiceItem = Record<string, unknown>
+
+export interface SharedInvoice {
+  id: string
+  items?: SharedInvoiceItem[]
+  cost?: unknown
+  margin?: unknown
+  profit?: unknown
+  expectedProfit?: unknown
+  purchaseCost?: unknown
+  [key: string]: unknown
+}
+
+export interface SharedMaintenanceJob {
+  id: string
+  repairCenter?: unknown
+  centerCost?: unknown
+  paidToCenter?: unknown
+  expectedCommission?: unknown
+  commission?: unknown
+  [key: string]: unknown
+}
+
+export interface SharedContract {
+  id: string
+  [key: string]: unknown
+}
+
+export interface SmartInvoiceSettings {
+  maintenanceJobs?: SharedMaintenanceJob[]
+  contracts?: SharedContract[]
+  [key: string]: unknown
+}
+
+export interface SmartInvoiceData {
+  id: string
+  invoices: SharedInvoice[]
+  customers: unknown[]
+  settings: SmartInvoiceSettings
+  created_at: string
+  updated_at: string
+}
+
