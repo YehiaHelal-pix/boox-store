@@ -1,22 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { saveUploadedFiles } from '@/lib/uploads'
+import { errorMessage, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
-
-function sanitizeUploadName(fileName: string) {
-  const normalized = fileName.normalize('NFKD')
-  const extMatch = normalized.match(/\.[a-zA-Z0-9]+$/)
-  const extension = extMatch?.[0]?.toLowerCase() ?? '.png'
-  const baseName = normalized
-    .replace(/\.[a-zA-Z0-9]+$/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-
-  return `${baseName || 'product-image'}-${Date.now()}-${crypto.randomUUID()}${extension}`
-}
 
 export async function POST(request: NextRequest) {
   const access = await requireAdminApiAccess()
@@ -29,32 +16,26 @@ export async function POST(request: NextRequest) {
     const files = formData.getAll('files').filter((value): value is File => value instanceof File)
 
     if (files.length === 0) {
-      return NextResponse.json({ error: 'لازم تختار صورة واحدة على الأقل' }, { status: 400 })
+      return jsonError('لازم تختار صورة واحدة على الأقل', 400)
     }
 
+    // Files land under public/images/products/ on disk (see lib/uploads.ts)
+    // instead of the Supabase Storage 'product-images' bucket.
+    // NOTE: the shared sanitizer defaults an extensionless file to .jpg;
+    // the old route-local one defaulted to .png.
     const uploadedUrls: string[] = []
 
     for (const file of files) {
-      const objectPath = `products/${sanitizeUploadName(file.name)}`
-      const fileBuffer = Buffer.from(await file.arrayBuffer())
-
-      const { error: uploadError } = await supabaseAdmin.storage.from('product-images').upload(objectPath, fileBuffer, {
-        cacheControl: '3600',
-        contentType: file.type || 'application/octet-stream',
-        upsert: false,
-      })
-
-      if (uploadError) {
-        return NextResponse.json({ error: `فشل رفع الصورة ${file.name}: ${uploadError.message}` }, { status: 500 })
+      try {
+        const { urls } = await saveUploadedFiles([file], 'products')
+        uploadedUrls.push(...urls)
+      } catch (error) {
+        return jsonError(`فشل رفع الصورة ${file.name}: ${errorMessage(error)}`, 500)
       }
-
-      const { data } = supabaseAdmin.storage.from('product-images').getPublicUrl(objectPath)
-      uploadedUrls.push(data.publicUrl)
     }
 
     return NextResponse.json({ urls: uploadedUrls })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء رفع الصور'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return jsonError(errorMessage(error), 500)
   }
 }

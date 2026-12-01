@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getAdminAuthState } from '@/lib/auth/admin'
+import { fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function GET() {
   try {
@@ -25,7 +22,6 @@ export async function GET() {
       isAdmin: true,
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

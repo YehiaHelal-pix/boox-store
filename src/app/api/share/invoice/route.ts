@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { queryOne } from '@/lib/db'
+import { fail, jsonError } from '@/lib/api-helpers'
+import type { SmartInvoiceData } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,87 +14,85 @@ export async function GET(request: NextRequest) {
       return jsonError('رقم المستند غير موجود', 400)
     }
 
-    // جلب البيانات الأساسية من جدول smart_invoice_data بناءً على معامل المحل
-    let shopId = 1;
-    const shopSlug = searchParams.get('shop');
+    // Fetch the shop's invoice data by its ?shop= slug.
+    // NOTE: the original defaulted to shop id 1 (a legacy integer id) when
+    // no ?shop= was given; shop ids are UUIDs now, so no shop means no
+    // data row — same 500 outcome as before.
+    let shopId: string | null = null
+    const shopSlug = searchParams.get('shop')
     if (shopSlug) {
-      const { data: shopData } = await supabaseAdmin
-        .from('shops')
-        .select('id')
-        .eq('slug', shopSlug)
-        .eq('is_active', true)
-        .maybeSingle();
-        
+      const shopData = await queryOne<{ id: string }>(
+        `SELECT id FROM public.shops WHERE slug = $1 AND is_active = true`,
+        [shopSlug],
+      )
+
       if (shopData) {
-        shopId = shopData.id;
+        shopId = shopData.id
       }
     }
 
-    const { data: dbData, error } = await supabaseAdmin
-      .from('smart_invoice_data')
-      .select('*')
-      .eq('id', shopId)
-      .single()
+    const dbData = shopId
+      ? await queryOne<SmartInvoiceData>(
+          `SELECT * FROM public.smart_invoice_data WHERE id = $1`,
+          [shopId],
+        )
+      : null
 
-    if (error || !dbData) {
+    if (!dbData) {
       return jsonError('فشل جلب قاعدة البيانات للمحل المطلوب', 500)
     }
 
-    const invoices = (dbData.invoices || []) as any[]
-    const settings = (dbData.settings || {}) as any
-    const maintenanceJobs = (settings.maintenanceJobs || []) as any[]
-    const contracts = (settings.contracts || []) as any[]
+    const invoices = dbData.invoices ?? []
+    const settings = dbData.settings ?? {}
+    const maintenanceJobs = settings.maintenanceJobs ?? []
+    const contracts = settings.contracts ?? []
 
-    // 1. البحث في فواتير المبيعات (Sales Invoices)
-    const salesInv = invoices.find(i => i.id === id)
+    // 1. Sales invoices
+    const salesInv = invoices.find((invoice) => invoice.id === id)
     if (salesInv) {
-      // نسخ نظيف واستبعاد البيانات السرية
-      const sanitized = JSON.parse(JSON.stringify(salesInv))
-      
-      // إزالة التكاليف والأرباح من الفاتورة والقطع
+      // Clean copy, excluding secret cost/profit data
+      const sanitized = JSON.parse(JSON.stringify(salesInv)) as typeof salesInv
+
       delete sanitized.cost
       delete sanitized.margin
       delete sanitized.profit
       delete sanitized.expectedProfit
       delete sanitized.purchaseCost
-      
-      if (sanitized.items && Array.isArray(sanitized.items)) {
-        sanitized.items.forEach((item: any) => {
-          delete item.cost
-          delete item.purchaseCost
-          delete item.profit
-        })
-      }
-      
+
+      sanitized.items?.forEach((item) => {
+        delete item.cost
+        delete item.purchaseCost
+        delete item.profit
+      })
+
       return NextResponse.json({ type: 'sales', data: sanitized })
     }
 
-    // 2. البحث في الصيانة والوساطة (Maintenance Jobs)
-    const mntJob = maintenanceJobs.find(j => j.id === id)
+    // 2. Maintenance / brokerage jobs
+    const mntJob = maintenanceJobs.find((job) => job.id === id)
     if (mntJob) {
-      const sanitized = JSON.parse(JSON.stringify(mntJob))
-      
-      // إزالة حقول مراكز الصيانة الخارجية والتكلفة والعمولات
+      const sanitized = JSON.parse(JSON.stringify(mntJob)) as typeof mntJob
+
+      // Remove external repair-center fields, costs and commissions
       delete sanitized.repairCenter
       delete sanitized.centerCost
       delete sanitized.paidToCenter
       delete sanitized.expectedCommission
       delete sanitized.commission
-      
+
       return NextResponse.json({ type: 'maintenance', data: sanitized })
     }
 
-    // 3. البحث في عقود المبايعة (BOS Contracts)
-    const contract = contracts.find(c => c.id === id)
+    // 3. Sale (BOS) contracts
+    const contract = contracts.find((item) => item.id === id)
     if (contract) {
-      const sanitized = JSON.parse(JSON.stringify(contract))
-      // عقود المبايعة لا تحتوي على تكاليف سرية لكن للتأكيد
+      const sanitized = JSON.parse(JSON.stringify(contract)) as typeof contract
+      // Sale contracts hold no secret cost fields, but keep the copy anyway
       return NextResponse.json({ type: 'contract', data: sanitized })
     }
 
     return jsonError('لم يتم العثور على الفاتورة أو المستند المطلوب', 404)
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+  } catch (error) {
+    return fail(error)
   }
 }

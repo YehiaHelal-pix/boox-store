@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { selectRows } from '@/lib/sql-helpers'
+import { errorMessage, jsonError } from '@/lib/api-helpers'
+import type { Lead } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,14 +11,11 @@ export async function GET(request: NextRequest) {
   if ('response' in access) return access.response
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json(data)
+    const rows = await selectRows<Lead>('public.leads', {
+      orderBy: 'created_at DESC',
+    })
+    return NextResponse.json(rows)
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    return jsonError(errorMessage(error), 500)
   }
 }

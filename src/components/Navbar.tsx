@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { LayoutDashboard } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
-import { createClient } from '@/lib/supabase/client'
+import type { Product } from '@/types/database'
 
 const CartDrawer = dynamic(() => import('@/components/cart/CartDrawer'), { ssr: false })
 
@@ -18,19 +18,19 @@ export default function Navbar() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Search autocomplete state
-  const [products, setProducts] = useState<any[]>([])
-  const [suggestions, setSuggestions] = useState<any[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [suggestions, setSuggestions] = useState<Product[]>([])
 
-  // Load products once client-side for fast instant search matching
+  // Load products once client-side for fast instant search matching.
+  // NOTE: /api/products also applies the is_visible filter, so products
+  // the admin hid no longer appear in autocomplete (the old direct query
+  // filtered on is_available only).
   useEffect(() => {
     async function loadProducts() {
       try {
-        const supabase = createClient()
-        const { data } = await supabase
-          .from('products')
-          .select('id, name, slug, price, price_on_inquiry, images, storage_size, storage, battery_health, color, condition')
-          .eq('is_available', true)
-        if (data) setProducts(data)
+        const response = await fetch('/api/products')
+        const data = (await response.json()) as Product[]
+        if (Array.isArray(data)) setProducts(data)
       } catch (err) {
         console.error('Failed to load search autocomplete data:', err)
       }

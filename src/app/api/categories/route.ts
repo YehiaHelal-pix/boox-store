@@ -2,34 +2,24 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
 import { slugify } from '@/lib/products'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { insertRow, selectRows } from '@/lib/sql-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { Category } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
-
 export async function GET(request: NextRequest) {
   try {
-    let query = supabaseAdmin.from('categories').select('*').order('name_ar', { ascending: true })
     const { isAdmin } = await getAdminAuthState()
 
-    if (!isAdmin) {
-      query = query.eq('is_active', true)
-    }
+    const rows = await selectRows<Category>('public.categories', {
+      where: isAdmin ? undefined : 'is_active = true',
+      orderBy: 'name_ar ASC',
+    })
 
-    const { data, error } = await query
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data ?? []) as Category[])
+    return NextResponse.json(rows)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -60,10 +50,14 @@ export async function POST(request: NextRequest) {
       is_active: body.is_active ?? true,
     }
 
-    const { data, error } = await supabaseAdmin.from('categories').insert(insertPayload).select('*').single()
+    const data = await insertRow<Category>(
+      'public.categories',
+      insertPayload,
+      ['name', 'name_ar', 'slug', 'description', 'is_active'],
+    )
 
-    if (error) {
-      return jsonError(error.message, 500)
+    if (!data) {
+      return jsonError('فشل إنشاء القسم', 500)
     }
 
     await logAdminActivity({
@@ -75,7 +69,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

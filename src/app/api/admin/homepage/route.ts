@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { selectRows, updateRowById } from '@/lib/sql-helpers'
+import { HOMEPAGE_SECTION_WRITE_COLUMNS } from '@/lib/supabase/queries'
+import { errorMessage, jsonError } from '@/lib/api-helpers'
+import type { HomepageSection } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,15 +13,12 @@ export async function GET(request: NextRequest) {
   if ('response' in access) return access.response
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('homepage_sections')
-      .select('*')
-      .order('display_order', { ascending: true })
-
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json(data)
+    const rows = await selectRows<HomepageSection>('public.homepage_sections', {
+      orderBy: 'display_order ASC',
+    })
+    return NextResponse.json(rows)
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    return jsonError(errorMessage(error), 500)
   }
 }
 
@@ -26,28 +26,38 @@ export async function PUT(request: NextRequest) {
   const access = await requireAdminApiAccess()
   if ('response' in access) return access.response
 
+  let body: Record<string, unknown>
   try {
-    const body = await request.json()
-    const { id, ...updateData } = body
+    body = (await request.json()) as Record<string, unknown>
+  } catch {
+    return jsonError('Internal Server Error', 500)
+  }
 
-    const { data, error } = await supabaseAdmin
-      .from('homepage_sections')
-      .update(updateData)
-      .eq('id', id)
-      .select('*')
-      .single()
+  try {
+    const { id, ...updateData } = body as { id?: string } & Record<string, unknown>
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    // The original failed inside .single() when the id did not exist;
+    // that surfaced as a 500. Keep the status.
+    const data = await updateRowById<HomepageSection>(
+      'public.homepage_sections',
+      updateData,
+      HOMEPAGE_SECTION_WRITE_COLUMNS,
+      String(id ?? ''),
+    )
+
+    if (!data) {
+      return jsonError('القسم غير موجود', 500)
+    }
 
     await logAdminActivity({
       action: 'update_homepage_section',
       entityType: 'homepage_section',
-      entityId: id,
-      newData: data,
+      entityId: String(id ?? ''),
+      newData: data as unknown as Record<string, unknown>,
     })
 
     return NextResponse.json(data)
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    return jsonError(errorMessage(error), 500)
   }
 }

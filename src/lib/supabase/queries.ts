@@ -1,111 +1,235 @@
-import { createClient } from '@/lib/supabase/server';
-import type { Product, Category, FilterDefinition, HomepageSection, Lead } from '@/types/database';
+import { query, queryOne } from '@/lib/db';
+import { insertRow } from '@/lib/sql-helpers';
+import { slugify } from '@/lib/products';
+import type { Category, FilterDefinition, HomepageSection, Lead, OrderRow, Product, ProductRow } from '@/types/database';
+
+// Products with their images nested as `product_images`, the same shape the
+// old Supabase select('*, product_images(*)') returned.
+const PRODUCT_COLUMNS = `p.*,
+  COALESCE(
+    jsonb_agg(to_jsonb(pi) ORDER BY pi.display_order)
+      FILTER (WHERE pi.id IS NOT NULL),
+    '[]'::jsonb
+  ) AS product_images`;
+const PRODUCT_FROM = `FROM public.products p
+  LEFT JOIN public.product_images pi ON pi.product_id = p.id`;
 
 export async function getProducts(filters?: Record<string, string | string[]>) {
-  const supabase = await createClient();
-  let query = supabase.from('products').select('*, product_images(*)');
+  const conditions: string[] = ['p.is_available = true'];
+  const params: unknown[] = [];
 
-  if (filters) {
-    if (filters.category) {
-      query = query.eq('category', filters.category);
-    }
-    if (filters.condition) {
-      query = query.eq('condition', filters.condition);
-    }
-    // Add more filters as needed
+  if (filters?.category) {
+    params.push(filters.category);
+    conditions.push(`p.category = $${params.length}`);
+  }
+  if (filters?.condition) {
+    params.push(filters.condition);
+    conditions.push(`p.condition = $${params.length}`);
   }
 
-  query = query.eq('is_available', true).order('display_order', { ascending: true });
-  
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as any[];
+  return query<Product>(`
+    SELECT ${PRODUCT_COLUMNS}
+    ${PRODUCT_FROM}
+    WHERE ${conditions.join(' AND ')}
+    GROUP BY p.id
+    ORDER BY p.display_order ASC
+  `, params);
+}
+
+// Visible products for the sitemap — id/slug/updated_at only. A product
+// appears only when the owner marked it visible AND it is available;
+// hidden or unavailable products never become sitemap URLs.
+// LIMIT 49995 caps the rows so the sitemap can never exceed the
+// 50,000-URL protocol limit (5 static URLs + at most 49,995 product
+// URLs) or balloon per-request.
+export async function getVisibleProductsForSitemap() {
+  return query<{ id: string; slug: string; updated_at: string }>(`
+    SELECT id, slug, updated_at FROM public.products
+    WHERE is_visible = true AND is_available = true
+    ORDER BY updated_at DESC
+    LIMIT 49995
+  `);
+}
+
+export async function getSimilarProducts(category: string, excludeId: string) {
+  return query<ProductRow>(`
+    SELECT * FROM public.products
+    WHERE category = $1 AND id <> $2 AND is_available = true AND is_visible = true
+    ORDER BY created_at DESC
+    LIMIT 6
+  `, [category, excludeId]);
 }
 
 export async function getProductBySlug(slug: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select('*, product_images(*)')
-    .eq('slug', slug)
-    .single();
+  return queryOne<Product>(`
+    SELECT ${PRODUCT_COLUMNS}
+    ${PRODUCT_FROM}
+    WHERE p.slug = $1
+    GROUP BY p.id
+  `, [slug]);
+}
 
-  if (error && error.code !== 'PGRST116') throw error;
-  return data as any | null;
+// A product by id or, failing that, by slug (the [id] route accepts both).
+export async function findProductByIdOrSlug(identifier: string) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier)
+
+  if (isUuid) {
+    const byId = await queryOne<ProductRow>(`
+      SELECT * FROM public.products WHERE id = $1
+    `, [identifier])
+    if (byId) {
+      return byId
+    }
+  }
+
+  return queryOne<ProductRow>(`
+    SELECT * FROM public.products WHERE slug = $1
+  `, [identifier])
 }
 
 export async function getCategories() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('is_active', true)
-    .order('display_order', { ascending: true });
+  return query<Category>(`
+    SELECT * FROM public.categories
+    WHERE is_active = true
+    ORDER BY display_order ASC
+  `);
+}
 
-  if (error) throw error;
-  return data as Category[];
+// Categories keyed by both id and slug, for product normalization.
+// With activeOnly, only active categories are included (the old
+// eq('is_active', true) category queries).
+export async function getCategoryMap(activeOnly = false) {
+  const categories = await query<Category>(activeOnly ? `
+    SELECT * FROM public.categories WHERE is_active = true ORDER BY name_ar ASC
+  ` : `
+    SELECT * FROM public.categories ORDER BY name_ar ASC
+  `);
+  const map = new Map<string, Category>();
+  categories.forEach((category) => {
+    map.set(category.id, category);
+    map.set(category.slug, category);
+  });
+  return map;
+}
+
+// A product slug that does not collide with an existing product.
+export async function resolveUniqueProductSlug(baseName: string) {
+  const baseSlug = slugify(baseName);
+  const existing = await queryOne<{ id: string }>(`
+    SELECT id FROM public.products WHERE slug = $1
+  `, [baseSlug]);
+
+  if (!existing) {
+    return baseSlug;
+  }
+
+  return `${baseSlug}-${Date.now()}`;
 }
 
 export async function getFilterDefinitions(categoryId?: string) {
-  const supabase = await createClient();
-  let query = supabase.from('filter_definitions').select('*').eq('is_active', true);
-
   if (categoryId) {
-    query = query.eq('category_id', categoryId);
+    return query<FilterDefinition>(`
+      SELECT * FROM public.filter_definitions
+      WHERE is_active = true AND category_id = $1
+      ORDER BY display_order ASC
+    `, [categoryId]);
   }
-
-  const { data, error } = await query.order('display_order', { ascending: true });
-  if (error) throw error;
-  return data as FilterDefinition[];
+  return query<FilterDefinition>(`
+    SELECT * FROM public.filter_definitions
+    WHERE is_active = true
+    ORDER BY display_order ASC
+  `);
 }
 
 export async function getHomepageSections() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('homepage_sections')
-    .select('*')
-    .eq('is_active', true)
-    .order('display_order', { ascending: true });
-
-  if (error) throw error;
-  return data as HomepageSection[];
+  return query<HomepageSection>(`
+    SELECT * FROM public.homepage_sections
+    WHERE is_active = true
+    ORDER BY display_order ASC
+  `);
 }
 
-export async function createLead(data: Partial<Lead>) {
-  const supabase = await createClient();
-  const { data: result, error } = await supabase
-    .from('leads')
-    .insert([data])
-    .select()
-    .single();
+export const LEAD_WRITE_COLUMNS = [
+  'product_id',
+  'product_name',
+  'customer_name',
+  'customer_phone',
+  'customer_message',
+  'source',
+  'status',
+  'admin_notes',
+] as const;
 
-  if (error) throw error;
-  return result as Lead;
+export const FILTER_WRITE_COLUMNS = [
+  'category_id',
+  'field_name',
+  'label_ar',
+  'filter_type',
+  'filter_options',
+  'display_order',
+  'is_active',
+] as const;
+
+export const HOMEPAGE_SECTION_WRITE_COLUMNS = [
+  'section_key',
+  'title_ar',
+  'subtitle_ar',
+  'display_order',
+  'is_active',
+  'config',
+] as const;
+
+export async function createLead(data: Partial<Lead>) {
+  return insertRow<Lead>('public.leads', data as Record<string, unknown>, LEAD_WRITE_COLUMNS);
+}
+
+// --- Orders (with the joined product name/slug, the shape the old
+// select('*, products(name, slug)') returned) ---------------------------
+
+const ORDER_WITH_PRODUCT = `o.*,
+  CASE WHEN p.id IS NULL THEN NULL
+       ELSE jsonb_build_object('name', p.name, 'slug', p.slug)
+  END AS products`;
+const ORDER_FROM = `FROM public.orders o
+  LEFT JOIN public.products p ON p.id = o.product_id`;
+
+export type OrderWithProduct = OrderRow & {
+  products?: { name: string; slug: string } | null;
+};
+
+export async function listOrdersWithProduct() {
+  return query<OrderWithProduct>(`
+    SELECT ${ORDER_WITH_PRODUCT}
+    ${ORDER_FROM}
+    ORDER BY o.created_at DESC
+  `);
+}
+
+export async function getOrderWithProduct(id: string) {
+  return queryOne<OrderWithProduct>(`
+    SELECT ${ORDER_WITH_PRODUCT}
+    ${ORDER_FROM}
+    WHERE o.id = $1
+  `, [id]);
 }
 
 export async function getFeaturedProducts() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select('*, product_images(*)')
-    .eq('is_featured', true)
-    .eq('is_available', true)
-    .order('display_order', { ascending: true });
-
-  if (error) throw error;
-  return data as any[];
+  return query<Product>(`
+    SELECT ${PRODUCT_COLUMNS}
+    ${PRODUCT_FROM}
+    WHERE p.is_featured = true AND p.is_available = true
+    GROUP BY p.id
+    ORDER BY p.display_order ASC
+  `);
 }
 
 export async function getNewArrivals() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select('*, product_images(*)')
-    .eq('is_new_arrival', true)
-    .eq('is_available', true)
-    .order('created_at', { ascending: false })
-    .limit(10);
-
-  if (error) throw error;
-  return data as any[];
+  return query<Product>(`
+    SELECT ${PRODUCT_COLUMNS}
+    ${PRODUCT_FROM}
+    WHERE p.is_new_arrival = true AND p.is_available = true
+    GROUP BY p.id
+    ORDER BY p.created_at DESC
+    LIMIT 10
+  `);
 }

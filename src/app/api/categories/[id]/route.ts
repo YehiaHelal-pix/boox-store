@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { countRows, deleteRowById, updateRowById } from '@/lib/sql-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
+import type { Category } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
+// Columns a client is allowed to update on a category. The raw request body
+// is never used as SQL directly.
+const CATEGORY_UPDATE_COLUMNS = [
+  'name',
+  'name_ar',
+  'name_en',
+  'slug',
+  'description',
+  'icon',
+  'display_order',
+  'is_active',
+] as const
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -17,17 +28,19 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-    const body = await request.json()
-    
-    const { data, error } = await supabaseAdmin
-      .from('categories')
-      .update(body)
-      .eq('id', id)
-      .select('*')
-      .single()
+    const body = (await request.json()) as Record<string, unknown>
 
-    if (error) {
-      return jsonError(error.message, 500)
+    const data = await updateRowById<Category>(
+      'public.categories',
+      body,
+      CATEGORY_UPDATE_COLUMNS,
+      id,
+    )
+
+    if (!data) {
+      // The original had no existence check: updating a missing id failed
+      // inside .single() and surfaced as a 500. Keep that status code.
+      return jsonError('القسم غير موجود', 500)
     }
 
     await logAdminActivity({
@@ -39,8 +52,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json(data)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -53,24 +65,12 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   try {
     // Check if products are linked
-    const { count, error: countError } = await supabaseAdmin
-      .from('products')
-      .select('*', { count: 'exact', head: true })
-      .eq('category_id', id)
-
-    if (countError) throw countError
-    if (count && count > 0) {
+    const linkedCount = await countRows('public.products', 'category_id = $1', [id])
+    if (linkedCount > 0) {
       return jsonError('لا يمكن حذف القسم لأنه يحتوي على منتجات مرتبطة به', 400)
     }
 
-    const { error } = await supabaseAdmin
-      .from('categories')
-      .delete()
-      .eq('id', id)
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
+    await deleteRowById('public.categories', id)
 
     await logAdminActivity({
       action: 'delete_category',
@@ -80,7 +80,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

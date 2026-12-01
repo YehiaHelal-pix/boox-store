@@ -1,8 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
 import { IPHONE_MODELS, IPAD_MODELS, MACBOOK_MODELS } from '@/lib/apple-data'
+import { uploadFiles } from '@/lib/client-uploads'
 import { Wrench, Camera, ImagePlus, Send, ChevronDown, Smartphone, AlertTriangle, ShieldCheck, MapPin } from 'lucide-react'
 
 const DEVICE_CATEGORIES = [
@@ -110,16 +109,14 @@ export default function MaintenanceForm() {
     } catch { return file }
   }
 
-  const upload = async (sb: SupabaseClient, file: File, pre: string) => {
+  const upload = async (file: File) => {
     setShowProgress(true); setProgressWidth('30%')
     try {
       const blob = await compress(file); setProgressWidth('60%')
-      const n = pre + '-' + Date.now() + '.jpg'
-      const { error } = await sb.storage.from('maintenance-media').upload(n, blob, { contentType: 'image/jpeg' })
-      if (error) throw error
+      const urls = await uploadFiles([new File([blob], file.name, { type: 'image/jpeg' })], 'maintenance')
       setProgressWidth('100%')
       setTimeout(() => { setShowProgress(false); setProgressWidth('0%') }, 600)
-      return sb.storage.from('maintenance-media').getPublicUrl(n).data.publicUrl
+      return urls[0] ?? null
     } catch { setShowProgress(false); return null }
   }
 
@@ -130,18 +127,22 @@ export default function MaintenanceForm() {
     }
     setSubmitting(true)
     try {
-      const sb = createClient()
       const urls: string[] = []
       for (const input of [mediaRef.current, camRef.current]) {
-        if (input?.files) for (let i = 0; i < input.files.length; i++) { const u = await upload(sb, input.files[i], 'mt'); if (u) urls.push(u) }
+        if (input?.files) for (let i = 0; i < input.files.length; i++) { const u = await upload(input.files[i]); if (u) urls.push(u) }
       }
 
-      await sb.from('maintenance_requests').insert([{
-        customer_name: name, customer_phone: phone,
-        device_model: actualModel, issue_description: `${problemType}${problemDesc ? ' | ' + problemDesc : ''}`,
-        notes: `قطع: ${PARTS_QUALITY.find(p => p.value === partsQuality)?.label || '-'} | ضمان: ${WARRANTY_STATUS.find(w => w.value === warrantyStatus)?.label || '-'} | فتح سابق: ${OPENED_BEFORE.find(o => o.value === openedBefore)?.label || '-'} | بيع: ${SELL_INTEREST.find(s => s.value === sellInterest)?.label || '-'} | عنوان: ${address || '-'}`,
-        media_urls: urls
-      }])
+      const response = await fetch('/api/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: name, customer_phone: phone,
+          device_model: actualModel, issue_description: `${problemType}${problemDesc ? ' | ' + problemDesc : ''}`,
+          notes: `قطع: ${PARTS_QUALITY.find(p => p.value === partsQuality)?.label || '-'} | ضمان: ${WARRANTY_STATUS.find(w => w.value === warrantyStatus)?.label || '-'} | فتح سابق: ${OPENED_BEFORE.find(o => o.value === openedBefore)?.label || '-'} | بيع: ${SELL_INTEREST.find(s => s.value === sellInterest)?.label || '-'} | عنوان: ${address || '-'}`,
+          media_urls: urls,
+        }),
+      })
+      if (!response.ok) throw new Error('فشل إرسال طلب الصيانة')
 
       // WhatsApp message
       const waPhone = process.env.NEXT_PUBLIC_WHATSAPP || '201113614021'

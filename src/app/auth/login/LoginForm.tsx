@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { authClient } from '@/lib/auth/client'
 
 function SubmitButton({ pending }: { pending: boolean }) {
   return (
@@ -38,7 +38,6 @@ function VisibilityButton({
 }
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
-  const supabase = createClient()
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
@@ -58,12 +57,12 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         return
       }
 
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
+      const { data, error: authError } = await authClient.signIn.email({
         email: normalizedEmail,
         password,
       })
 
-      if (authError || !data.user) {
+      if (authError || !data?.user) {
         setError('بيانات الدخول غير صحيحة')
         return
       }
@@ -74,7 +73,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       })
 
       if (!adminStateResponse.ok) {
-        await supabase.auth.signOut()
+        await authClient.signOut()
         setError(adminStateResponse.status === 403 ? 'الحساب ده مش عليه صلاحية دخول لوحة الإدارة' : 'تعذر التحقق من صلاحيات الأدمن')
         return
       }

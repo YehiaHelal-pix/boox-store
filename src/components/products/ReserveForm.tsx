@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { Calendar, Clock, User, Phone, CheckCircle, Send } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { useToastStore } from '@/components/ui/Toast'
 import { useCustomer } from '@/hooks/useCustomer'
 
@@ -37,16 +36,19 @@ export default function ReserveForm({ productId, productName }: { productId: str
 
         setLoading(true)
         try {
-            const sb = createClient()
-            const { error } = await sb.from('reservations').insert({
-                customer_name: form.name,
-                customer_phone: form.phone,
-                product_id: productId,
-                pickup_date: form.date,
-                pickup_time: form.time
+            const response = await fetch('/api/reservations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customer_name: form.name,
+                    customer_phone: form.phone,
+                    product_id: productId,
+                    pickup_date: form.date,
+                    pickup_time: form.time,
+                }),
             })
 
-            if (error) throw error
+            if (!response.ok) throw new Error('فشل إرسال الحجز')
             setSubmitted(true)
             addToast('تم حجز الجهاز بنجاح!', 'success')
 

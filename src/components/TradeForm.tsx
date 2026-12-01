@@ -1,8 +1,7 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
 import { IPHONE_MODELS, IPAD_MODELS, MACBOOK_MODELS, getStorageForModel, getColorsForModel } from '@/lib/apple-data'
+import { uploadFiles } from '@/lib/client-uploads'
 import type { Product } from '@/types/database'
 import { Camera, ImagePlus, Send, ArrowLeftRight, Package, AlertCircle } from 'lucide-react'
 
@@ -111,16 +110,14 @@ export default function TradeForm({ targetProduct, inline = true }: TradeFormPro
     } catch { return file }
   }
 
-  const uploadImg = async (supabase: SupabaseClient, file: File, prefix: string) => {
+  const uploadImg = async (file: File) => {
     setShowProgress(true); setProgressWidth('20%')
     try {
       const blob = await compressImg(file); setProgressWidth('50%')
-      const name = prefix + '-' + Date.now() + '.jpg'
-      const { error } = await supabase.storage.from('trade-media').upload(name, blob, { contentType: 'image/jpeg' })
-      if (error) throw error
+      const urls = await uploadFiles([new File([blob], file.name, { type: 'image/jpeg' })], 'trade')
       setProgressWidth('100%')
       setTimeout(() => { setShowProgress(false); setProgressWidth('0%') }, 800)
-      return supabase.storage.from('trade-media').getPublicUrl(name).data.publicUrl
+      return urls[0] ?? null
     } catch { setShowProgress(false); return null }
   }
 
@@ -175,27 +172,31 @@ export default function TradeForm({ targetProduct, inline = true }: TradeFormPro
 
     setIsSubmitting(true)
     try {
-      const supabase = createClient()
       const mediaUrls: string[] = []
 
       const files = mediaRef.current?.files
       const camFiles = mediaCamRef.current?.files
-      if (files) { for (let i = 0; i < files.length; i++) { const u = await uploadImg(supabase, files[i], 'tr'); if (u) mediaUrls.push(u) } }
-      if (camFiles) { for (let i = 0; i < camFiles.length; i++) { const u = await uploadImg(supabase, camFiles[i], 'trc'); if (u) mediaUrls.push(u) } }
+      if (files) { for (let i = 0; i < files.length; i++) { const u = await uploadImg(files[i]); if (u) mediaUrls.push(u) } }
+      if (camFiles) { for (let i = 0; i < camFiles.length; i++) { const u = await uploadImg(camFiles[i]); if (u) mediaUrls.push(u) } }
 
       // Save to database
-      await supabase.from('trade_requests').insert([{
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        device_model: `${actualModel}${deviceStorage ? ' - ' + deviceStorage : ''}${deviceColor ? ' - ' + deviceColor : ''}`,
-        device_condition: deviceCondition,
-        battery_health: batteryHealth ? Number(batteryHealth) : null,
-        desired_model: targetProduct ? `${targetProduct.name} - ${targetProduct.storage_size || ''}` : 'غير محدد',
-        tax_exempt: taxStatus === 'exempt',
-        has_warranty: warranty === 'warranty' || warranty === 'receipt',
-        notes: `الملحقات: ${ACCESSORY_OPTIONS.find(a => a.value === accessories)?.label || 'غير محدد'} | الضمان: ${WARRANTY_OPTIONS.find(w => w.value === warranty)?.label || 'غير محدد'} | ${notes}`,
-        media_urls: mediaUrls
-      }])
+      const response = await fetch('/api/trade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          device_model: `${actualModel}${deviceStorage ? ' - ' + deviceStorage : ''}${deviceColor ? ' - ' + deviceColor : ''}`,
+          device_condition: deviceCondition,
+          battery_health: batteryHealth ? Number(batteryHealth) : null,
+          desired_model: targetProduct ? `${targetProduct.name} - ${targetProduct.storage_size || ''}` : 'غير محدد',
+          tax_exempt: taxStatus === 'exempt',
+          has_warranty: warranty === 'warranty' || warranty === 'receipt',
+          notes: `الملحقات: ${ACCESSORY_OPTIONS.find(a => a.value === accessories)?.label || 'غير محدد'} | الضمان: ${WARRANTY_OPTIONS.find(w => w.value === warranty)?.label || 'غير محدد'} | ${notes}`,
+          media_urls: mediaUrls,
+        }),
+      })
+      if (!response.ok) throw new Error('فشل إرسال طلب الاستبدال')
 
       // Open WhatsApp with all details
       const whatsappUrl = buildWhatsAppMessage(mediaUrls)

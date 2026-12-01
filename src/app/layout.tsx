@@ -23,13 +23,14 @@ const tajawal = Tajawal({
 })
 
 export const metadata: Metadata = {
-  title: 'Boox Store | ملك التفاح 🍎',
-  description: 'من بوكس تشتري تفاح وانت بالك مرتاح - أجهزة Apple الأصلية بضمان في مصر',
-  keywords: ['Apple', 'iPhone', 'iPad', 'MacBook', 'مصر', 'Boox Store'],
+  metadataBase: new URL('https://booxstore.dev'),
+  title: 'بوكس ستور | آيفون وصيانة في منشأة القناطر',
+  description: 'بوكس ستور — آيفون جديد وكسر زيرو، وصيانة آيفون في منشأة القناطر، الجيزة.',
+  keywords: ['بوكس ستور', 'Boox Store', 'آيفون', 'iPhone', 'صيانة آيفون', 'منشأة القناطر', 'آيفون جديد', 'كسر زيرو'],
   openGraph: {
-    title: 'Boox Store | ملك التفاح 🍎',
-    description: 'من بوكس تشتري تفاح وانت بالك مرتاح',
-    url: 'https://boox-store.vercel.app',
+    title: 'بوكس ستور | آيفون وصيانة في منشأة القناطر',
+    description: 'بوكس ستور — آيفون جديد وكسر زيرو، وصيانة آيفون في منشأة القناطر، الجيزة.',
+    url: 'https://booxstore.dev',
     siteName: 'Boox Store',
     locale: 'ar_EG',
     type: 'website',

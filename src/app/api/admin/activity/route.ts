@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { query } from '@/lib/db'
+import { deleteRowById, selectRows } from '@/lib/sql-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { AdminActivityLog } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
-
-function jsonError(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status })
-}
 
 export async function GET(request: NextRequest) {
   const access = await requireAdminApiAccess()
@@ -16,20 +14,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('admin_activity_log')
-      .select('*')
-      .order('performed_at', { ascending: false })
-      .limit(50)
-
-    if (error) {
-      return jsonError(error.message, 500)
-    }
-
-    return NextResponse.json((data ?? []) as AdminActivityLog[])
+    const rows = await selectRows<AdminActivityLog>('public.admin_activity_log', {
+      orderBy: 'performed_at DESC',
+      limit: 50,
+    })
+    return NextResponse.json(rows)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }
 
@@ -38,15 +29,12 @@ export async function DELETE(request: NextRequest) {
   if ('response' in access) return access.response
 
   try {
-    const { error } = await supabaseAdmin
-      .from('admin_activity_log')
-      .delete()
-      .gte('id', '00000000-0000-0000-0000-000000000000')
-
-    if (error) return jsonError(error.message, 500)
+    // The original deleted with .gte('id', <zero UUID>) — every row.
+    await query(`DELETE FROM public.admin_activity_log WHERE "id" >= $1`, [
+      '00000000-0000-0000-0000-000000000000',
+    ])
     return NextResponse.json({ success: true })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع'
-    return jsonError(message, 500)
+    return fail(error)
   }
 }

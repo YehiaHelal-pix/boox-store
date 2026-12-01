@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { query } from '@/lib/db'
 
 export async function logAdminActivity(params: {
   action: string
@@ -9,15 +9,13 @@ export async function logAdminActivity(params: {
 }) {
   const { action, entityType, entityId = null, oldData = null, newData = null } = params
 
-  const { error } = await supabaseAdmin.from('admin_activity_log').insert({
-    action,
-    entity_type: entityType,
-    entity_id: entityId,
-    old_data: oldData,
-    new_data: newData,
-  })
-
-  if (error) {
-    console.error('Failed to write admin activity log:', error.message)
+  try {
+    await query(
+      `INSERT INTO public.admin_activity_log (action, entity_type, entity_id, old_data, new_data)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [action, entityType, entityId, oldData, newData],
+    )
+  } catch (error) {
+    console.error('Failed to write admin activity log:', error instanceof Error ? error.message : error)
   }
 }
