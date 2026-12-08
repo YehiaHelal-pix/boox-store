@@ -17,6 +17,7 @@ import {
 } from 'react-icons/io5'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { compressFile } from '@/lib/client-uploads'
 import type { Category, ProductRow } from '@/types/database'
 
 interface ProductFormProps {
@@ -145,8 +146,15 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
       }
     })
 
+    // Compress product images in the browser before upload (best-effort;
+    // the server re-compresses authoritatively in saveUploadedFiles, so a
+    // client failure still lands compressed server-side).
+    const compressedImages = await Promise.all(
+      images.map(async (item) => (item.file ? { ...item, file: await compressFile(item.file) } : item)),
+    )
+
     // Append files and track existing images
-    images.forEach(item => {
+    compressedImages.forEach(item => {
       if (item.file) {
         submissionData.append('files', item.file)
       } else {

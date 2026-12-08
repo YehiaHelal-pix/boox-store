@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { saveUploadedFiles } from '@/lib/uploads'
-import { errorMessage, jsonError } from '@/lib/api-helpers'
+import { UploadValidationError, saveUploadedFiles } from '@/lib/uploads'
+import { fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,8 +21,11 @@ export async function POST(request: NextRequest) {
 
     // Files land under public/images/products/ on disk (see lib/uploads.ts)
     // instead of the Supabase Storage 'product-images' bucket.
-    // NOTE: the shared sanitizer defaults an extensionless file to .jpg;
-    // the old route-local one defaulted to .png.
+    // Validation + compression (real images only, 5 MB, magic bytes;
+    // adaptive pipeline: orient + EXIF strip, step-down resize to long
+    // edge ≤ 1200, quality search 85 -> 70 with a hard floor of 70, soft
+    // ~150 KB target, lossless candidate for flat content) live in
+    // saveUploadedFiles; the extension comes from the sniffed output type.
     const uploadedUrls: string[] = []
 
     for (const file of files) {
@@ -30,12 +33,15 @@ export async function POST(request: NextRequest) {
         const { urls } = await saveUploadedFiles([file], 'products')
         uploadedUrls.push(...urls)
       } catch (error) {
-        return jsonError(`فشل رفع الصورة ${file.name}: ${errorMessage(error)}`, 500)
+        if (error instanceof UploadValidationError) {
+          return jsonError(`فشل رفع الصورة: ${error.message}`, 400)
+        }
+        return fail(error)
       }
     }
 
     return NextResponse.json({ urls: uploadedUrls })
   } catch (error) {
-    return jsonError(errorMessage(error), 500)
+    return fail(error)
   }
 }
