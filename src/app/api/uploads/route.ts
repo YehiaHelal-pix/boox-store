@@ -12,9 +12,11 @@ export const dynamic = 'force-dynamic'
 // (magic bytes), 5 MB per file, subdir allowlist, path containment — and
 // the adaptive pipeline (orient + EXIF strip, step-down resize to long
 // edge ≤ 1200, quality search 85 -> 70 with a hard floor of 70 against a
-// soft ~150 KB target, lossless candidate for flat content, never bigger
-// than the input). The response contract is unchanged ({ urls }); URLs
-// end in .webp except in the rare keep-original fallback.
+// soft ~150 KB target, lossless candidate for flat content). The stored
+// file is always a stripped re-encode — never the input bytes — so a
+// slightly bigger stripped candidate may be stored instead of smaller
+// unstripped bytes. The response contract is unchanged ({ urls }); URLs
+// end in .webp except when the original-format re-encode wins.
 export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'uploads', 10, 60_000)
   if (limited) return limited
