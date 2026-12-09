@@ -1,453 +1,78 @@
-// Customer support chat: the in-site AI assistant.
-//
-// The customer identifies with a phone number (the store's identity,
-// as everywhere else), then chats. The assistant answers instantly
-// from live store data; when it hands off, the thread stays open and
-// polls for the admin's reply while the page is visible
-// section. Arabic + English, RTL/LTR, zero emoji, midnight + red
-// (red for the primary send action only).
+'use client';
 
-'use client'
+import { FormEvent, useState } from 'react';
+import { useSupportChat } from '@/hooks/use-support-chat';
+import styles from './SupportChat.module.css';
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  fetchConversationHistory,
-  sendChatMessage,
-  type ChatMessageItem,
-} from '@/lib/support/client'
-import { normalizeDigits } from '@/lib/support/normalize'
-import type { SupportLanguage } from '@/types/database'
+interface SupportChatProps { mode?: 'widget' | 'page' }
 
-const STORAGE_CONVERSATION = 'boox-support-conversation-id'
-const STORAGE_PHONE = 'boox-support-phone'
-const STORAGE_NAME = 'boox-support-name'
-
-const QUICK_AR = [
-  'كم السعر؟',
-  'هل الجهاز متاح؟',
-  'ما شروط الضمان؟',
-  'هل يوجد تقسيط؟',
-  'أريد التحدث مع موظف',
-]
-const QUICK_EN = [
-  'How much is it?',
-  'Is it available?',
-  'What is the warranty?',
-  'Do you offer installments?',
-  'I want to talk to a human',
-]
-
-type UiText = {
-  title: string
-  subtitle: string
-  placeholder: string
-  phoneLabel: string
-  nameLabel: string
-  start: string
-  send: string
-  handoff: string
-  loadOlder: string
-  phoneError: string
-  sendError: string
-  contextAbout: string
+function statusText(status: string | null, messages: { role: string }[]): string {
+  if (status === 'handed_off') return 'يتابع فريق المتجر المحادثة معك';
+  if (status === 'closed') return 'المحادثة مغلقة';
+  if (messages.at(-1)?.role === 'admin') return 'رد فريق المتجر';
+  return 'في انتظار رد فريق المتجر';
 }
 
-const UI_TEXT: Record<SupportLanguage, UiText> = {
-  ar: {
-    title: 'خدمة عملاء Boox Store',
-    subtitle: 'فريق خدمة عملاء Boox Store — ولو احتاج الأمر، الإدارة بتكمل معاك',
-    placeholder: 'اكتب رسالتك...',
-    phoneLabel: 'رقم الهاتف',
-    nameLabel: 'الاسم (اختياري)',
-    start: 'ابدأ المحادثة',
-    send: 'إرسال',
-    handoff: 'تم تحويل محادثتك للإدارة — هيرد عليك موظف قريباً.',
-    loadOlder: 'عرض رسائل أقدم',
-    phoneError: 'اكتب رقم هاتف صحيح (11 رقم يبدأ بـ 01)',
-    sendError: 'تعذر إرسال الرسالة — حاول مرة تانية',
-    contextAbout: 'بتسأل عن:',
-  },
-  en: {
-    title: 'Boox Store Customer Service',
-    subtitle: 'The Boox Store service team can help and pass your request to the store team when needed',
-    placeholder: 'Type your message...',
-    phoneLabel: 'Phone number',
-    nameLabel: 'Name (optional)',
-    start: 'Start chatting',
-    send: 'Send',
-    handoff: 'Your conversation was handed to the store team — someone will reply soon.',
-    loadOlder: 'Load older messages',
-    phoneError: 'Enter a valid phone number (11 digits starting with 01)',
-    sendError: 'Could not send the message — please try again',
-    contextAbout: 'Asking about:',
-  },
-}
+export function SupportChat({ mode = 'widget' }: SupportChatProps) {
+  const [isOpen, setIsOpen] = useState(mode === 'page');
+  const [message, setMessage] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const chat = useSupportChat(isOpen);
 
-function isValidEgyptianPhone(raw: string): boolean {
-  const digits = normalizeDigits(raw).replace(/\D/g, '')
-  return /^01[0-9]{9}$/.test(digits)
-}
-
-function localId(): string {
-  return `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`
-}
-
-export default function SupportChat({ productName }: { productName?: string | null }) {
-  const [lang, setLang] = useState<SupportLanguage>('ar')
-  const [phone, setPhone] = useState('')
-  const [name, setName] = useState('')
-  const [phoneSet, setPhoneSet] = useState(false)
-  const [phoneError, setPhoneError] = useState('')
-  const [conversationId, setConversationId] = useState<string | null>(null)
-  const [messages, setMessages] = useState<ChatMessageItem[]>([])
-  const [hasMore, setHasMore] = useState(false)
-  const [handedOff, setHandedOff] = useState(false)
-  const [input, setInput] = useState('')
-  const [sending, setSending] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [restored, setRestored] = useState(false)
-
-  const listRef = useRef<HTMLDivElement>(null)
-  const messagesRef = useRef<ChatMessageItem[]>([])
-  messagesRef.current = messages
-
-  const text = UI_TEXT[lang]
-  const dir = lang === 'ar' ? 'rtl' : 'ltr'
-
-  // Restore a previous conversation from this device.
-  useEffect(() => {
-    const savedConversation = window.localStorage.getItem(STORAGE_CONVERSATION)
-    const savedPhone = window.localStorage.getItem(STORAGE_PHONE)
-    const savedName = window.localStorage.getItem(STORAGE_NAME)
-    if (savedConversation && savedPhone) {
-      setConversationId(savedConversation)
-      setPhone(savedPhone)
-      if (savedName) setName(savedName)
-      setPhoneSet(true)
-      setLoading(true)
-      fetchConversationHistory({ conversationId: savedConversation, phone: savedPhone })
-        .then((data) => {
-          setMessages(data.messages)
-          setHasMore(data.has_more_messages)
-          setHandedOff(data.status === 'handed_off')
-        })
-        .catch(() => {
-          // A failed restore just starts a fresh chat; the stored id
-          // stays and the next send will surface the real error.
-          setConversationId(null)
-        })
-        .finally(() => {
-          setLoading(false)
-          setRestored(true)
-        })
-    } else {
-      setRestored(true)
-    }
-  }, [])
-
-  // Prefill the question when the chat opened from a product.
-  useEffect(() => {
-    if (productName && restored && messages.length === 0) {
-      setInput(lang === 'ar' ? `سعر ${productName}؟` : `How much is ${productName}?`)
-    }
-    // Runs once after restore; the language toggle must not rewrite it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restored])
-
-  // Keep the latest message visible.
-  useEffect(() => {
-    const list = listRef.current
-    if (list) list.scrollTop = list.scrollHeight
-  }, [messages])
-
-  // Poll quickly while visible; back off in hidden tabs and refresh on return.
-  useEffect(() => {
-    if (!conversationId || !phone) return
-    let inFlight = false
-    const refresh = () => {
-      if (document.visibilityState !== 'visible' || inFlight) return
-      inFlight = true
-      fetchConversationHistory({ conversationId, phone })
-        .then((data) => {
-          const current = messagesRef.current
-          const lastCurrent = current[current.length - 1]?.id
-          const lastFetched = data.messages[data.messages.length - 1]?.id
-          if (data.messages.length !== current.length || lastCurrent !== lastFetched) {
-            setMessages(data.messages)
-            setHasMore(data.has_more_messages)
-          }
-          setHandedOff(data.status === 'handed_off')
-        })
-        .catch(() => {
-          // Polling is best-effort; the next tick retries.
-        })
-        .finally(() => {
-          inFlight = false
-        })
-    }
-    refresh()
-    const timer = window.setInterval(refresh, 4_000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [conversationId, phone])
-
-  const startChat = useCallback(() => {
-    if (!isValidEgyptianPhone(phone)) {
-      setPhoneError(text.phoneError)
-      return
-    }
-    setPhoneError('')
-    const cleanPhone = normalizeDigits(phone).replace(/\D/g, '')
-    setPhone(cleanPhone)
-    window.localStorage.setItem(STORAGE_PHONE, cleanPhone)
-    if (name.trim()) window.localStorage.setItem(STORAGE_NAME, name.trim())
-    setPhoneSet(true)
-  }, [phone, name, text.phoneError])
-
-  const send = useCallback(
-    async (body: string) => {
-      const trimmed = body.trim()
-      if (!trimmed || sending || !phoneSet) return
-      setError('')
-      setSending(true)
-      const optimistic: ChatMessageItem = {
-        id: localId(),
-        role: 'customer',
-        body: trimmed,
-        created_at: new Date().toISOString(),
-      }
-      setMessages((prev) => [...prev, optimistic])
-      setInput('')
-      try {
-        const result = await sendChatMessage({
-          conversationId,
-          phone,
-          name: name.trim() || null,
-          message: trimmed,
-          language: lang,
-        })
-        if (!conversationId) {
-          setConversationId(result.conversation_id)
-          window.localStorage.setItem(STORAGE_CONVERSATION, result.conversation_id)
-        }
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: localId(),
-            role: 'system',
-            body: result.reply,
-            created_at: new Date().toISOString(),
-          },
-        ])
-        setHandedOff(result.handoff)
-      } catch (err) {
-        setMessages((prev) => prev.filter((message) => message.id !== optimistic.id))
-        setError(err instanceof Error ? err.message : text.sendError)
-        setInput(trimmed)
-      } finally {
-        setSending(false)
-      }
-    },
-    [conversationId, lang, name, phone, phoneSet, sending, text.sendError],
-  )
-
-  const loadOlder = useCallback(async () => {
-    if (!conversationId || !phone || messages.length === 0) return
-    setLoading(true)
-    try {
-      const oldest = messages[0]
-      if (!oldest) return
-      const data = await fetchConversationHistory({
-        conversationId,
-        phone,
-        before: oldest.created_at,
-      })
-      setMessages((prev) => [...data.messages, ...prev])
-      setHasMore(data.has_more_messages)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : text.sendError)
-    } finally {
-      setLoading(false)
-    }
-  }, [conversationId, messages, phone, text.sendError])
-
-  if (!restored) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <span className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-      </div>
-    )
+  function onIdentitySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void chat.begin({ name: name.trim(), phone: phone.trim() });
   }
 
-  return (
-    <div dir={dir} className="w-full max-w-2xl mx-auto flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-white font-bold text-xl">{text.title}</h1>
-          <p className="text-white/50 text-sm mt-1">{text.subtitle}</p>
-        </div>
-        <div className="flex gap-1 rounded-full border border-white/10 bg-white/5 p-1">
-          <button
-            type="button"
-            onClick={() => setLang('ar')}
-            aria-pressed={lang === 'ar'}
-            className={`w-9 h-9 rounded-full text-sm font-bold transition-colors ${
-              lang === 'ar' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
-            }`}
-          >
-            ع
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            aria-pressed={lang === 'en'}
-            className={`w-9 h-9 rounded-full text-sm font-bold transition-colors ${
-              lang === 'en' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
-            }`}
-          >
-            E
-          </button>
-        </div>
+  function onMessageSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text || text.length > 4000 || chat.loading) return;
+    setMessage('');
+    void chat.send(text);
+  }
+
+  const panel = (
+    <section className={`${styles.panel} ${mode === 'page' ? styles.fullPage : ''}`} aria-label="محادثة دعم بوكس ستور" aria-live="polite">
+      <header className={styles.header}>
+        <div><h2>محادثة الدعم</h2><span className={styles.state}>{statusText(chat.status, chat.messages)}</span></div>
+        {mode === 'widget' && <button className={styles.close} type="button" onClick={() => setIsOpen(false)} aria-label="إغلاق المحادثة">×</button>}
+      </header>
+      <div className={styles.messages} aria-live="polite">
+        {!chat.messages.length && !chat.identityRequired && <p className={styles.empty}>{chat.loading ? 'جارٍ الاتصال بخدمة العملاء…' : 'اكتب رسالتك وسنساعدك.'}</p>}
+        {chat.messages.map((item) => (
+          <article className={`${styles.message} ${item.role === 'customer' ? styles.customer : styles.staff}`} key={item.id}>
+            <small>{item.role === 'customer' ? 'أنت' : item.role === 'admin' ? 'فريق المتجر' : 'بوكس ستور'}</small>
+            {item.body}
+          </article>
+        ))}
       </div>
-
-      {productName && (
-        <p className="text-white/50 text-sm">
-          {text.contextAbout} <span className="text-white font-semibold">{productName}</span>
-        </p>
-      )}
-
-      {!phoneSet ? (
-        <form
-          className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            startChat()
-          }}
-        >
-          <label className="flex flex-col gap-2">
-            <span className="text-white/70 text-sm font-semibold">{text.phoneLabel}</span>
-            <input
-              type="tel"
-              dir="ltr"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="01XXXXXXXXX"
-              className="w-full bg-[#050507] border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
-            />
-          </label>
-          {phoneError && <p className="text-red-400 text-sm">{phoneError}</p>}
-          <label className="flex flex-col gap-2">
-            <span className="text-white/70 text-sm font-semibold">{text.nameLabel}</span>
-            <input
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className="w-full bg-[#050507] border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
-            />
-          </label>
-          <button
-            type="submit"
-            className="rounded-xl py-3 px-4 bg-[#F5F5F7] text-[#050507] font-bold hover:opacity-90 transition-opacity"
-          >
-            {text.start}
-          </button>
+      {chat.error && <p className={styles.error} role="alert">{chat.error}</p>}
+      {chat.identityRequired ? (
+        <form className={`${styles.form} ${styles.identity}`} onSubmit={onIdentitySubmit}>
+          <label>الاسم<input className={styles.input} autoComplete="name" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label>رقم الهاتف<input className={styles.input} inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="01xxxxxxxxx" /></label>
+          <button className={styles.action} disabled={chat.loading}>بدء المحادثة</button>
         </form>
+      ) : chat.status === 'closed' ? (
+        <div className={styles.closed}>انتهت هذه المحادثة. <button type="button" className={styles.action} onClick={chat.startNew}>بدء محادثة جديدة</button></div>
       ) : (
-        <>
-          {handedOff && (
-            <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
-              {text.handoff}
-            </p>
-          )}
-
-          <div
-            ref={listRef}
-            className="bg-white/5 border border-white/10 rounded-2xl p-4 h-[55vh] overflow-y-auto flex flex-col gap-3"
-          >
-            {loading && messages.length === 0 ? (
-              <div className="flex items-center justify-center py-10">
-                <span className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              </div>
-            ) : (
-              <>
-                {hasMore && (
-                  <button
-                    type="button"
-                    onClick={loadOlder}
-                    disabled={loading}
-                    className="self-center text-white/50 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/10 bg-white/5 transition-colors disabled:opacity-40"
-                  >
-                    {text.loadOlder}
-                  </button>
-                )}
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                      message.role === 'customer'
-                        ? 'self-end bg-white/10 text-white'
-                        : 'self-start bg-white/5 border border-white/10 text-white/90'
-                    }`}
-                  >
-                    {message.role !== 'customer' && (
-                      <p className="text-white/40 text-xs font-semibold mb-1">{text.title}</p>
-                    )}
-                    {message.body}
-                  </div>
-                ))}
-                {sending && (
-                  <div className="self-start bg-white/5 border border-white/10 rounded-2xl px-4 py-3">
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
-                  </div>
-                )}
-              </>
-            )}
+        <form className={styles.form} onSubmit={onMessageSubmit}>
+          <div className={styles.compose}>
+            <textarea className={`${styles.input} ${styles.textarea}`} aria-label="اكتب رسالتك" value={message} maxLength={4000} onChange={(event) => setMessage(event.target.value)} placeholder="اكتب رسالتك هنا" />
+            <button className={styles.action} disabled={chat.loading || !message.trim()}>إرسال</button>
           </div>
-
-          {error && <p className="text-red-400 text-sm">{error}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            {(lang === 'ar' ? QUICK_AR : QUICK_EN).map((quick) => (
-              <button
-                key={quick}
-                type="button"
-                disabled={sending}
-                onClick={() => void send(quick)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-white/70 hover:border-white/30 hover:text-white transition-colors disabled:opacity-40"
-              >
-                {quick}
-              </button>
-            ))}
-          </div>
-
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void send(input)
-            }}
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder={text.placeholder}
-              className="flex-grow bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || sending}
-              className="rounded-xl py-3 px-5 bg-[#F5F5F7] text-[#050507] font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {text.send}
-            </button>
-          </form>
-        </>
+        </form>
       )}
-    </div>
-  )
+    </section>
+  );
+
+  if (mode === 'page') return panel;
+  return <div className={styles.widget}>
+    {isOpen && panel}
+    <button className={styles.trigger} type="button" aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)} aria-label={isOpen ? 'إغلاق محادثة الدعم' : 'فتح محادثة الدعم'}>
+      {isOpen ? '×' : 'دعم'}
+    </button>
+  </div>;
 }

@@ -1,0 +1,26 @@
+.widget { position: fixed; z-index: 40; inset-inline-end: 22px; bottom: 22px; direction: rtl; font-family: var(--font-body); }
+.trigger { width: 58px; height: 58px; border: 1px solid var(--line); border-radius: 50%; color: var(--titanium); background: var(--counter); cursor: pointer; box-shadow: 0 8px 30px #0006; font-weight: 700; }
+.panel { width: min(390px, calc(100vw - 32px)); height: min(610px, calc(100dvh - 110px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--midnight); box-shadow: 0 18px 60px #0009; transform-origin: bottom right; transition: opacity .18s, transform .18s; }
+.widget .panel { position: absolute; inset-inline-end: 0; bottom: 72px; }
+.widget .panel[hidden] { display: none; }
+.fullPage { width: min(760px, 100%); height: min(720px, 75dvh); min-height: 440px; margin: 24px auto; }
+.header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.header h2 { margin: 0; font: 800 18px var(--font-head); }
+.state { display: block; margin-top: 5px; color: var(--steel); font-size: 14px; }
+.close { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 14px; color: var(--titanium); background: transparent; cursor: pointer; }
+.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.empty { color: var(--steel); text-align: center; margin: auto; }
+.message { max-width: 88%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--counter); line-height: 1.7; overflow-wrap: anywhere; }
+.customer { align-self: flex-start; background: transparent; }
+.staff { align-self: flex-end; }
+.message small { display: block; margin-bottom: 3px; color: var(--steel); font-size: 12px; }
+.form { display: grid; gap: 10px; padding: 16px; border-top: 1px solid var(--line); }
+.identity { display: grid; gap: 10px; }
+.input { width: 100%; min-height: 48px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--counter); color: var(--titanium); font: inherit; }
+.compose { display: flex; gap: 9px; align-items: end; }
+.textarea { resize: vertical; min-height: 48px; max-height: 130px; }
+.action { min-height: 48px; padding: 0 18px; border: 1px solid var(--line); border-radius: 14px; color: var(--midnight); background: var(--titanium); cursor: pointer; font: 700 15px var(--font-body); white-space: nowrap; }
+.action:disabled { opacity: .55; cursor: not-allowed; }
+.error { color: var(--steel); margin: 0; font-size: 14px; }
+.closed { padding: 12px 16px 16px; color: var(--steel); }
+@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }

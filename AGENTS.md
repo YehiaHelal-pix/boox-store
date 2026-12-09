@@ -18,6 +18,7 @@ World-class, professional, and easy to develop/extend — for the code as much a
 
 ## Workflow (non-negotiable)
 - Work ONLY on branch `boox-store-2`. Never commit to `main`.
+- Rebuild exception (owner decision 2026-12-09): the from-scratch rebuild works on branch `rebuild/from-scratch` until the new site is verified live; then the branch rules are re-decided. All other workflow rules still apply to the rebuild branch.
 - Every change goes through a pull request to `main`. Never merge without the owner's explicit approval.
 - CI must pass on every PR: `npm ci`, `npx tsc --noEmit`, `npm run build`. Branch protection requires a green `build` check.
 - One change at a time. Verify each change (build + typecheck) and report the command and its output. Never claim tests pass without running them.

@@ -1,67 +1,32 @@
-import { jsonError } from './api-helpers'
+import { queryOne, query } from '@/lib/db';
 
-// In-memory sliding-window rate limit, keyed by client IP + scope.
-//
-// SECURITY: the app had zero rate limiting anywhere — auth endpoints and
-// every public write (leads, orders, uploads, support chat) could be
-// flooded or brute-forced without resistance.
-//
-// LIMITS OF THIS APPROACH (stated plainly): the buckets live in process
-// memory, so on serverless each instance enforces its own limit. That
-// still stops casual abuse and single-instance floods; a shared limiter
-// (Upstash Redis / Arcjet) is the stronger production option and is
-// tracked as an open item. Fail-open: any internal error returns null
-// (allow) — a limiter must never take the site down.
+interface RateLimitResult { allowed: boolean }
 
-type Bucket = { count: number; resetAt: number }
-
-const buckets = new Map<string, Bucket>()
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const entries = forwarded?.split(',').map((entry) => entry.trim()).filter(Boolean)
-  const trustedForwardedIp = entries?.at(-1)
-  return trustedForwardedIp || request.headers.get('x-real-ip') || 'unknown'
-}
-
-function pruneExpiredBuckets(now: number): void {
-  if (buckets.size <= 10000) return
-  for (const [key, bucket] of buckets) {
-    if (now >= bucket.resetAt) {
-      buckets.delete(key)
-    }
-  }
-}
-
-/**
- * Returns a 429 response when the caller exceeded `limit` requests in
- * `windowMs`, or null when the request may proceed.
- */
-export function rateLimit(
-  request: Request,
-  scope: string,
-  limit: number,
-  windowMs: number,
-): ReturnType<typeof jsonError> | null {
+/** A database outage denies traffic (429) so the limiter always fails closed. */
+export async function enforceRateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
   try {
-    const now = Date.now()
-    pruneExpiredBuckets(now)
-
-    const key = `${scope}:${clientIp(request)}`
-    const bucket = buckets.get(key)
-
-    if (!bucket || now >= bucket.resetAt) {
-      buckets.set(key, { count: 1, resetAt: now + windowMs })
-      return null
-    }
-
-    if (bucket.count >= limit) {
-      return jsonError('طلبات كثيرة جداً — حاول مرة أخرى بعد دقيقة', 429)
-    }
-
-    bucket.count += 1
-    return null
+    const row = await queryOne<RateLimitResult>(
+      `INSERT INTO public.rate_limit_buckets (key, count, reset_at)
+       VALUES ($1, 1, now() + ($3::double precision * interval '1 millisecond'))
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN rate_limit_buckets.reset_at <= now() THEN 1 ELSE rate_limit_buckets.count + 1 END,
+         reset_at = CASE WHEN rate_limit_buckets.reset_at <= now()
+           THEN now() + ($3::double precision * interval '1 millisecond') ELSE rate_limit_buckets.reset_at END
+       RETURNING (count <= $2) AS allowed`,
+      [key, limit, windowMs],
+    );
+    try {
+      await query('DELETE FROM public.rate_limit_buckets WHERE reset_at <= now()');
+    } catch { /* Opportunistic cleanup must never affect a request. */ }
+    return row?.allowed === true;
   } catch {
-    return null
+    return false;
   }
+}
+
+export function requestIp(request: Request): string {
+  const realIp = request.headers.get('x-real-ip')?.trim() ?? '';
+  if (realIp && /^[0-9a-fA-F:.]+$/.test(realIp)) return realIp;
+  const forwardedIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
+  return forwardedIp && /^[0-9a-fA-F:.]+$/.test(forwardedIp) ? forwardedIp : 'unknown';
 }

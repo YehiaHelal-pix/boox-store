@@ -1,54 +1,35 @@
 import type { MetadataRoute } from 'next';
-import { getVisibleProductsForSitemap } from '@/lib/supabase/queries';
+import { query } from '@/lib/db';
 
-// The sitemap is rendered per request, never prerendered at build, so the
-// build passes with no env vars set (repo AGENTS.md build rule). The DB
-// client is created lazily inside the query layer on first use.
-export const dynamic = 'force-dynamic';
+const siteUrl = 'https://booxstore.dev';
 
-const BASE_URL = 'https://booxstore.dev';
+const staticPaths = [
+  '/',
+  '/products',
+  '/iphone/18-pro',
+  '/iphone/18-pro-max',
+  '/services',
+  '/support',
+  '/auth/sign-in',
+  '/auth/sign-up',
+  '/checkout',
+  '/orders/track',
+] as const;
 
-const STATIC_ROUTES: {
-  path: string;
-  changeFrequency: 'daily' | 'weekly' | 'monthly';
-  priority: number;
-}[] = [
-  { path: '/', changeFrequency: 'daily', priority: 1 },
-  { path: '/products', changeFrequency: 'daily', priority: 0.9 },
-  { path: '/services', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/compare', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/support', changeFrequency: 'monthly', priority: 0.6 },
-];
+interface SitemapProduct { id: string }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
+  const staticEntries: MetadataRoute.Sitemap = staticPaths.map((path) => ({ url: `${siteUrl}${path}` }));
+  if (!process.env.DATABASE_URL?.trim()) return staticEntries;
 
-  const entries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
-    url: `${BASE_URL}${route.path}`,
-    lastModified: now,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }));
-
-  // Dynamic product URLs — only products the owner marked visible AND
-  // available. Hidden or unavailable products never become sitemap URLs.
-  // If the database is unreachable at request time, the sitemap still
-  // serves the static routes instead of failing outright.
-  let products: { id: string; slug: string; updated_at: string }[] = [];
   try {
-    products = await getVisibleProductsForSitemap();
+    // Product detail pages resolve the UUID in [id], not the product slug.
+    const products = await query<SitemapProduct>(
+      'SELECT id FROM public.products WHERE is_visible = TRUE ORDER BY id',
+    );
+    return [...staticEntries, ...products.map(({ id }) => ({ url: `${siteUrl}/products/${id}` }))];
   } catch {
-    products = [];
+    // Sitemap generation must still work when the catalog database is unavailable.
+    return staticEntries;
   }
-
-  for (const product of products) {
-    entries.push({
-      url: `${BASE_URL}/products/${product.slug}`,
-      lastModified: new Date(product.updated_at),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    });
-  }
-
-  return entries;
 }

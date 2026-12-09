@@ -6,6 +6,33 @@
 > approval at its gate, and the deletion scope needs his explicit
 > confirmation of the exact scope — twice over, because deletion is
 > irreversible.
+>
+> **AMENDMENT 2026-12-09 14:17 EET (owner, side chat):** Q-R4 REVERSED to
+> rebuild-from-scratch — «نبني الموقع من الصفر». Q-R6/Q-R7 still open;
+> Q-R8 (builder: ChatGPT thinking mode vs. Codex) added. Nothing deleted;
+> live site stays on the old build until the new build is verified live
+> (§3.1 triple gate).
+>
+> **AMENDMENT 2026-12-09 14:19 EET (owner, side chat):** Q-R8 answered —
+> Codex builds it («كودكس الي ينفذه»); frontend = Claude's assembled
+> frontend («اللي كلود كان مجمعه كويس») with Codex modifications, same
+> Apple graphics system — i.e. reading (a) in §5.5, with Codex as the
+> builder. Owner's verdict on the Claude frontend design: good as input.
+>
+> **AMENDMENT 2026-12-09 14:20 EET (owner, side chat):** «الموقع القديم
+> الي يتحذف والموقع الجديد بالواجهه الجديده الي هيتعمل وليه صفحة ادمن
+> منفصله» — the old SITE is what gets deleted; the new site is built
+> with the new interface; it has a separate admin page. Q-R9 added
+> (new branch vs. new repo).
+>
+> **AMENDMENT 2026-12-09 ~14:33 EET (owner, voice call):** «لا خلاص طالما
+> أنت ماشي بخطة منهجية مدروسة امشي عليه» — owner approved proceeding
+> with the methodical rebuild plan. This is a general go-ahead; the
+> updated Codex from-scratch package/brief (replacing the §2.3 ChatGPT
+> package) still needs preparation and his explicit approval before
+> execution. Q-R7 remains open in its specific form (plan + package list
+> + Phase 0→1 handoff), and Q-R9 (new branch vs. new repo) is still open
+> — no new branch has been created yet.
 
 ## §0 — The owner's instruction (verbatim + provenance)
 
@@ -503,12 +530,14 @@ until supplied. The rebuild must not be presented as a way around them.
 | # | Question | Why it blocks |
 |---|---|---|
 | **Q-R1** | What is "the complete site file"? — (A) the single unified Claude artifact, (B) the complete rebuild package for ChatGPT, or (C) the whole site codebase? (§1.5) | Determines what yoyo prepares in Phase 1 and what ChatGPT receives | **ANSWERED 2026-12-02 22:06 EET (owner, main chat): (C) the whole site codebase.** |
-| **Q-R2** | What exactly is "the old one" to delete? — pick the exact letters from §3.2 (A–F). | Deletion is irreversible; nothing is deleted on a vague scope | **ANSWERED 2026-12-02 22:10 EET (owner, main chat): «الافضل» — the plan's recommended scope: A (old live production deployment) + E (old working files) only; B/C/D/F kept.** Deletion still gated by the §3.1 triple gate (scope confirmed + new build verified live + preservation checklist). |
-| **Q-R3** | Does ChatGPT build the frontend too, or backend only? — (a) from the Claude design, (b) replaces the Claude design, or (c) backend only. (§5.5) | Decides whether the frontend-approval gate stands, is superseded, or is unchanged | **ANSWERED 2026-12-02 22:08 EET (owner, main chat): (c) backend only.** |
-| **Q-R4** | Backend: extend the existing Neon schema + 44 routes, or rebuild from scratch? (§2.6 Q1, §5.4) | Rebuild discards verified work; extend keeps it | **ANSWERED 2026-12-02 22:09 EET (owner, main chat): extend — يكمل على الموجود.** |
+| **Q-R2** | What exactly is "the old one" to delete? — pick the exact letters from §3.2 (A–F). | Deletion is irreversible; nothing is deleted on a vague scope | **ANSWERED 2026-12-02 22:10 EET (owner, main chat): «الافضل» — the plan's recommended scope: A (old live production deployment) + E (old working files) only; B/C/D/F kept.** Deletion still gated by the §3.1 triple gate (scope confirmed + new build verified live + preservation checklist). **CLARIFIED 2026-12-09 14:20 EET (owner, side chat): «الموقع القديم الي يتحذف» — the old SITE is what gets deleted (old code + deployment + DB), replaced by the new site and deleted only after the new build is verified live (triple gate). Whether the GitHub repo itself is deleted depends on Q-R9.** |
+| **Q-R3** | Does ChatGPT build the frontend too, or backend only? — (a) from the Claude design, (b) replaces the Claude design, or (c) backend only. (§5.5) | Decides whether the frontend-approval gate stands, is superseded, or is unchanged | **ANSWERED 2026-12-02 22:08 EET (owner, main chat): (c) backend only. SUPERSEDED 2026-12-09 14:19 EET (owner, side chat): full-site from-scratch build by Codex; frontend FROM Claude's assembled design (reading (a)) with Codex modifications, Apple graphics system. Owner's verdict: Claude's assembled frontend is good as the design input.** |
+| **Q-R4** | Backend: extend the existing Neon schema + 44 routes, or rebuild from scratch? (§2.6 Q1, §5.4) | Rebuild discards verified work; extend keeps it | **ANSWERED 2026-12-02 22:09 EET (owner, main chat): extend — يكمل على الموجود. REVERSED 2026-12-09 14:17 EET (owner, side chat): rebuild from scratch — «نبني الموقع من الصفر».** This supersedes the Dec 2 extend decision. Consequences: §2.6 Q1 and §5.4 now point at a from-scratch backend; D (Neon DB) becomes a deletion candidate per §3.4, only after a new DB is verified live with data migrated; the §3.1 triple gate still applies — nothing is deleted before the new build is verified live. |
 | **Q-R5** | Acct 1 unification: (i) continue in parallel, (ii) pause, or (iii) supersede? (§5.1) | The 19:52 EET Continue loop is scheduled; it needs a decision before it fires again | **ANSWERED 2026-12-02 22:09 EET (owner, main chat): (i) continue — يكمل.** The 12:52 AM Continue stays scheduled. |
 | **Q-R6** | Codex Tasks 2+: suspend pending the rebuild, or keep as the implementation route? (§5.3) | Avoids two implementation routes running at once |
 | **Q-R7** | Do you approve this plan + the §2.3 package list + the Phase 0→1 handoff? | No Phase 1 work starts without it |
+| **Q-R8** | Who builds the from-scratch site — ChatGPT (thinking mode, original Dec 2 plan) or Codex (current implementation path, Dec 8 order)? | Decides the whole execution route (package + send via browser vs. local CLI build) | **ANSWERED 2026-12-09 14:19 EET (owner, side chat): Codex — «كودكس الي ينفذه».** |
+| **Q-R9** | Where does the new from-scratch code live — a new branch in the same repo, or a brand-new repo? | Decides whether the old repo is deleted (new repo) or only its old branches (new branch) | **OPEN — asked 2026-12-09 14:20 EET.** |
 
 **Future decisions (NOT blocking Phase 0–2, noted here so they are not
 forgotten):** the deploy route for the new build (connect Vercel to

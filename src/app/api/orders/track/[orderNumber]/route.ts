@@ -1,39 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { fail, jsonError } from '@/lib/api-helpers'
-import { getSiteConfig, getStringSetting } from '@/lib/support/queries'
-import { getCustomerPaymentTracking } from '@/lib/supabase/queries'
-import { rateLimit } from '@/lib/rate-limit'
-import { isValidPhone, normalizePhone } from '@/lib/products'
+import { NextResponse } from 'next/server';
+import { getPaymentTracking } from '@/lib/queries';
+import { enforceRateLimit, requestIp } from '@/lib/rate-limit';
 
-export const dynamic = 'force-dynamic'
-
-type RouteContext = { params: Promise<{ orderNumber: string }> }
-
-export async function GET(request: NextRequest, { params }: RouteContext) {
-  const limited = rateLimit(request, 'order-payment-track', 10, 60_000)
-  if (limited) return limited
+interface RouteContext { params: Promise<{ orderNumber: string }> }
+export async function POST(request: Request, context: RouteContext) {
+  if (!(await enforceRateLimit(`track:${requestIp(request)}`, 20, 60_000))) return NextResponse.json({ error: 'تعذر متابعة الطلب الآن.' }, { status: 429 });
   try {
-    const { orderNumber } = await params
-    if (!/^BX-\d{4}$/.test(orderNumber)) return jsonError('رقم الطلب غير صحيح', 400)
-    const phone = request.nextUrl.searchParams.get('phone')?.trim() ?? ''
-    if (!isValidPhone(phone)) return jsonError('رقم الهاتف غير صحيح', 400)
-    const order = await getCustomerPaymentTracking(orderNumber, normalizePhone(phone))
-    if (!order) return jsonError('الطلب غير موجود', 404)
-
-    let whatsappFollowUpUrl: string | null = null
-    if (order.payment_status === 'rejected') {
-      const config = await getSiteConfig()
-      const phone = getStringSetting(config, 'whatsapp_number') ?? getStringSetting(config, 'whatsapp')
-      if (phone) {
-        const digits = phone.replace(/\D/g, '')
-        if (digits) {
-          const message = `مرحباً، أتابع إثبات الدفع للطلب ${order.order_number}. سبب الرفض: ${order.payment_rejection_reason ?? ''}`
-          whatsappFollowUpUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
-        }
-      }
+    const { orderNumber } = await context.params;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'بيانات الطلب غير صحيحة.' }, { status: 400 });
     }
-    return NextResponse.json({ ...order, whatsapp_follow_up_url: whatsappFollowUpUrl })
-  } catch (error) {
-    return fail(error)
+    const phone = body && typeof body === 'object' && 'phone' in body && typeof body.phone === 'string' ? body.phone : '';
+    if (!phone) return NextResponse.json({ error: 'أدخل رقم الهاتف المستخدم في الطلب.' }, { status: 400 });
+    const status = await getPaymentTracking(orderNumber, phone);
+    if (!status) return NextResponse.json({ error: 'لم يتم العثور على الطلب.' }, { status: 404 });
+    return NextResponse.json({ orderNumber: status.order_number, paymentStatus: status.payment_status, rejectionReason: status.payment_rejection_reason, updatedAt: status.updated_at });
+  } catch {
+    return NextResponse.json({ error: 'تعذر متابعة الطلب الآن.' }, { status: 500 });
   }
 }

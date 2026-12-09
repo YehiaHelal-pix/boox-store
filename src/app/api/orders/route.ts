@@ -1,163 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAdminApiAccess } from '@/lib/auth/admin'
-import { logAdminActivity } from '@/lib/admin-activity'
-import { isValidPhone, normalizeOrderRow, normalizePhone, toNumber } from '@/lib/products'
-import { queryOne } from '@/lib/db'
-import { insertRow, updateRowById } from '@/lib/sql-helpers'
-import { getOrderWithProduct, listOrdersWithProduct } from '@/lib/supabase/queries'
-import { fail, jsonError } from '@/lib/api-helpers'
-import { rateLimit } from '@/lib/rate-limit'
-import type { OrderRow, OrderStatus } from '@/types/database'
+import { NextResponse } from 'next/server';
+import { queryOne } from '@/lib/db';
+import { normalizeEgyptianPhone } from '@/lib/queries';
+import { enforceRateLimit, requestIp } from '@/lib/rate-limit';
 
-export const dynamic = 'force-dynamic'
+interface CreatedOrder { order_number: string }
 
-const VALID_ORDER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
-
-export async function GET(request: NextRequest) {
-  const access = await requireAdminApiAccess()
-  if ('response' in access) {
-    return access.response
-  }
-
+export async function POST(request: Request) {
+  if (!(await enforceRateLimit(`order:${requestIp(request)}`, 8, 60_000))) return NextResponse.json({ error: 'تعذر إتمام الطلب الآن.' }, { status: 429 });
   try {
-    const rows = await listOrdersWithProduct()
-    return NextResponse.json(rows.map((row) => normalizeOrderRow(row)))
-  } catch (error) {
-    return fail(error)
-  }
-}
-
-export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, 'orders', 10, 60_000)
-  if (limited) return limited
-  try {
-    const body = (await request.json()) as {
-      customer_name?: string
-      customer_phone?: string
-      customer_address?: string
-      product_id?: string
-      quantity?: number
-      // NOTE: a client-supplied total_price is ignored — the total is
-      // computed server-side from the product price (see below).
-      notes?: string
-    }
-
-    if (!body.customer_name?.trim()) {
-      return jsonError('الاسم مطلوب', 400)
-    }
-
-    if (!body.customer_phone?.trim() || !isValidPhone(body.customer_phone)) {
-      return jsonError('رقم الهاتف غير صحيح', 400)
-    }
-
-    const quantity = Math.max(1, Number(body.quantity ?? 1))
-
-    // SECURITY: the total is computed server-side from the product's real
-    // price — the client's total_price is never trusted (price tampering).
-    // Price-on-inquiry products have no fixed price yet; the owner confirms
-    // the amount manually before marking the order paid.
-    let totalPrice: number | null = null
-    if (body.product_id) {
-      const product = await queryOne<{ price: number | string | null; price_on_inquiry: boolean | null }>(
-        `SELECT price, price_on_inquiry FROM public.products WHERE id = $1`,
-        [body.product_id],
-      )
-
-      if (!product) {
-        return jsonError('المنتج غير موجود', 400)
-      }
-
-      if (!product.price_on_inquiry) {
-        totalPrice = (toNumber(product.price) ?? 0) * quantity
-      }
-    }
-
-    const inserted = await insertRow<OrderRow>(
-      'public.orders',
-      {
-        customer_name: body.customer_name.trim(),
-        customer_phone: normalizePhone(body.customer_phone),
-        customer_address: body.customer_address?.trim() || null,
-        product_id: body.product_id ?? null,
-        quantity,
-        total_price: totalPrice,
-        notes: body.notes?.trim() || null,
-      },
-      ['customer_name', 'customer_phone', 'customer_address', 'product_id', 'quantity', 'total_price', 'notes'],
-    )
-
-    if (!inserted) {
-      return jsonError('فشل إنشاء الطلب', 500)
-    }
-
-    const created = await getOrderWithProduct(inserted.id)
-
-    return NextResponse.json(
-      normalizeOrderRow(created ?? inserted),
-      { status: 201 },
-    )
-  } catch (error) {
-    return fail(error)
-  }
-}
-
-export async function PUT(request: NextRequest) {
-  const access = await requireAdminApiAccess()
-  if ('response' in access) {
-    return access.response
-  }
-
-  try {
-    const body = (await request.json()) as {
-      id?: string
-      status?: OrderStatus
-      notes?: string
-    }
-
-    if (!body.id) {
-      return jsonError('رقم الطلب غير موجود', 400)
-    }
-
-    if (body.status && !VALID_ORDER_STATUSES.includes(body.status)) {
-      return jsonError('حالة الطلب غير صحيحة', 400)
-    }
-
-    const previous = await queryOne<OrderRow>(
-      `SELECT * FROM public.orders WHERE id = $1`,
-      [body.id],
-    )
-
-    if (!previous) {
-      return jsonError('الطلب غير موجود', 404)
-    }
-
-    const data = await updateRowById<OrderRow>(
-      'public.orders',
-      {
-        status: body.status ?? previous.status,
-        notes: body.notes?.trim() ?? previous.notes,
-        updated_at: new Date().toISOString(),
-      },
-      ['status', 'notes', 'updated_at'],
-      body.id,
-    )
-
-    if (!data) {
-      return jsonError('فشل تحديث الطلب', 500)
-    }
-
-    const updated = await getOrderWithProduct(body.id)
-
-    await logAdminActivity({
-      action: 'update_order',
-      entityType: 'order',
-      entityId: body.id,
-      oldData: previous as unknown as Record<string, unknown>,
-      newData: (updated ?? data) as unknown as Record<string, unknown>,
-    })
-
-    return NextResponse.json(normalizeOrderRow(updated ?? data))
-  } catch (error) {
-    return fail(error)
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: 'بيانات غير صالحة.' }, { status: 400 }); }
+    if (!body || typeof body !== 'object') return NextResponse.json({ error: 'بيانات الطلب غير مكتملة.' }, { status: 400 });
+    const data = body as Record<string, unknown>;
+    const productId = typeof data.productId === 'string' && /^[0-9a-f-]{36}$/i.test(data.productId) ? data.productId : null;
+    const customerName = typeof data.customerName === 'string' ? data.customerName.trim() : '';
+    const phone = typeof data.customerPhone === 'string' ? normalizeEgyptianPhone(data.customerPhone) : null;
+    const quantity = typeof data.quantity === 'number' && Number.isInteger(data.quantity) && data.quantity >= 1 && data.quantity <= 10 ? data.quantity : 0;
+    if (!productId || !phone || customerName.length < 2 || customerName.length > 120 || !quantity) return NextResponse.json({ error: 'يرجى مراجعة بيانات الطلب.' }, { status: 400 });
+    const order = await queryOne<CreatedOrder>(`INSERT INTO public.orders (customer_name, customer_phone, product_id, quantity, total_price) SELECT $1, $2, id, $4, price * $4 FROM public.products WHERE id = $3 AND is_visible = TRUE AND is_available = TRUE AND price_hidden = FALSE AND price_on_inquiry = FALSE AND price IS NOT NULL RETURNING order_number`, [customerName, phone, productId, quantity]);
+    if (!order) return NextResponse.json({ error: 'لا يمكن إتمام الطلب عبر الموقع الآن. يمكنك طلب التنبيه عند توفر المنتج.' }, { status: 409 });
+    return NextResponse.json({ orderNumber: order.order_number }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: 'تعذر إتمام الطلب الآن.' }, { status: 500 });
   }
 }
