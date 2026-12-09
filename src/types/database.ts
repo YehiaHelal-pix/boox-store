@@ -1,6 +1,7 @@
 export type ProductCondition = 'new' | 'like_new' | 'good' | 'fair'
 export type ProductNetwork = 'unlocked' | 'vodafone' | 'orange' | 'etisalat' | 'we'
 export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
+export type OrderPaymentStatus = 'not_submitted' | 'waiting_confirmation' | 'verified' | 'rejected'
 export type RequestStatus = 'pending' | 'in_progress' | 'reviewed' | 'completed' | 'cancelled'
 
 export interface Category {
@@ -103,6 +104,7 @@ export interface Product extends Omit<ProductRow, 'price' | 'original_price' | '
 
 export interface OrderRow {
   id: string
+  order_number: string
   customer_name: string
   customer_phone: string
   customer_address: string | null
@@ -113,7 +115,23 @@ export interface OrderRow {
   notes: string | null
   created_at: string
   updated_at: string
+  payment_status: OrderPaymentStatus
+  payment_transaction_reference: string | null
+  payment_receipt_url: string | null
+  payment_rejection_reason: string | null
+  payment_verified_by: string | null
+  payment_verified_at: string | null
 }
+
+export type CustomerPaymentTracking = Pick<
+  OrderRow,
+  | 'order_number'
+  | 'status'
+  | 'payment_status'
+  | 'payment_rejection_reason'
+  | 'created_at'
+  | 'updated_at'
+>
 
 export interface Order extends Omit<OrderRow, 'quantity' | 'total_price'> {
   quantity: number
@@ -191,6 +209,7 @@ export interface ProductWriteInput {
   description?: string | null
   price?: number | null
   original_price?: number | null
+  discount_percentage?: number | null
   model?: string | null
   category?: string | null
   category_id?: string | null
@@ -341,5 +360,84 @@ export interface SmartInvoiceData {
   settings: SmartInvoiceSettings
   created_at: string
   updated_at: string
+}
+
+// --------------------------------------------------------------------------
+// AI customer-service system (neon/0002_chat_system.sql)
+// --------------------------------------------------------------------------
+
+export type SupportConversationStatus = 'active' | 'handed_off' | 'closed'
+export type SupportMessageRole = 'customer' | 'system' | 'admin'
+export type SupportMessageSource = 'rule' | 'llm' | 'admin' | 'customer'
+export type SupportProposalStatus = 'pending' | 'approved' | 'rejected'
+export type SupportLanguage = 'ar' | 'en'
+
+export interface SupportConversation {
+  id: string
+  customer_phone: string
+  customer_name: string | null
+  order_id: string | null
+  status: SupportConversationStatus
+  language: SupportLanguage
+  created_at: string
+  updated_at: string
+}
+
+export interface SupportMessage {
+  id: string
+  conversation_id: string
+  role: SupportMessageRole
+  body: string
+  source: SupportMessageSource
+  source_ref: string | null
+  created_at: string
+}
+
+export interface SupportKnowledge {
+  id: string
+  intent: string
+  trigger_phrases: string[]
+  answer_template: string
+  is_active: boolean
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SupportHandoff {
+  id: string
+  conversation_id: string
+  reason: string
+  admin_id: string | null
+  resolved_at: string | null
+  created_at: string
+}
+
+export interface SupportProposal {
+  id: string
+  phrase: string
+  normalized_phrase: string
+  suggested_intent: string | null
+  suggested_answer: string | null
+  occurrences: number
+  status: SupportProposalStatus
+  conversation_id: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  resolved_by: string | null
+}
+
+/** A conversation with its messages attached (admin inbox detail view). */
+export type SupportConversationWithMessages = SupportConversation & {
+  messages: SupportMessage[]
+  /** True when older messages exist beyond this page. */
+  has_more_messages: boolean
+}
+
+/** A conversation with its open handoff attached (admin inbox list view). */
+export type SupportConversationWithHandoff = SupportConversation & {
+  open_handoff: SupportHandoff | null
+  message_count: number
 }
 

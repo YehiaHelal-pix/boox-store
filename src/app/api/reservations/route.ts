@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { insertRow } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
+import { rateLimit } from '@/lib/rate-limit'
 import type { Reservation } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -8,6 +9,8 @@ export const dynamic = 'force-dynamic'
 // Public pickup reservation (ReserveForm). The browser cannot use pg, so
 // the form posts here instead of writing to the table directly.
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, 'reservations', 10, 60_000)
+  if (limited) return limited
   try {
     const body = (await request.json()) as Partial<Reservation>
 

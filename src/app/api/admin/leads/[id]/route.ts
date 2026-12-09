@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { updateRowById } from '@/lib/sql-helpers'
 import { LEAD_WRITE_COLUMNS } from '@/lib/supabase/queries'
-import { errorMessage, jsonError } from '@/lib/api-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { Lead } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -30,6 +30,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json(data)
   } catch (error) {
-    return jsonError(errorMessage(error), 500)
+    return fail(error)
   }
 }

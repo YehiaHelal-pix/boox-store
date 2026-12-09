@@ -10,8 +10,11 @@ World-class, professional, and easy to develop/extend — for the code as much a
 - Typed everywhere: every table has a type in `src/types/database.ts`; no `any` where a real type exists.
 - The database evolves through versioned migration files (`neon/0001_init.sql`, `0002_...`, ...) — never an undocumented change on the live DB.
 - No hardcoded values: shop settings (WhatsApp, socials, contact) come from the admin settings, never from code.
+- Media: images and videos live in object storage, never in Postgres and never on disk (disk fails on Vercel serverless); the DB holds only metadata (URL, owner link, size, duration, type).
 - Every change keeps `tsc` + `build` green (CI enforces it).
 - Build the foundation with full strength and no rushing — quality over speed; verify every step (owner's mandate, 2026-11-29).
+- Code quality bar (owner, 2026-11-29): the strongest possible code quality — no shortcuts, no duplicated logic, strictest typing, errors handled explicitly, every change verified.
+- Scale (owner, 2026-11-29): Boox is a HUGE site, not a simple small shop — build at maximum capacity. Architecture, performance, and the data layer must scale: large catalog, high traffic, many concurrent customers/conversations. Efficient indexed queries, pagination on every growing list, lean API responses.
 
 ## Workflow (non-negotiable)
 - Work ONLY on branch `boox-store-2`. Never commit to `main`.
@@ -22,7 +25,7 @@ World-class, professional, and easy to develop/extend — for the code as much a
 
 ## Design (locked)
 - Fonts: Alexandria 800/900 headlines, IBM Plex Sans Arabic 400/500/700 body.
-- Colors: midnight #050507, titanium #F5F5F7, apple red #FF3B30 (primary CTA and prices only).
+- Colors: midnight #050507, titanium #F5F5F7, apple red #FF3B30 (prices only — NO red buttons; buttons follow the Account 1 homepage v3 approach, highest professionalism).
 - Motion: transform/opacity only, max 2 simultaneous animations, respect `prefers-reduced-motion`.
 - Arabic + English, RTL/LTR. Language switcher is a letter icon: «ع» for Arabic, «E» for English.
 - Dark + light themes with a toggle.
@@ -41,6 +44,7 @@ World-class, professional, and easy to develop/extend — for the code as much a
 ## Admin (separate)
 - The admin dashboard is a SEPARATE password-protected site, NOT part of this store. Do not add admin routes or pages inside this repo's store app, and do not add any admin link anywhere in the store UI (navbar, footer, anywhere).
 - The admin dashboard controls the visibility of everything per product: price, discount, offer, and any other field — each toggled from the dashboard. A hidden price is quoted via the admin-reply loop, never shown on the site.
+- Business management (owner, 2026-11-29): everything is managed from the admin panel — customer installments in detail, profits and losses, inventory, purchases, and sales. The admin is the single control center for the whole business, kept modular (each area its own module, alongside the AI support inbox).
 
 ## Build lesson (do not reintroduce)
 - The build runs with NO Supabase env vars, so it must pass without them. Never create a Supabase client during render/prerender — only inside event handlers, effects, or per-request server code. Admin pages that fetch live data must be `force-dynamic`.

@@ -29,7 +29,7 @@ export async function GET(
 
     const categoryMap = await getCategoryMap()
 
-    return NextResponse.json(normalizeProductRow(product, categoryMap))
+    return NextResponse.json(normalizeProductRow(product, categoryMap, { isAdmin }))
   } catch (error) {
     return fail(error)
   }
@@ -62,6 +62,7 @@ export async function PUT(
         price: body.price ?? (typeof existing.price === 'number' ? existing.price : Number(existing.price)),
         original_price:
           body.original_price ?? (typeof existing.original_price === 'number' ? existing.original_price : Number(existing.original_price)),
+        discount_percentage: body.discount_percentage ?? existing.discount_percentage,
         model: body.model ?? existing.model,
         category: body.category ?? existing.category,
         category_id: body.category_id ?? existing.category_id,
@@ -108,7 +109,7 @@ export async function PUT(
       newData: data as unknown as Record<string, unknown>,
     })
 
-    return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap))
+    return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap, { isAdmin: true }))
   } catch (error) {
     return fail(error)
   }

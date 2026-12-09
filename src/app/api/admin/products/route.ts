@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       newData: payload as Record<string, unknown>,
     })
 
-    return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories)), { status: 201 })
+    return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories), { isAdmin: true }), { status: 201 })
   } catch (error) {
     await removeUploadedProductImages(uploadedImagePaths)
     return fail(error)

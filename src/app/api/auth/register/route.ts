@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuth } from '@/lib/auth/server'
 import { queryOne } from '@/lib/db'
 import { deleteRowById, insertRow } from '@/lib/sql-helpers'
-import { errorMessage, fail, jsonError } from '@/lib/api-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +21,16 @@ export const dynamic = 'force-dynamic'
 // session (no cookie is set), which matches the original
 // supabaseAdmin.auth.admin.createUser behavior.
 export async function POST(request: NextRequest) {
+  // SECURITY (hardened 2026-11-29): public self-service admin creation is
+  // DISABLED by default — anyone could register a shop and become an admin
+  // over the whole store (no table is shop-scoped). The owner enables it
+  // once (ALLOW_ADMIN_REGISTRATION=true in the deployment environment) to
+  // create the admin account, then disables it again. The permanent model
+  // (invite-only vs removed) is still the owner's decision.
+  if (process.env.ALLOW_ADMIN_REGISTRATION !== 'true') {
+    return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
+  }
+
   let createdShopId: string | null = null
 
   try {
@@ -38,6 +48,12 @@ export async function POST(request: NextRequest) {
     // 1. التحقق من المدخلات
     if (!email || !password || !shopName || !shopSlug || !shopPhone || !shopAddress) {
       return jsonError('برجاء كتابة جميع البيانات الأساسية المطلوبة', 400)
+    }
+
+    // Explicit minimum: the managed server's default is not verifiable
+    // from this repo, so enforce it here.
+    if (password.length < 8) {
+      return jsonError('كلمة المرور قصيرة — 8 أحرف على الأقل', 400)
     }
 
     const trimmedSlug = shopSlug.trim().toLowerCase()
@@ -105,9 +121,9 @@ export async function POST(request: NextRequest) {
         },
         ['id', 'invoices', 'customers', 'settings'],
       )
-    } catch (error) {
+    } catch {
       await deleteRowById('public.shops', createdShopId)
-      return jsonError('فشل تهيئة قاعدة البيانات الافتراضية للمحل الجديد: ' + errorMessage(error), 500)
+      return jsonError('فشل تهيئة قاعدة البيانات الافتراضية للمحل الجديد', 500)
     }
 
     if (!seed) {
@@ -125,24 +141,28 @@ export async function POST(request: NextRequest) {
 
     if (userCreationError || !userData?.user) {
       // Rollback: حذف المحل (يحذف معه سجل smart_invoice_data تلقائياً
-      // عبر ON DELETE CASCADE)
+      // عبر ON DELETE CASCADE). Generic message: the auth library's text
+      // can reveal whether an email is already registered.
       await deleteRowById('public.shops', createdShopId)
-      return jsonError(userCreationError?.message || 'فشل إنشاء حساب المستخدم الصلاحي', 500)
+      return jsonError('فشل إنشاء حساب المستخدم الصلاحي', 500)
     }
 
     const createdUserId = userData.user.id
 
     // 6. ربط مستخدم الأدمن بالمحل الجديد في جدول admin_users.
-    // (admin_users has no shop_id column — the shop is resolved through
-    // shops.owner_email = admin_users.email, see lib/auth/admin.ts.)
+    // shop_id is set directly (neon/0003 added the column): the shop is
+    // no longer resolved only through the owner email. DEPLOY ORDER:
+    // run 0003 on live Neon BEFORE deploying this code, or this insert
+    // fails on the missing column.
     const link = await insertRow<{ id: string }>(
       'public.admin_users',
       {
         user_id: createdUserId,
         email: normalizedEmail,
+        shop_id: createdShopId,
         is_active: true,
       },
-      ['user_id', 'email', 'is_active'],
+      ['user_id', 'email', 'shop_id', 'is_active'],
     )
 
     if (!link) {

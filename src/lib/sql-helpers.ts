@@ -8,6 +8,52 @@ import { query, queryOne } from '@/lib/db';
 // are reserved words). All values are bound as parameters ($1, $2, ...).
 // pg stringifies plain objects for JSONB columns and maps JS string arrays
 // to TEXT[] automatically.
+//
+// SECURITY: table names are interpolated into SQL (they cannot be bound as
+// parameters), so every helper below rejects any table outside the known
+// set — a future caller can never pass request input through as a table.
+// ORDER BY is likewise validated against a strict pattern.
+
+const KNOWN_TABLES: ReadonlySet<string> = new Set([
+  'public.admin_activity_log',
+  'public.admin_users',
+  'public.callback_requests',
+  'public.categories',
+  'public.customer_sessions',
+  'public.dashboard_stats',
+  'public.filter_definitions',
+  'public.homepage_sections',
+  'public.leads',
+  'public.maintenance_requests',
+  'public.orders',
+  'public.product_images',
+  'public.products',
+  'public.reservations',
+  'public.shops',
+  'public.site_settings',
+  'public.smart_invoice_data',
+  'public.support_conversations',
+  'public.support_handoffs',
+  'public.support_knowledge',
+  'public.support_messages',
+  'public.support_proposals',
+  'public.trade_requests',
+])
+
+function assertKnownTable(table: string): void {
+  if (!KNOWN_TABLES.has(table)) {
+    throw new Error(`Unknown table: ${table}`)
+  }
+}
+
+// `column [ASC|DESC]` pairs, comma-separated — nothing else.
+const ORDER_BY_PATTERN = /^[a-z_]+(\s+(ASC|DESC))?(,\s*[a-z_]+(\s+(ASC|DESC))?)*$/i
+
+function assertSafeOrderBy(orderBy: string): void {
+  if (!ORDER_BY_PATTERN.test(orderBy.trim())) {
+    throw new Error(`Unsafe ORDER BY: ${orderBy}`)
+  }
+}
 
 export function buildInsert<T>(
   table: string,
@@ -65,6 +111,7 @@ export async function insertRow<T>(
   row: Record<string, unknown>,
   allowed: readonly string[],
 ): Promise<T | null> {
+  assertKnownTable(table)
   return buildInsert<T>(table, row, allowed).run()
 }
 
@@ -74,14 +121,17 @@ export async function updateRowById<T>(
   allowed: readonly string[],
   id: string,
 ): Promise<T | null> {
+  assertKnownTable(table)
   return buildUpdateById<T>(table, row, allowed, id).run()
 }
 
 export async function deleteRowById(table: string, id: string): Promise<void> {
+  assertKnownTable(table)
   await query(`DELETE FROM ${table} WHERE "id" = $1`, [id])
 }
 
 export async function countRows(table: string, where: string, values: unknown[]): Promise<number> {
+  assertKnownTable(table)
   const rows = await query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM ${table} WHERE ${where}`, values)
   return Number(rows[0]?.count ?? 0)
 }
@@ -94,7 +144,14 @@ export async function selectRows<T>(
   table: string,
   opts: { where?: string; values?: unknown[]; orderBy?: string; limit?: number } = {},
 ): Promise<T[]> {
+  assertKnownTable(table)
   const { where, values = [], orderBy, limit } = opts
+  if (orderBy !== undefined) {
+    assertSafeOrderBy(orderBy)
+  }
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+    throw new Error(`Unsafe LIMIT: ${limit}`)
+  }
   const whereSql = where ? ` WHERE ${where}` : ''
   const orderSql = orderBy ? ` ORDER BY ${orderBy}` : ''
   const limitSql = limit ? ` LIMIT ${limit}` : ''

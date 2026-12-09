@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Filter, Search, SlidersHorizontal, X, ChevronDown, Grid3X3, LayoutGrid, Sparkles } from 'lucide-react'
 import Image from 'next/image'
@@ -24,6 +25,8 @@ function parseList(value: string | null): string[] {
 }
 
 export default function ProductsCatalog() {
+  const resultsCountRef = useRef<HTMLSpanElement>(null)
+  const previousResultsCount = useRef<number | null>(null)
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -126,6 +129,14 @@ export default function ProductsCatalog() {
 
     return result
   }, [products, activeCategory, activeCondition, activeColors, activeStorages, activeMinPrice, activeMaxPrice, activeBattery, activeSearch, sortBy])
+
+  useLayoutEffect(() => {
+    const previous = previousResultsCount.current
+    previousResultsCount.current = filteredProducts.length
+    const node = resultsCountRef.current
+    if (previous === null || previous === filteredProducts.length || !node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    gsap.fromTo(node, { scale: 0.96 }, { scale: 1, duration: 0.2, ease: 'power1.out', overwrite: true })
+  }, [filteredProducts.length])
 
   const activeChips = [
     activeCategory
@@ -352,7 +363,7 @@ export default function ProductsCatalog() {
         {/* ── Toolbar ── */}
         <div className="catalog-toolbar">
           <div className="catalog-toolbar-right">
-            <span className="catalog-results-count">
+            <span ref={resultsCountRef} className="catalog-results-count">
               {loading ? '...' : `${filteredProducts.length} منتج`}
             </span>
             {activeChips.length > 0 && (

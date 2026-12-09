@@ -10,6 +10,10 @@ import { getSession } from '@/lib/auth/server'
 // original Supabase updateSession behavior: gate /admin only, pass
 // everything else through untouched. getSession() is fail-soft when auth
 // is not configured, so the build (no env vars) never throws here.
+//
+// The gate also stamps the current path onto the request as `x-pathname`
+// (admin paths only) so the server layout (src/app/admin/layout.tsx) can
+// tell /admin/login apart from the gated pages and exempt it.
 export async function proxy(request: NextRequest) {
   const requestPath = request.nextUrl.pathname
   const isPublicAdminLogin = requestPath === '/admin/login'
@@ -23,6 +27,12 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
       return NextResponse.redirect(loginUrl)
     }
+  }
+
+  if (requestPath.startsWith('/admin')) {
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-pathname', requestPath)
+    return NextResponse.next({ request: { headers: requestHeaders } })
   }
 
   return NextResponse.next()

@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 import {
   IoBagHandleOutline,
   IoConstructOutline,
@@ -65,8 +66,15 @@ const item = {
 }
 
 export default function Services() {
+  const en = useSiteLanguage() === 'en'
+  const copy = en ? [
+    ['Apple devices', 'Browse available devices and their current prices.'],
+    ['Device repair', 'Send a repair request for your device.'],
+    ['Trade in', 'Request an evaluation for your current device.'],
+    ['Accessories', 'Explore accessories available in the store.'],
+  ] : services.map(service => [service.title, service.description])
   return (
-    <section id="services" className="py-16 relative" dir="rtl">
+    <section id="services" className="py-16 relative" dir={en ? 'ltr' : 'rtl'}>
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <motion.h2
@@ -75,7 +83,7 @@ export default function Services() {
             viewport={{ once: true }}
             className="text-3xl md:text-4xl font-bold text-white mb-4"
           >
-            خدماتنا
+            {en ? 'Services' : 'خدماتنا'}
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 10 }}
@@ -83,7 +91,7 @@ export default function Services() {
             viewport={{ once: true }}
             className="text-xl text-[#4A90E2] font-medium"
           >
-            كل ما تحتاجه في مكان واحد
+            {en ? 'Everything you need in one place' : 'كل ما تحتاجه في مكان واحد'}
           </motion.p>
         </div>
 
@@ -118,10 +126,10 @@ export default function Services() {
                   </div>
 
                   <h3 className="text-xl font-bold text-white mb-3 relative z-10">
-                    {service.title}
+                    {copy[i][0]}
                   </h3>
                   <p className="text-white/60 leading-relaxed relative z-10 flex-1">
-                    {service.description}
+                    {copy[i][1]}
                   </p>
                 </div>
               </Link>

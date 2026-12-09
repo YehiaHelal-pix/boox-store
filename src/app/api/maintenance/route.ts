@@ -5,6 +5,7 @@ import { isValidPhone } from '@/lib/products'
 import { queryOne } from '@/lib/db'
 import { insertRow, selectRows, updateRowById } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
+import { rateLimit } from '@/lib/rate-limit'
 import type { MaintenanceRequest } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -36,6 +37,8 @@ export async function GET(request: NextRequest) {
 
 // Public maintenance submission (MaintenanceForm + the services page).
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, 'maintenance', 10, 60_000)
+  if (limited) return limited
   try {
     const body = (await request.json()) as Partial<MaintenanceRequest>
 

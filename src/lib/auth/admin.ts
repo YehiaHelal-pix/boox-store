@@ -48,10 +48,11 @@ export async function isAdminUser(userId: string) {
 }
 
 export async function getAdminShopDetails(userId: string) {
-  // The Neon admin_users table has no shop_id column, so the shop is found
-  // through the owner email — the register flow creates exactly one shop
-  // per owner email (shops.owner_email = admin_users.email), which is the
-  // same 1:1 mapping the old admin_users.shop_id foreign key expressed.
+  // Shop resolution: prefer admin_users.shop_id (neon/0003, set by the
+  // register flow and backfilled from email for older rows); fall back
+  // to the owner-email join only when shop_id is NULL. The email join
+  // is case-insensitive (LOWER on both sides) and shops.owner_email is
+  // unique case-insensitively since 0003, so the fallback is 1:1.
   const row = await queryOne<{
     shop_id: string | null
     shop_name: string | null
@@ -60,7 +61,9 @@ export async function getAdminShopDetails(userId: string) {
   }>(
     `SELECT s.id AS shop_id, s.name AS shop_name, s.slug AS shop_slug, s.is_active AS shop_active
      FROM public.admin_users au
-     LEFT JOIN public.shops s ON s.owner_email = au.email
+     LEFT JOIN public.shops s
+       ON s.id = au.shop_id
+       OR (au.shop_id IS NULL AND LOWER(s.owner_email) = LOWER(au.email))
      WHERE au.user_id = $1 AND au.is_active = true`,
     [userId],
   )
