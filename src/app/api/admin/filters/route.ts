@@ -4,7 +4,7 @@ import { logAdminActivity } from '@/lib/admin-activity'
 import { query } from '@/lib/db'
 import { insertRow } from '@/lib/sql-helpers'
 import { FILTER_WRITE_COLUMNS } from '@/lib/supabase/queries'
-import { errorMessage, jsonError } from '@/lib/api-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { FilterDefinition } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     `)
     return NextResponse.json(rows)
   } catch (error) {
-    return jsonError(errorMessage(error), 500)
+    return fail(error)
   }
 }
 
@@ -66,6 +66,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 })
   } catch (error) {
-    return jsonError(errorMessage(error), 500)
+    return fail(error)
   }
 }

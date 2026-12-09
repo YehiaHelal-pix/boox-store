@@ -85,6 +85,7 @@ export async function parseAdminProductFormData(formData: FormData): Promise<{
       description: readNullableString(formData, 'description'),
       price: readNumber(formData, 'price'),
       original_price: readNumber(formData, 'original_price'),
+      discount_percentage: readNumber(formData, 'discount_percentage'),
       category: readString(formData, 'category'),
       category_id: readNullableString(formData, 'category_id'),
       model: readNullableString(formData, 'model'),

@@ -1,4 +1,6 @@
 # Official iPhone photos
-Official Apple press photos (Apple Newsroom) for the Boox Store catalog and model pages. 46 images, no watermarks, no edits.
+Official Apple press photos (Apple Newsroom) for the Boox Store catalog and model pages. 156 images, no watermarks, no edits.
 Models: iPhone 11, 11 Pro Max, 12, 12 Pro Max, 13, 13 Pro Max, 14, 14 Pro Max, 15, 15 Pro Max, 16, 16 Pro Max, 17, 17 Pro Max, 18 Pro, 18 Pro Max, 17e, iPhone Air, iPhone Duo, XR, XS Max.
 The 4 iPhone 17 Pro Max Cosmic Orange shots were supplied by the shop owner.
+iPhone 18 Pro / 18 Pro Max (added Dec 9, 2026, all from Apple — Store CDN + Newsroom): every finish (Black, Silver, Glacier, Burgundy) has a main finish shot (PNG, transparent background), 2 extra angles, and a what's-in-the-box shot; plus hero 2-up, gallery shots, camera feature shots, and accessory shots.
+iPhone 17 / Air / Duo / 17e (added Dec 9, 2026, all from Apple Store CDN): every finish has a main finish shot (PNG), 2 extra angles (17e: 1 angle), and a what's-in-the-box shot. iPhone 17 Pro Deep Blue + Silver: real-device photos from Wikimedia Commons (files named *-photo.jpg, downscaled to 1600px) — Apple never published per-color studio shots for these two finishes; the color lineup image covers all three 17 Pro finishes. 17 Pro camera + accessory shots are from Apple Newsroom.

@@ -35,8 +35,9 @@ export async function GET(request: NextRequest) {
     const colors = parseListParam(searchParams.get('color'))
     const storageSizes = parseListParam(searchParams.get('storage'))
     const featured = searchParams.get('featured')
-    // ids: fetch specific products (RecentlyViewed). Like the original
-    // in('id', ...) query, this bypasses the availability filter.
+    // ids: fetch specific products (RecentlyViewed). Non-admin requests
+    // still get the availability/visibility filter (see below) — ids never
+    // bypass it.
     const ids = parseListParam(searchParams.get('ids'))
     // min_price uses Number(param ?? '') = 0 when absent, so `price >= 0`
     // is always applied — the original `gte` behavior, preserved.
@@ -45,7 +46,10 @@ export async function GET(request: NextRequest) {
     const batteryMin = Number(searchParams.get('battery_min') ?? '')
 
     const where = new ConditionBuilder()
-    if (!isAdmin && ids.length === 0) {
+    // Security: the visibility filter applies to every non-admin request,
+    // including ?ids= lookups (RecentlyViewed) — hidden products and their
+    // cost fields must never leak to the public storefront.
+    if (!isAdmin) {
       where.raw('is_available = true').raw('is_visible = true')
     }
     const category = searchParams.get('category')
@@ -69,7 +73,7 @@ export async function GET(request: NextRequest) {
     )
 
     const products = rows
-      .map((row) => normalizeProductRow(row, categoryMap))
+      .map((row) => normalizeProductRow(row, categoryMap, { isAdmin }))
       .filter((product) => {
         if (!search) return true
         return [
@@ -137,7 +141,7 @@ export async function POST(request: NextRequest) {
       newData: payload as Record<string, unknown>,
     })
 
-    return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap), { status: 201 })
+    return NextResponse.json(normalizeProductRow(data as ProductRow, categoryMap, { isAdmin: true }), { status: 201 })
   } catch (error) {
     return fail(error)
   }

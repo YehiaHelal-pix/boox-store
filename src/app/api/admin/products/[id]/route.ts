@@ -45,6 +45,7 @@ export async function PUT(
         description: input.description ?? existing.description,
         price: input.price ?? (typeof existing.price === 'number' ? existing.price : Number(existing.price)),
         original_price: input.original_price ?? (typeof existing.original_price === 'number' ? existing.original_price : Number(existing.original_price)),
+        discount_percentage: input.discount_percentage ?? existing.discount_percentage,
         model: input.model ?? existing.model,
         category: input.category?.trim() || existing.category,
         category_id: input.category_id ?? existing.category_id,
@@ -86,7 +87,7 @@ export async function PUT(
       newData: data as unknown as Record<string, unknown>,
     })
 
-    return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories)))
+    return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories), { isAdmin: true }))
   } catch (error) {
     await removeUploadedProductImages(uploadedImagePaths)
     return fail(error)

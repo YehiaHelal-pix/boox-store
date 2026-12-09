@@ -1,7 +1,7 @@
 import { query, queryOne } from '@/lib/db';
 import { insertRow } from '@/lib/sql-helpers';
 import { slugify } from '@/lib/products';
-import type { Category, FilterDefinition, HomepageSection, Lead, OrderRow, Product, ProductRow } from '@/types/database';
+import type { Category, CustomerPaymentTracking, FilterDefinition, HomepageSection, Lead, OrderPaymentStatus, OrderRow, Product, ProductRow } from '@/types/database';
 
 // Products with their images nested as `product_images`, the same shape the
 // old Supabase select('*, product_images(*)') returned.
@@ -211,6 +211,66 @@ export async function getOrderWithProduct(id: string) {
     ${ORDER_FROM}
     WHERE o.id = $1
   `, [id]);
+}
+
+export async function submitOrderPaymentProof(
+  orderNumber: string,
+  customerPhone: string,
+  transactionReference: string,
+  receiptUrl: string,
+): Promise<OrderRow | null> {
+  return queryOne<OrderRow>(`
+    UPDATE public.orders
+    SET payment_status = 'waiting_confirmation',
+        payment_transaction_reference = $3,
+        payment_receipt_url = $4,
+        payment_rejection_reason = NULL,
+        payment_verified_by = NULL,
+        payment_verified_at = NULL,
+        updated_at = now()
+    WHERE order_number = $1
+      AND customer_phone = $2
+      AND payment_status IN ('not_submitted', 'rejected')
+    RETURNING *
+  `, [orderNumber, customerPhone, transactionReference, receiptUrl]);
+}
+
+export async function reviewOrderPayment(
+  orderId: string,
+  decision: Extract<OrderPaymentStatus, 'verified' | 'rejected'>,
+  adminUserId: string,
+  rejectionReason: string | null,
+): Promise<OrderRow | null> {
+  return queryOne<OrderRow>(`
+    UPDATE public.orders
+    SET payment_status = $2,
+        payment_rejection_reason = $4,
+        payment_verified_by = CASE WHEN $2 = 'verified' THEN $3 ELSE NULL END,
+        payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
+        status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
+        updated_at = now()
+    WHERE id = $1 AND payment_status = 'waiting_confirmation'
+    RETURNING *
+  `, [orderId, decision, adminUserId, rejectionReason]);
+}
+
+export async function getCustomerPaymentTracking(orderNumber: string, customerPhone: string): Promise<CustomerPaymentTracking | null> {
+  return queryOne<CustomerPaymentTracking>(`
+    SELECT order_number, status, payment_status, payment_rejection_reason, created_at, updated_at
+    FROM public.orders
+    WHERE order_number = $1 AND customer_phone = $2
+  `, [orderNumber, customerPhone]);
+}
+
+/** Confirms the submitted phone belongs to this order before a receipt upload. */
+export async function customerOwnsOrder(orderNumber: string, customerPhone: string): Promise<boolean> {
+  const row = await queryOne<{ exists: boolean }>(`
+    SELECT EXISTS (
+      SELECT 1 FROM public.orders
+      WHERE order_number = $1 AND customer_phone = $2
+    ) AS exists
+  `, [orderNumber, customerPhone]);
+  return row?.exists === true;
 }
 
 export async function getFeaturedProducts() {

@@ -1,8 +1,6 @@
 import type { Metadata } from 'next'
-import { Cairo, Tajawal } from 'next/font/google'
+import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import './globals.css'
-import StarsCanvas from '@/components/StarsCanvas'
-import Preloader from '@/components/Preloader'
 import Navbar from '@/components/Navbar'
 import BottomNav from '@/components/BottomNav'
 import ToastContainer from '@/components/Toast'
@@ -10,16 +8,17 @@ import ScrollObserver from '@/components/ScrollObserver'
 import AnnouncementBar from '@/components/AnnouncementBar'
 import { AskBooxFloating } from '@/components/ui/AskBooxButton'
 import FooterV2 from '@/components/ui/FooterV2'
-const cairo = Cairo({
+const alexandria = Alexandria({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '600', '700', '900'],
+  weight: ['800', '900'],
   display: 'swap',
+  variable: '--font-headline',
 })
-const tajawal = Tajawal({
+const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '700', '800'],
+  weight: ['400', '500', '700'],
   display: 'swap',
-  variable: '--font-tajawal',
+  variable: '--font-body',
 })
 
 export const metadata: Metadata = {
@@ -51,23 +50,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" data-theme="dark">
       <head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#6366f1" />
+        <meta name="theme-color" content="#050507" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/assets/boox-logo-outline.png" />
+        <link rel="apple-touch-icon" href="/assets/boox-store-logo-neon.png" />
       </head>
-      <body className={`${cairo.className} ${tajawal.variable}`}>
-        <Preloader />
-        <div className="ambient-orbs-container">
-          <div className="ambient-orb orb-cyan" />
-          <div className="ambient-orb orb-violet" />
-          <div className="ambient-orb orb-rose" />
-        </div>
-        <div className="space-grid-pattern" />
-        <StarsCanvas />
+      <body className={`${alexandria.variable} ${ibmPlexSansArabic.variable}`}>
         <Navbar />
         <AnnouncementBar />
         <main>
@@ -78,13 +69,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AskBooxFloating />
         <ToastContainer />
         <ScrollObserver />
-        <script dangerouslySetInnerHTML={{ __html: `
-          if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-              navigator.serviceWorker.register('/sw.js').catch(() => {});
-            });
-          }
-        `}} />
       </body>
     </html>
   )

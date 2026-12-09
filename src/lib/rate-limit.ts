@@ -19,8 +19,9 @@ const buckets = new Map<string, Bucket>()
 
 function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for')
-  const first = forwarded?.split(',')[0]?.trim()
-  return first || request.headers.get('x-real-ip') || 'unknown'
+  const entries = forwarded?.split(',').map((entry) => entry.trim()).filter(Boolean)
+  const trustedForwardedIp = entries?.at(-1)
+  return trustedForwardedIp || request.headers.get('x-real-ip') || 'unknown'
 }
 
 function pruneExpiredBuckets(now: number): void {

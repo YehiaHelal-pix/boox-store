@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { selectRows } from '@/lib/sql-helpers'
-import { errorMessage, jsonError } from '@/lib/api-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
 import type { Lead } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +16,6 @@ export async function GET(request: NextRequest) {
     })
     return NextResponse.json(rows)
   } catch (error) {
-    return jsonError(errorMessage(error), 500)
+    return fail(error)
   }
 }

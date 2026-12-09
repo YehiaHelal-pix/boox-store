@@ -41,12 +41,19 @@ export default function TrackingSection({ type }: { type: 'trade' | 'maintenance
         }
     }, [phone, type])
 
-    // Live admin replies used to arrive over Supabase Realtime; now the
-    // section polls /api/track every 30s after a search.
+    // Reuse the existing tracking API and refresh while the customer is
+    // looking at the request; refresh immediately when the tab returns.
     useEffect(() => {
         if (!hasSearched || !phone) return
-        const timer = setInterval(() => { void fetchRequests(false) }, 30000)
-        return () => clearInterval(timer)
+        const refreshWhenVisible = () => {
+            if (document.visibilityState === 'visible') void fetchRequests(false)
+        }
+        const timer = setInterval(refreshWhenVisible, 5000)
+        document.addEventListener('visibilitychange', refreshWhenVisible)
+        return () => {
+            clearInterval(timer)
+            document.removeEventListener('visibilitychange', refreshWhenVisible)
+        }
     }, [hasSearched, phone, fetchRequests])
 
     return (

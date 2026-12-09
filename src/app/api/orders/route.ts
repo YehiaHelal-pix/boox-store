@@ -6,6 +6,7 @@ import { queryOne } from '@/lib/db'
 import { insertRow, updateRowById } from '@/lib/sql-helpers'
 import { getOrderWithProduct, listOrdersWithProduct } from '@/lib/supabase/queries'
 import { fail, jsonError } from '@/lib/api-helpers'
+import { rateLimit } from '@/lib/rate-limit'
 import type { OrderRow, OrderStatus } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +28,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, 'orders', 10, 60_000)
+  if (limited) return limited
   try {
     const body = (await request.json()) as {
       customer_name?: string
@@ -34,7 +37,8 @@ export async function POST(request: NextRequest) {
       customer_address?: string
       product_id?: string
       quantity?: number
-      total_price?: number
+      // NOTE: a client-supplied total_price is ignored — the total is
+      // computed server-side from the product price (see below).
       notes?: string
     }
 
@@ -47,7 +51,26 @@ export async function POST(request: NextRequest) {
     }
 
     const quantity = Math.max(1, Number(body.quantity ?? 1))
-    const totalPrice = toNumber(body.total_price) ?? null
+
+    // SECURITY: the total is computed server-side from the product's real
+    // price — the client's total_price is never trusted (price tampering).
+    // Price-on-inquiry products have no fixed price yet; the owner confirms
+    // the amount manually before marking the order paid.
+    let totalPrice: number | null = null
+    if (body.product_id) {
+      const product = await queryOne<{ price: number | string | null; price_on_inquiry: boolean | null }>(
+        `SELECT price, price_on_inquiry FROM public.products WHERE id = $1`,
+        [body.product_id],
+      )
+
+      if (!product) {
+        return jsonError('المنتج غير موجود', 400)
+      }
+
+      if (!product.price_on_inquiry) {
+        totalPrice = (toNumber(product.price) ?? 0) * quantity
+      }
+    }
 
     const inserted = await insertRow<OrderRow>(
       'public.orders',

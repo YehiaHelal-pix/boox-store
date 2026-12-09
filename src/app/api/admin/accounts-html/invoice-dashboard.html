@@ -1503,14 +1503,14 @@
         </div>
       </div>
 
-      <!-- مؤشر حالة المزامنة السحابية -->
+      <!-- مؤشر حالة الحفظ المحلي -->
       <div id="sync-status-indicator" style="margin: 0px 1rem 12px 1rem; padding: 8px 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; border: 1px solid rgba(255,255,255,0.05); background: rgba(255, 255, 255, 0.02);">
         <span id="sync-status-text" style="color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
           <span style="width: 8px; height: 8px; border-radius: 50%; background: #6b7280; display: inline-block;" id="sync-status-dot"></span>
           جاري الاتصال...
         </span>
-        <button class="btn" onclick="triggerManualSync()" style="padding: 4px 8px; font-size: 0.65rem; border-radius: 6px; background: rgba(34, 211, 238, 0.1); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.2); cursor: pointer; font-weight: bold; line-height: 1;" title="مزامنة مع السحابة الآن">
-          تزامن 🔄
+        <button class="btn" onclick="triggerManualSync()" style="padding: 4px 8px; font-size: 0.65rem; border-radius: 6px; background: rgba(34, 211, 238, 0.1); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.2); cursor: pointer; font-weight: bold; line-height: 1;" title="تحديث البيانات المحلية الآن">
+          تحديث 🔄
         </button>
       </div>
 
@@ -2968,13 +2968,44 @@
     }
   </script>
   <script>
-    const SUPABASE_URL = 'https://sfronpinoavxnlxqjwoa.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmcm9ucGlub2F2eG5seHFqd29hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MjEwNDUsImV4cCI6MjA5MTI5NzA0NX0.cbGc87Ca4cdM25EEWEorFVmF0Jfojw2XIHsZ8cgXiFU';
-    let supabaseClient = null;
+    // Cloud sync removed 2026-11-29: the old cloud project was deleted, so
+    // the dashboard works local-only from localStorage. No remote client.
     let CURRENT_SHOP_ID = 1;
     let CURRENT_SHOP_SLUG = 'boox';
 
     // دالة لتنظيف اسم المنتج من الأرقام التسلسلية حتى لا تزحم الاسم
+    // -------------------------------------------------------------------------
+    // HTML escaping — SECURITY (hardening round 2, 2026-11-29).
+    // Every value interpolated into innerHTML MUST pass through one of these:
+    //   escapeHtml(v)  — text nodes and double-quoted attribute values.
+    //   escapeJsStr(v) — single-quoted JS string literals inside double-quoted
+    //                    HTML attributes, e.g. onclick="fn('...')".
+    // Never interpolate raw DB/form data into innerHTML.
+    // -------------------------------------------------------------------------
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsStr(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/</g, '\\x3c')
+        .replace(/>/g, '\\x3e')
+        .replace(/&/g, '\\x26')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+    }
     function getCleanItemName(item) {
       if (!item) return '';
       let name = item.name || '';
@@ -2994,9 +3025,9 @@
     function getItemSerialsHtml(item) {
       if (!item) return '';
       let serials = [];
-      if (item.imei) serials.push(`<span><strong>IMEI 1:</strong> ${item.imei}</span>`);
-      if (item.imei2) serials.push(`<span><strong>IMEI 2:</strong> ${item.imei2}</span>`);
-      if (item.eid) serials.push(`<span><strong>EID:</strong> ${item.eid}</span>`);
+      if (item.imei) serials.push(`<span><strong>IMEI 1:</strong> ${escapeHtml(item.imei)}</span>`);
+      if (item.imei2) serials.push(`<span><strong>IMEI 2:</strong> ${escapeHtml(item.imei2)}</span>`);
+      if (item.eid) serials.push(`<span><strong>EID:</strong> ${escapeHtml(item.eid)}</span>`);
       
       if (serials.length > 0) {
         return `<div class="item-print-serials" style="font-size: 8.5px; color: #555; margin-top: 2px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Inter', 'Cairo', sans-serif;" dir="ltr">${serials.join('')}</div>`;
@@ -3010,15 +3041,15 @@
       let html = '';
       inv.items.forEach(it => {
         let serials = [];
-        if (it.imei) serials.push(`<strong>IMEI 1:</strong> ${it.imei}`);
-        if (it.imei2) serials.push(`<strong>IMEI 2:</strong> ${it.imei2}`);
-        if (it.eid) serials.push(`<strong>EID:</strong> ${it.eid}`);
+        if (it.imei) serials.push(`<strong>IMEI 1:</strong> ${escapeHtml(it.imei)}`);
+        if (it.imei2) serials.push(`<strong>IMEI 2:</strong> ${escapeHtml(it.imei2)}`);
+        if (it.eid) serials.push(`<strong>EID:</strong> ${escapeHtml(it.eid)}`);
         
         if (serials.length > 0) {
           const cleanName = getCleanItemName(it);
           html += `
             <div style="font-size: 11px; margin-top: 8px; color: #111; line-height: 1.5; font-family: 'Cairo', 'Inter', sans-serif; border: 1.5px dashed rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; background: rgba(0,0,0,0.01); text-align: right; width: 100%; box-sizing: border-box;">
-              <strong style="color: #000; display: block; margin-bottom: 4px;">🔑 سيريالات جهاز (${cleanName}):</strong>
+              <strong style="color: #000; display: block; margin-bottom: 4px;">🔑 سيريالات جهاز (${escapeHtml(cleanName)}):</strong>
               <div style="display: flex; flex-wrap: wrap; gap: 12px; font-family: 'Inter', sans-serif; direction: ltr; justify-content: flex-end;">
                 ${serials.join(' | ')}
               </div>
@@ -3035,15 +3066,15 @@
       let html = '';
       inv.items.forEach(it => {
         let serials = [];
-        if (it.imei) serials.push(`<strong>IMEI 1:</strong> ${it.imei}`);
-        if (it.imei2) serials.push(`<strong>IMEI 2:</strong> ${it.imei2}`);
-        if (it.eid) serials.push(`<strong>EID:</strong> ${it.eid}`);
+        if (it.imei) serials.push(`<strong>IMEI 1:</strong> ${escapeHtml(it.imei)}`);
+        if (it.imei2) serials.push(`<strong>IMEI 2:</strong> ${escapeHtml(it.imei2)}`);
+        if (it.eid) serials.push(`<strong>EID:</strong> ${escapeHtml(it.eid)}`);
         
         if (serials.length > 0) {
           const cleanName = getCleanItemName(it);
           html += `
             <div style="font-size: 8.5px; margin-top: 6px; color: #000; text-align: right; line-height: 1.5; font-family: 'Cairo', 'Inter', sans-serif; border-top: 1px dashed #000; padding-top: 6px;">
-              <strong style="display: block; margin-bottom: 2px;">🔑 سيريالات جهاز (${cleanName}):</strong>
+              <strong style="display: block; margin-bottom: 2px;">🔑 سيريالات جهاز (${escapeHtml(cleanName)}):</strong>
               <div style="font-family: 'Inter', sans-serif; direction: ltr; text-align: left;">
                 ${serials.map(s => s.replace(/<strong>(.*?)<\/strong>/, '$1')).join('<br>')}
               </div>
@@ -3124,94 +3155,21 @@
     const defaultInvoices = [];
 
     async function loadFromDatabase(forceCloudPull = false) {
+      // Cloud sync removed 2026-11-29: the old cloud project was deleted.
+      // Local-only mode — data comes from localStorage, or the built-in
+      // defaults on first run. `forceCloudPull` is kept for callers.
       const localDataStr = localStorage.getItem('boox_store_db_v5');
       let localDb = null;
       if (localDataStr) {
         try { localDb = JSON.parse(localDataStr); } catch(e) {}
       }
 
-      try {
-        // جلب معرف المحل المسجل للمستخدم الحالي
-        try {
-          const { data: { user } } = await supabaseClient.auth.getUser();
-          if (user) {
-            const { data: adminData } = await supabaseClient
-              .from('admin_users')
-              .select('shop_id, shops:shops(slug)')
-              .eq('user_id', user.id)
-              .eq('is_active', true)
-              .maybeSingle();
-              
-            if (adminData && adminData.shop_id) {
-              CURRENT_SHOP_ID = adminData.shop_id;
-              if (adminData.shops) {
-                const shopObj = Array.isArray(adminData.shops) ? adminData.shops[0] : adminData.shops;
-                if (shopObj && shopObj.slug) {
-                  CURRENT_SHOP_SLUG = shopObj.slug;
-                }
-              }
-            }
-          }
-        } catch(e) { console.error("Failed to fetch admin user shop metadata:", e); }
-
-        const { data, error } = await supabaseClient.from('smart_invoice_data').select('*').eq('id', CURRENT_SHOP_ID).single();
-        if (error && error.code !== 'PGRST116') throw error;
-        
-        if (data) {
-          const cloudLastUpdated = data.settings?.last_updated || 0;
-          const localLastUpdated = localDb?.settings?.last_updated || 0;
-
-          if (!forceCloudPull && localDb && localLastUpdated > cloudLastUpdated) {
-            db = localDb;
-            console.log("Offline changes detected! Uploading to Supabase...");
-            saveToLocalStorage();
-          } else {
-            if (data.invoices) db.invoices = data.invoices;
-            if (data.customers) db.customers = data.customers;
-            if (data.settings) {
-              db.settings = data.settings;
-              if (data.settings.purchaseInvoices) db.purchaseInvoices = data.settings.purchaseInvoices;
-              if (data.settings.suppliers) db.suppliers = data.settings.suppliers;
-              if (data.settings.maintenanceJobs) db.maintenanceJobs = data.settings.maintenanceJobs;
-            }
-            localStorage.setItem('boox_store_db_v5', JSON.stringify(db));
-            console.log("Loaded smart invoice data from Supabase.");
-          }
-        } else {
-          if (localDb) {
-            db = localDb;
-            saveToLocalStorage();
-          } else {
-            db.products = defaultProducts;
-            db.customers = defaultCustomers;
-            db.invoices = defaultInvoices;
-          }
-        }
-        
-        const { data: prodData } = await supabaseClient.from('products').select('*');
-        if (prodData && prodData.length > 0) {
-          db.products = prodData.map(p => ({
-            sku: p.slug || p.id,
-            name: p.name,
-            price: p.price,
-            colors: p.colors || [],
-            capacities: p.storage ? [p.storage] : []
-          }));
-          console.log("Loaded products from Supabase website database.");
-          updateProductsDatalist();
-        }
-      } catch (err) {
-        console.error("No internet or DB error. Working OFFLINE mode:", err);
-        if (localDb) {
-          db = localDb;
-          if (!db.products || db.products.length === 0) {
-            db.products = defaultProducts;
-          }
-        } else {
-          db.products = defaultProducts;
-          db.customers = defaultCustomers;
-          db.invoices = defaultInvoices;
-        }
+      if (localDb) {
+        db = localDb;
+      } else {
+        db.products = defaultProducts;
+        db.customers = defaultCustomers;
+        db.invoices = defaultInvoices;
       }
 
       if (!db.products || db.products.length === 0) {
@@ -3266,7 +3224,7 @@
         toast.style.borderRight = '4px solid #3b82f6';
       }
       
-      toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+      toast.innerHTML = `<span>${icon}</span> <span>${escapeHtml(message)}</span>`;
       document.body.appendChild(toast);
       
       // Force reflow and transition in
@@ -3282,37 +3240,11 @@
     }
 
     window.addEventListener('online', async () => {
-      console.log("الشبكة متصلة الآن. جاري مزامنة البيانات...");
-      showNotification("تم استعادة الاتصال بالإنترنت. جاري مزامنة البيانات...", "info");
-      
-      if (!window.supabase) {
-        await loadScriptWithTimeout("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 2000);
-        if (window.supabase) {
-          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-      }
-      
-      if (supabaseClient) {
-        try {
-          await loadFromDatabase();
-          refreshDashboardStats();
-          renderInvoicesList();
-          renderInstallmentsList();
-          renderContractsList();
-          renderCustomersList();
-          renderInventoryList();
-          if (typeof renderPurchaseInvoicesList === 'function') renderPurchaseInvoicesList();
-          if (typeof renderSuppliersList === 'function') renderSuppliersList();
-          showNotification("تمت مزامنة كافة البيانات مع السحابة بنجاح! ☁️", "success");
-        } catch (e) {
-          console.error("خطأ أثناء المزامنة تلقائياً:", e);
-          showNotification("فشلت مزامنة البيانات تلقائياً. سيتم المحاولة لاحقاً.", "warning");
-          updateSyncStatus('error', 'فشلت المزامنة ⚠️');
-        }
-      } else {
-        showNotification("تعذر الاتصال بقاعدة البيانات السحابية. تعمل حالياً محلياً.", "warning");
-        updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
-      }
+      // Cloud sync removed 2026-11-29 — the dashboard works local-only now,
+      // so coming back online changes nothing about the data.
+      console.log("الشبكة متصلة الآن. وضع محلي — لا توجد مزامنة سحابية.");
+      showNotification("تم استعادة الاتصال بالإنترنت. تعمل حالياً محلياً.", "info");
+      updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
     });
 
     window.addEventListener('offline', () => {
@@ -3332,32 +3264,17 @@
         error: '#ef4444'
       };
       
-      text.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${colors[status] || '#6b7280'}; display: inline-block; margin-left: 6px;" id="sync-status-dot"></span> ${message}`;
+      text.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${colors[status] || '#6b7280'}; display: inline-block; margin-left: 6px;" id="sync-status-dot"></span> ${escapeHtml(message)}`;
     }
 
     async function triggerManualSync() {
-      if (!navigator.onLine) {
-        showNotification("تعذر بدء المزامنة لعدم وجود اتصال بالإنترنت 🌐", "warning");
-        updateSyncStatus('offline', 'أوفلاين (لا يوجد إنترنت)');
-        return;
-      }
-      
-      updateSyncStatus('syncing', 'جاري المزامنة الآن...');
-      
+      // Cloud sync removed 2026-11-29: the button now just reloads the
+      // local data and re-renders the lists (local-only mode).
+      updateSyncStatus('syncing', 'جاري التحديث...');
+
       try {
-        if (!window.supabase) {
-          await loadScriptWithTimeout("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 4000);
-          if (window.supabase) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          }
-        }
-        
-        if (!supabaseClient) {
-          throw new Error("فشل اتصال السحابة. تحقق من شبكة الإنترنت.");
-        }
-        
         await loadFromDatabase(true);
-        
+
         // تحديث جميع القوائم التفاعلية
         refreshDashboardStats();
         renderInvoicesList();
@@ -3367,13 +3284,13 @@
         renderInventoryList();
         if (typeof renderPurchaseInvoicesList === 'function') renderPurchaseInvoicesList();
         if (typeof renderSuppliersList === 'function') renderSuppliersList();
-        
-        updateSyncStatus('online', 'متصل ومزامن ☁️');
-        showNotification("تمت المزامنة وتحديث البيانات بنجاح! ☁️", "success");
+
+        updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
+        showNotification("تم تحديث البيانات المحلية بنجاح!", "success");
       } catch (e) {
-        console.error("Manual sync failed:", e);
-        updateSyncStatus('error', 'فشلت المزامنة ⚠️');
-        showNotification("فشلت المزامنة مع قاعدة البيانات السحابية: " + e.message, "danger");
+        console.error("Manual refresh failed:", e);
+        updateSyncStatus('error', 'فشل التحديث ⚠️');
+        showNotification("فشل تحديث البيانات المحلية: " + e.message, "danger");
       }
     }
 
@@ -3436,33 +3353,21 @@
       // 1. Instantly load cache and render UI without waiting for network/libraries
       loadCacheAndRenderInstantly();
 
-      // 2. Load external libraries and Supabase in the background
-      await Promise.all([
-        loadScriptWithTimeout("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js", 2000),
-        loadScriptWithTimeout("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 2000)
-      ]);
-      if (window.supabase) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      // 2. Load external libraries in the background
+      // (Cloud sync removed 2026-11-29 — local-only mode, no remote client.)
+      await loadScriptWithTimeout("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js", 2000);
+      updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
 
-      if (supabaseClient) {
-        updateSyncStatus('online', 'جاري الاتصال...');
-      } else {
-        updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
-      }
-
-      // 3. Load from database and refresh lists in the background
+      // 3. Load local data and refresh lists in the background
       try {
         await loadFromDatabase(true);
-        if (supabaseClient) {
-          updateSyncStatus('online', 'متصل ومزامن ☁️');
-        } else {
-          updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
-        }
+        updateSyncStatus('offline', 'وضع محلي (أوفلاين)');
       } catch (err) {
         console.error("Database load error:", err);
         updateSyncStatus('error', 'خطأ في التحميل ⚠️');
       }
 
-      // Populate settings fields again in case settings were updated from Supabase
+      // Populate settings fields again in case settings were updated from local storage
       const shopNameEl = document.getElementById('shop-name-input');
       const shopAddrEl = document.getElementById('shop-address-input');
       const shopMetaEl = document.getElementById('shop-meta-input');
@@ -3486,31 +3391,10 @@
     };
 
     async function saveToLocalStorage() {
+      // Cloud sync removed 2026-11-29: saves are local-only now.
       db.settings.last_updated = new Date().getTime();
       localStorage.setItem('boox_store_db_v5', JSON.stringify(db));
-      try {
-        if (!supabaseClient) {
-          updateSyncStatus('offline', 'حفظ محلي (أوفلاين)');
-          return;
-        }
-        const settingsToSave = {
-          ...db.settings,
-          purchaseInvoices: db.purchaseInvoices,
-          suppliers: db.suppliers,
-          maintenanceJobs: db.maintenanceJobs || []
-        };
-        const { error } = await supabaseClient.from('smart_invoice_data').upsert({
-          id: CURRENT_SHOP_ID,
-          invoices: db.invoices,
-          customers: db.customers,
-          settings: settingsToSave
-        });
-        if (error) throw error;
-        updateSyncStatus('online', 'متصل ومزامن ☁️');
-      } catch(err) {
-        console.error("Failed to save to Supabase (Saved locally offline):", err);
-        updateSyncStatus('error', 'حفظ محلي ⚠️');
-      }
+      updateSyncStatus('offline', 'حفظ محلي (أوفلاين)');
     }
 
     // ==========================================================================
@@ -3659,8 +3543,8 @@
 
         item.innerHTML = `
           <div>
-            <div style="font-weight:600; color:var(--text-primary)">${alert.customerName}</div>
-            <div style="color:var(--text-muted); font-size: 0.75rem;">فاتورة ${alert.invoiceId} | تاريخ: ${alert.dueDate}</div>
+            <div style="font-weight:600; color:var(--text-primary)">${escapeHtml(alert.customerName)}</div>
+            <div style="color:var(--text-muted); font-size: 0.75rem;">فاتورة ${escapeHtml(alert.invoiceId)} | تاريخ: ${escapeHtml(alert.dueDate)}</div>
           </div>
           <div style="text-align: left;">
             <div style="font-weight:700; color:var(--text-primary)">${formatCurrency(alert.amount)} ج.م</div>
@@ -3746,7 +3630,7 @@
       let optionsHtml = '';
       for (let i = 0; i < db.products.length; i++) {
         const p = db.products[i];
-        optionsHtml += `<option value="${p.name}" data-sku="${p.sku}" data-price="${p.price}"></option>`;
+        optionsHtml += `<option value="${escapeHtml(p.name)}" data-sku="${escapeHtml(p.sku)}" data-price="${escapeHtml(p.price)}"></option>`;
       }
       dataList.innerHTML = optionsHtml;
     }
@@ -3878,14 +3762,14 @@
           variantsContainer.style.display = 'flex';
           
           if (product.colors) {
-            colorSelect.innerHTML = '<option value="">-- اللون --</option>' + product.colors.map(c => `<option value="${c}">${c}</option>`).join('');
+            colorSelect.innerHTML = '<option value="">-- اللون --</option>' + product.colors.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             colorSelect.style.display = 'block';
           } else {
             colorSelect.style.display = 'none';
           }
           
           if (product.capacities) {
-            capacitySelect.innerHTML = '<option value="">-- المساحة --</option>' + product.capacities.map(c => `<option value="${c}">${c}</option>`).join('');
+            capacitySelect.innerHTML = '<option value="">-- المساحة --</option>' + product.capacities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             capacitySelect.style.display = 'block';
           } else {
             capacitySelect.style.display = 'none';
@@ -4484,12 +4368,12 @@
 
         const returnBtnHtml = inv.status === 'returned'
           ? ''
-          : `<button class="btn btn-warning btn-icon" onclick="openReturnInvoiceModal('${inv.id}')" title="إرجاع صنف / مرتجع الفاتورة" style="background-color: var(--warning); color: #000; display:flex; align-items:center; justify-content:center;">🔄</button>`;
+          : `<button class="btn btn-warning btn-icon" onclick="openReturnInvoiceModal('${escapeJsStr(inv.id)}')" title="إرجاع صنف / مرتجع الفاتورة" style="background-color: var(--warning); color: #000; display:flex; align-items:center; justify-content:center;">🔄</button>`;
 
         tr.innerHTML = `
-          <td style="font-weight:700; font-family:'Inter', sans-serif;">${inv.id}</td>
+          <td style="font-weight:700; font-family:'Inter', sans-serif;">${escapeHtml(inv.id)}</td>
           <td>${dateFormatted}</td>
-          <td style="font-weight:600;">${inv.customerName}</td>
+          <td style="font-weight:600;">${escapeHtml(inv.customerName)}</td>
           <td>${methodText}</td>
           <td style="font-family:'Inter', sans-serif;">${formatCurrency(inv.total)}</td>
           <td style="font-family:'Inter', sans-serif; color:var(--accent);">${formatCurrency(inv.paid)}</td>
@@ -4497,10 +4381,10 @@
           <td>${statusBadge}</td>
           <td>
             <div style="display:flex; gap:0.4rem;">
-              <button class="btn btn-primary btn-icon" onclick="openInvoiceDetailsModal('${inv.id}')" title="عرض التفاصيل">👁️</button>
-              <button class="btn btn-secondary btn-icon" onclick="openPrintPreviewModal('${inv.id}')" title="طباعة الفاتورة">🖨️</button>
+              <button class="btn btn-primary btn-icon" onclick="openInvoiceDetailsModal('${escapeJsStr(inv.id)}')" title="عرض التفاصيل">👁️</button>
+              <button class="btn btn-secondary btn-icon" onclick="openPrintPreviewModal('${escapeJsStr(inv.id)}')" title="طباعة الفاتورة">🖨️</button>
               ${returnBtnHtml}
-              <button class="btn btn-danger btn-icon" onclick="deleteInvoice('${inv.id}')" title="حذف الفاتورة">🗑️</button>
+              <button class="btn btn-danger btn-icon" onclick="deleteInvoice('${escapeJsStr(inv.id)}')" title="حذف الفاتورة">🗑️</button>
             </div>
           </td>
         `;
@@ -4629,20 +4513,20 @@
           statusBadge = '<span class="badge badge-warning">مستحق</span>';
         }
 
-        const statementBtn = `<button class="btn btn-secondary btn-icon" onclick="printInstallmentStatement('${item.invoiceId}')" title="كشف حساب الأقساط" style="background:#5c6bc0; border-color:#5c6bc0; color:#fff; margin-right: 4px; padding: 0.25rem 0.6rem; font-size:0.75rem;">📑 كشف</button>`;
+        const statementBtn = `<button class="btn btn-secondary btn-icon" onclick="printInstallmentStatement('${escapeJsStr(item.invoiceId)}')" title="كشف حساب الأقساط" style="background:#5c6bc0; border-color:#5c6bc0; color:#fff; margin-right: 4px; padding: 0.25rem 0.6rem; font-size:0.75rem;">📑 كشف</button>`;
         const payBtn = (item.paid 
-          ? `<button class="btn btn-secondary btn-icon" onclick="printInstallmentReceipt('${item.invoiceId}', ${item.installmentIndex})" title="طباعة وصل تسديد" style="padding: 0.25rem 0.6rem; font-size:0.75rem;">🧾 وصل</button>`
-          : `<button class="btn btn-primary btn-icon" onclick="collectInstallmentPayment('${item.invoiceId}', ${item.installmentIndex})" style="padding: 0.25rem 0.6rem; font-size:0.75rem; background:#00c853; border-color:#00c853;">💰 تسديد</button>`) + statementBtn;
+          ? `<button class="btn btn-secondary btn-icon" onclick="printInstallmentReceipt('${escapeJsStr(item.invoiceId)}', ${item.installmentIndex})" title="طباعة وصل تسديد" style="padding: 0.25rem 0.6rem; font-size:0.75rem;">🧾 وصل</button>`
+          : `<button class="btn btn-primary btn-icon" onclick="collectInstallmentPayment('${escapeJsStr(item.invoiceId)}', ${item.installmentIndex})" style="padding: 0.25rem 0.6rem; font-size:0.75rem; background:#00c853; border-color:#00c853;">💰 تسديد</button>`) + statementBtn;
 
         const payDateFormatted = item.paidDate 
           ? new Date(item.paidDate).toLocaleDateString('ar-EG', { year:'numeric', month:'short', day:'numeric' })
           : '-';
 
         tr.innerHTML = `
-          <td style="font-weight:600;">${item.customerName}</td>
-          <td style="font-family:'Inter', sans-serif;">${item.customerPhone}</td>
-          <td style="font-family:'Inter', sans-serif; font-weight:700;">${item.invoiceId}</td>
-          <td style="font-family:'Inter', sans-serif; font-weight:600;">${item.dueDate}</td>
+          <td style="font-weight:600;">${escapeHtml(item.customerName)}</td>
+          <td style="font-family:'Inter', sans-serif;">${escapeHtml(item.customerPhone)}</td>
+          <td style="font-family:'Inter', sans-serif; font-weight:700;">${escapeHtml(item.invoiceId)}</td>
+          <td style="font-family:'Inter', sans-serif; font-weight:600;">${escapeHtml(item.dueDate)}</td>
           <td style="font-family:'Inter', sans-serif; font-weight:700; color:var(--text-primary);">${formatCurrency(item.amount)}</td>
           <td>${statusBadge}</td>
           <td>${payDateFormatted}</td>
@@ -4761,7 +4645,7 @@
         customer.totalRemaining = Math.max(0, customer.totalRemaining - payAmount);
       }
 
-      // حفظ ومزامنة البيانات
+      // حفظ البيانات محلياً
       closePayInstallmentModal();
       await saveToLocalStorage();
       renderInstallmentsList();
@@ -4801,10 +4685,10 @@
       printArea.innerHTML = `
         <div class="print-thermal-layout">
           <div class="print-thermal-center">
-            <img src="${instLogoUrl}" class="print-thermal-shop-logo" alt="Logo">
-            <div class="print-thermal-shop-title">${db.settings.shopName}</div>
-            <div class="print-thermal-shop-meta">${db.settings.shopAddress}</div>
-            <div class="print-thermal-shop-meta">${db.settings.shopMeta}</div>
+            <img src="${escapeHtml(instLogoUrl)}" class="print-thermal-shop-logo" alt="Logo">
+            <div class="print-thermal-shop-title">${escapeHtml(db.settings.shopName)}</div>
+            <div class="print-thermal-shop-meta">${escapeHtml(db.settings.shopAddress)}</div>
+            <div class="print-thermal-shop-meta">${escapeHtml(db.settings.shopMeta)}</div>
           </div>
           
           <div class="print-thermal-divider"></div>
@@ -4821,15 +4705,15 @@
           </div>
           <div class="print-thermal-info-row">
             <span class="label">العميل:</span>
-            <span>${inv.customerName}</span>
+            <span>${escapeHtml(inv.customerName)}</span>
           </div>
           <div class="print-thermal-info-row">
             <span class="label">الهاتف:</span>
-            <span>${inv.customerPhone}</span>
+            <span>${escapeHtml(inv.customerPhone)}</span>
           </div>
           <div class="print-thermal-info-row">
             <span class="label">رقم الفاتورة الأصلي:</span>
-            <span>${inv.id}</span>
+            <span>${escapeHtml(inv.id)}</span>
           </div>
           
           <div class="print-thermal-divider"></div>
@@ -4861,7 +4745,7 @@
           
           <div class="print-thermal-footer">
             شكراً لتعاملكم معنا<br>
-            📞 ${db.settings.shopPhone || '01113614021'}<br>
+            📞 ${escapeHtml(db.settings.shopPhone || '01113614021')}<br>
             🌐 boox-store.vercel.app
           </div>
         </div>
@@ -4911,7 +4795,7 @@
         installmentsHtml += `
           <tr style="border-bottom: 1px solid #ddd; font-size:11px;">
             <td style="padding:8px; text-align:center;">${idx + 1}</td>
-            <td style="padding:8px; text-align:center; font-family:'Inter'; font-weight:bold;">${inst.dueDate}</td>
+            <td style="padding:8px; text-align:center; font-family:'Inter'; font-weight:bold;">${escapeHtml(inst.dueDate)}</td>
             <td style="padding:8px; text-align:center; font-family:'Inter'; font-weight:bold;">${formatCurrency(inst.amount)} ج.م</td>
             <td style="padding:8px; text-align:center; font-family:'Inter';">${formatCurrency(paidAmt)} ج.م</td>
             <td style="padding:8px; text-align:center; color:${statusColor}; font-weight:bold;">${statusText}</td>
@@ -4924,11 +4808,11 @@
         <div style="direction:rtl; font-family:'Cairo', sans-serif; padding:20px; color:#000; background:#fff;">
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:15px; margin-bottom:20px;">
             <div>
-              <h1 style="margin:0; font-size:22px; font-weight:bold;">${db.settings.shopName || 'Boox Store'}</h1>
-              <div style="font-size:12px; color:#555; margin-top:5px;">${db.settings.shopAddress || ''}</div>
-              <div style="font-size:12px; color:#555;">هاتف: ${db.settings.shopPhone || ''}</div>
+              <h1 style="margin:0; font-size:22px; font-weight:bold;">${escapeHtml(db.settings.shopName || 'Boox Store')}</h1>
+              <div style="font-size:12px; color:#555; margin-top:5px;">${escapeHtml(db.settings.shopAddress || '')}</div>
+              <div style="font-size:12px; color:#555;">هاتف: ${escapeHtml(db.settings.shopPhone || '')}</div>
             </div>
-            <img src="${logoUrl}" style="max-height:60px; filter:grayscale(100%);">
+            <img src="${escapeHtml(logoUrl)}" style="max-height:60px; filter:grayscale(100%);">
           </div>
 
           <div style="text-align:center; margin-bottom:25px;">
@@ -4936,9 +4820,9 @@
           </div>
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:25px; font-size:12px; background:#f9f9f9; padding:15px; border-radius:6px; border:1px solid #eee;">
-            <div><strong>اسم العميل:</strong> ${inv.customerName}</div>
-            <div><strong>رقم الفاتورة:</strong> <span style="font-family:'Inter'; font-weight:bold;">${inv.id}</span></div>
-            <div><strong>رقم الهاتف:</strong> <span style="font-family:'Inter';">${inv.customerPhone}</span></div>
+            <div><strong>اسم العميل:</strong> ${escapeHtml(inv.customerName)}</div>
+            <div><strong>رقم الفاتورة:</strong> <span style="font-family:'Inter'; font-weight:bold;">${escapeHtml(inv.id)}</span></div>
+            <div><strong>رقم الهاتف:</strong> <span style="font-family:'Inter';">${escapeHtml(inv.customerPhone)}</span></div>
             <div><strong>تاريخ الفاتورة:</strong> <span style="font-family:'Inter';">${new Date(inv.date || new Date()).toLocaleDateString('ar-EG')}</span></div>
           </div>
 
@@ -5010,18 +4894,18 @@
         
         tr.innerHTML = `
           <td style="text-align:center;">${idx + 1}</td>
-          <td style="font-family:'Inter', sans-serif; font-weight:600;">${c.id}</td>
+          <td style="font-family:'Inter', sans-serif; font-weight:600;">${escapeHtml(c.id)}</td>
           <td>${dateStr}</td>
-          <td style="font-weight:600;">${c.sellerName}</td>
-          <td style="font-family:'Inter', sans-serif;">${c.sellerId}</td>
-          <td style="font-family:'Inter', sans-serif;">${c.deviceSim || '-'}</td>
-          <td>${c.deviceModel}</td>
-          <td style="font-family:'Inter', sans-serif;" dir="ltr">${c.deviceImei}</td>
+          <td style="font-weight:600;">${escapeHtml(c.sellerName)}</td>
+          <td style="font-family:'Inter', sans-serif;">${escapeHtml(c.sellerId)}</td>
+          <td style="font-family:'Inter', sans-serif;">${escapeHtml(c.deviceSim || '-')}</td>
+          <td>${escapeHtml(c.deviceModel)}</td>
+          <td style="font-family:'Inter', sans-serif;" dir="ltr">${escapeHtml(c.deviceImei)}</td>
           <td style="font-family:'Inter', sans-serif; font-weight:700; text-align:left; color:var(--accent);">${formatCurrency(c.price)} ج.م</td>
           <td>
             <div style="display:flex; gap:5px; justify-content:center;">
-              <button class="btn btn-secondary" style="padding: 4px 8px; font-size:11px;" onclick="reprintContract('${c.id}')">🖨️ طباعة</button>
-              <button class="btn btn-danger" style="padding: 4px 8px; font-size:11px; background-color:#ef4444;" onclick="deleteContract('${c.id}')">❌ حذف</button>
+              <button class="btn btn-secondary" style="padding: 4px 8px; font-size:11px;" onclick="reprintContract('${escapeJsStr(c.id)}')">🖨️ طباعة</button>
+              <button class="btn btn-danger" style="padding: 4px 8px; font-size:11px; background-color:#ef4444;" onclick="deleteContract('${escapeJsStr(c.id)}')">❌ حذف</button>
             </div>
           </td>
         `;
@@ -5061,29 +4945,29 @@
           </div>
 
           <div class="bill-row">
-            1- السيد/ة: <span class="dotted-line">${contract.sellerName}</span> رقم قومي: <span class="dotted-line">${contract.sellerId}</span><br>
-            المقيم في: <span class="dotted-line">${contract.sellerAddress || '...................................................'}</span> <strong>((طرف أول بائع))</strong>.
+            1- السيد/ة: <span class="dotted-line">${escapeHtml(contract.sellerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(contract.sellerId)}</span><br>
+            المقيم في: <span class="dotted-line">${escapeHtml(contract.sellerAddress || '...................................................')}</span> <strong>((طرف أول بائع))</strong>.
           </div>
 
           <div class="bill-row">
-            2- السيد/ة: <span class="dotted-line">${ownerName}</span> رقم قومي: <span class="dotted-line">${ownerId}</span><br>
-            المقيم في: <span class="dotted-line">${ownerAddress}</span> <strong>((طرف ثان مشتري))</strong>.
+            2- السيد/ة: <span class="dotted-line">${escapeHtml(ownerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(ownerId)}</span><br>
+            المقيم في: <span class="dotted-line">${escapeHtml(ownerAddress)}</span> <strong>((طرف ثان مشتري))</strong>.
           </div>
 
           <div class="bill-row">
-            باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${contract.deviceModel}</span>
+            باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${escapeHtml(contract.deviceModel)}</span>
           </div>
 
           <div class="bill-row">
-            رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${contract.deviceImei}</span>
+            رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(contract.deviceImei)}</span>
           </div>
 
           <div class="bill-row">
-            والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${contract.deviceSim || '..................'}</span>
+            والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(contract.deviceSim || '..................')}</span>
           </div>
 
           <div class="bill-row">
-            تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${arPrice} ج.م</span>
+            تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${escapeHtml(arPrice)} ج.م</span>
             <br><span style="font-size: 14px; font-weight: normal; color: #333;">(${tafqeet(parseFloat(contract.price) || 0)})</span>
           </div>
 
@@ -5095,7 +4979,7 @@
           ${contract.sellerIdCard ? `
           <div style="text-align: center; margin: 8px 0;">
             <strong style="font-size: 11px; display: block; margin-bottom: 3px;">صورة بطاقة الرقم القومي للبائع المرفقة:</strong>
-            <img src="${contract.sellerIdCard}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
+            <img src="${escapeHtml(contract.sellerIdCard)}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
           </div>
           ` : ''}
 
@@ -5153,16 +5037,16 @@
         const invoiceCount = db.invoices.filter(i => i.customerPhone.trim() === c.phone.trim()).length;
 
         tr.innerHTML = `
-          <td style="font-weight:600;">${c.name}</td>
-          <td style="font-family:'Inter', sans-serif;">${c.phone}</td>
+          <td style="font-weight:600;">${escapeHtml(c.name)}</td>
+          <td style="font-family:'Inter', sans-serif;">${escapeHtml(c.phone)}</td>
           <td>${invoiceCount} فاتورة</td>
           <td style="font-family:'Inter', sans-serif; font-weight:700;">${formatCurrency(c.totalPurchases)}</td>
           <td style="font-family:'Inter', sans-serif; color:var(--accent);">${formatCurrency(c.totalPaid)}</td>
           <td style="font-family:'Inter', sans-serif; color:${c.totalRemaining > 0 ? 'var(--warning)' : 'var(--text-muted)'}; font-weight:700;">${formatCurrency(c.totalRemaining)}</td>
           <td>
             <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
-              <button class="btn btn-secondary btn-icon" onclick="openCustomerProfileModal('${c.phone}')" title="عرض كشف الحساب">📄 كشف حساب</button>
-              <button class="btn btn-danger btn-icon" onclick="deleteCustomer('${c.phone}')" title="حذف العميل" style="background-color:#ef4444; padding: 4px 8px; font-size:11px;">🗑️ حذف</button>
+              <button class="btn btn-secondary btn-icon" onclick="openCustomerProfileModal('${escapeJsStr(c.phone)}')" title="عرض كشف الحساب">📄 كشف حساب</button>
+              <button class="btn btn-danger btn-icon" onclick="deleteCustomer('${escapeJsStr(c.phone)}')" title="حذف العميل" style="background-color:#ef4444; padding: 4px 8px; font-size:11px;">🗑️ حذف</button>
             </div>
           </td>
         `;
@@ -5208,7 +5092,7 @@
         const row = document.createElement('tr');
         const d = new Date(inv.date).toLocaleDateString('ar-EG');
         const st = inv.status === 'paid' ? '<span class="badge badge-success">مدفوع</span>' : '<span class="badge badge-warning">مقسط</span>';
-        row.innerHTML = `<td>${inv.id}</td><td>${d}</td><td>${formatCurrency(inv.total)}</td><td>${st}</td>`;
+        row.innerHTML = `<td>${escapeHtml(inv.id)}</td><td>${d}</td><td>${formatCurrency(inv.total)}</td><td>${st}</td>`;
         invBody.appendChild(row);
       });
 
@@ -5222,7 +5106,7 @@
           const row = document.createElement('tr');
           const st = inst.paid ? '<span class="badge badge-success">تم السداد</span>' : '<span class="badge badge-danger">مستحق</span>';
           const pd = inst.paidDate ? new Date(inst.paidDate).toLocaleDateString('ar-EG') : '-';
-          row.innerHTML = `<td>${inst.dueDate}</td><td>${formatCurrency(inst.amount)}</td><td>${st}</td><td>${pd}</td>`;
+          row.innerHTML = `<td>${escapeHtml(inst.dueDate)}</td><td>${formatCurrency(inst.amount)}</td><td>${st}</td><td>${pd}</td>`;
           instBody.appendChild(row);
         });
       });
@@ -5256,19 +5140,22 @@
         return;
       }
 
-      filtered.forEach((p, idx) => {
+      filtered.forEach((p) => {
+        // The edit/delete handlers index db.products directly, so use
+        // the REAL index here — not the filtered position.
+        const realIdx = db.products.indexOf(p);
         const tr = document.createElement('tr');
         
         tr.innerHTML = `
-          <td style="font-weight:700; font-family:'Inter', sans-serif;">${p.sku}</td>
-          <td style="font-weight:600;">${p.name}</td>
+          <td style="font-weight:700; font-family:'Inter', sans-serif;">${escapeHtml(p.sku)}</td>
+          <td style="font-weight:600;">${escapeHtml(p.name)}</td>
           <td style="font-family:'Inter', sans-serif;">${formatCurrency(p.cost)}</td>
           <td style="font-family:'Inter', sans-serif; font-weight:700; color:var(--accent);">${formatCurrency(p.price)}</td>
-          <td style="font-family:'Inter', sans-serif; font-weight:700; color:${p.stock < 5 ? 'var(--danger)' : 'var(--text-primary)'}">${p.stock} قطعة</td>
+          <td style="font-family:'Inter', sans-serif; font-weight:700; color:${Number(p.stock) < 5 ? 'var(--danger)' : 'var(--text-primary)'}">${Number(p.stock) || 0} قطعة</td>
           <td>
             <div style="display:flex; gap:0.4rem;">
-              <button class="btn btn-secondary btn-icon" onclick="openEditProductModal(${idx})" title="تعديل المنتج">✏️</button>
-              <button class="btn btn-danger btn-icon" onclick="deleteProduct(${idx})" title="حذف المنتج">🗑️</button>
+              <button class="btn btn-secondary btn-icon" onclick="openEditProductModal(${realIdx})" title="تعديل المنتج">✏️</button>
+              <button class="btn btn-danger btn-icon" onclick="deleteProduct(${realIdx})" title="حذف المنتج">🗑️</button>
             </div>
           </td>
         `;
@@ -5413,9 +5300,9 @@
       let itemsHtml = inv.items.map(it => `
         <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
           <div>
-            <div style="font-weight:bold;">${getCleanItemName(it)}</div>
+            <div style="font-weight:bold;">${escapeHtml(getCleanItemName(it))}</div>
             ${getItemSerialsHtml(it)}
-            <div style="font-size:12px; color:#666; margin-top:2px;">الكمية: ${it.quantity} &times; ${formatCurrency(it.price)}</div>
+            <div style="font-size:12px; color:#666; margin-top:2px;">الكمية: ${Number(it.quantity) || 0} &times; ${formatCurrency(it.price)}</div>
           </div>
           <div style="font-weight:bold; color:var(--accent);">${formatCurrency(it.total)}</div>
         </div>
@@ -5465,7 +5352,7 @@
         <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary); font-size:14px;">رقم الفاتورة:</div>
-            <div style="font-weight:bold; font-family:'Inter', sans-serif;">${inv.id}</div>
+            <div style="font-weight:bold; font-family:'Inter', sans-serif;">${escapeHtml(inv.id)}</div>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary); font-size:14px;">التاريخ:</div>
@@ -5473,11 +5360,11 @@
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary); font-size:14px;">العميل:</div>
-            <div style="font-weight:bold;">${inv.customerName}</div>
+            <div style="font-weight:bold;">${escapeHtml(inv.customerName)}</div>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary); font-size:14px;">رقم الهاتف:</div>
-            <div style="font-weight:bold; font-family:'Inter', sans-serif;" dir="ltr">${inv.customerPhone}</div>
+            <div style="font-weight:bold; font-family:'Inter', sans-serif;" dir="ltr">${escapeHtml(inv.customerPhone)}</div>
           </div>
           <div style="display:flex; justify-content:space-between;">
             <div style="color:var(--text-secondary); font-size:14px;">طريقة الدفع:</div>
@@ -5520,7 +5407,7 @@
           </div>
           ${inv.paymentMethod === 'installment' ? `
           <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px;">
-            <span style="color:var(--text-secondary);">فوائد التقسيط المضافة (${inv.interestRate || 0}%):</span>
+            <span style="color:var(--text-secondary);">فوائد التقسيط المضافة (${Number(inv.interestRate) || 0}%):</span>
             <span style="font-weight:bold; color:var(--warning);">${formatCurrency(inv.interestAmount || 0)} ج.م</span>
           </div>
           ` : ''}
@@ -5589,10 +5476,10 @@
               <!-- Header -->
               <div class="print-a4-header">
                 <div class="print-a4-logo-col">
-                  <img src="${logoUrl}" alt="Boox Store Logo">
+                  <img src="${escapeHtml(logoUrl)}" alt="Boox Store Logo">
                 </div>
                 <div class="print-a4-center-col">
-                  <h1>${db.settings.shopName || 'بوكس ستور'}</h1>
+                  <h1>${escapeHtml(db.settings.shopName || 'بوكس ستور')}</h1>
                   <div class="badge">آيفون - اكسسوارات - صيانة</div>
                   <div class="slogan1">بيع - شراء - استبدال - صيانة</div>
                   <div class="slogan2">Your iPhone. Our Passion</div>
@@ -5632,21 +5519,21 @@
                 <div class="print-a4-info-box">
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">اسم العميل :</div>
-                    <div class="print-a4-info-value">${inv.customerName}</div>
+                    <div class="print-a4-info-value">${escapeHtml(inv.customerName)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">رقم الهاتف :</div>
-                    <div class="print-a4-info-value" dir="ltr">${inv.customerPhone}</div>
+                    <div class="print-a4-info-value" dir="ltr">${escapeHtml(inv.customerPhone)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">العنوان :</div>
-                    <div class="print-a4-info-value">${inv.customerAddress || ''}</div>
+                    <div class="print-a4-info-value">${escapeHtml(inv.customerAddress || '')}</div>
                   </div>
                 </div>
                 <div class="print-a4-info-box">
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">رقم الفاتورة :</div>
-                    <div class="print-a4-info-value" dir="ltr">${inv.id}</div>
+                    <div class="print-a4-info-value" dir="ltr">${escapeHtml(inv.id)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">التاريخ :</div>
@@ -5657,7 +5544,7 @@
 
               <!-- Table -->
               <div class="print-a4-table-wrapper">
-                <img src="${logoUrl}" class="print-a4-watermark">
+                <img src="${escapeHtml(logoUrl)}" class="print-a4-watermark">
                 <table class="print-a4-table">
                   <thead>
                     <tr>
@@ -5676,11 +5563,11 @@
                           <tr>
                             <td>${idx + 1}</td>
                             <td>
-                              <div style="font-weight:bold;">${getCleanItemName(it)}</div>
+                              <div style="font-weight:bold;">${escapeHtml(getCleanItemName(it))}</div>
                             </td>
                             <td>${formatQuantityForPrint(it.name, it.quantity)}</td>
-                            <td>${it.price}</td>
-                            <td>${it.total}</td>
+                            <td>${escapeHtml(it.price)}</td>
+                            <td>${escapeHtml(it.total)}</td>
                           </tr>
                         `;
                       } else {
@@ -5728,12 +5615,12 @@
                 
                 <div class="print-a4-notes-block" style="position: relative;">
                   <div>ملاحظات :</div>
-                  ${inv.tradeIn ? `<div style="font-size:12px; font-weight:bold; margin-top:5px; color:#22c55e;">تم استبدال جهاز: ${inv.tradeIn.deviceModel} (IMEI: ${inv.tradeIn.deviceImei}) بموجب مبايعة مرفقة.</div>` : ''}
+                  ${inv.tradeIn ? `<div style="font-size:12px; font-weight:bold; margin-top:5px; color:#22c55e;">تم استبدال جهاز: ${escapeHtml(inv.tradeIn.deviceModel)} (IMEI: ${escapeHtml(inv.tradeIn.deviceImei)}) بموجب مبايعة مرفقة.</div>` : ''}
                   ${getInvoiceSerialsNotesHtml(inv)}
                   ${inv.serialImage ? `
                   <div style="margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
                     <span style="font-size: 11px; font-weight: bold; color: #333;">صورة مطابقة لمعرفات الجهاز (EID / IMEI):</span>
-                    <img src="${inv.serialImage}" style="max-height: 120px; max-width: 260px; border: 1px dashed #ccc; padding: 2px; border-radius: 4px; display: block;">
+                    <img src="${escapeHtml(inv.serialImage)}" style="max-height: 120px; max-width: 260px; border: 1px dashed #ccc; padding: 2px; border-radius: 4px; display: block;">
                   </div>
                   ` : `
                   <div class="print-a4-note-line" style="margin-top: 15px;"></div>
@@ -5746,7 +5633,7 @@
               <div class="print-a4-signatures">
                 <div class="print-a4-sig-box customer-sig-box">
                   <div class="customer-sig-box-pattern"></div>
-                  <img src="${logoUrl}" class="customer-sig-box-watermark" alt="Watermark">
+                  <img src="${escapeHtml(logoUrl)}" class="customer-sig-box-watermark" alt="Watermark">
                   <span style="position: relative; z-index: 1;">توقيع العميل</span>
                   <div class="print-a4-sig-line" style="position: relative; z-index: 1;"></div>
                 </div>
@@ -5760,7 +5647,7 @@
               <div class="print-a4-footer">
                 <div class="print-a4-footer-left">
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 16px;">📞</span> <span dir="ltr" style="font-family: 'Inter', sans-serif; font-weight: bold; letter-spacing: 0.5px;">${db.settings.shopPhone || '01113614021'}</span>
+                    <span style="font-size: 16px;">📞</span> <span dir="ltr" style="font-family: 'Inter', sans-serif; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(db.settings.shopPhone || '01113614021')}</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 16px;">🌐</span> <span>boox-store.vercel.app</span>
@@ -5801,45 +5688,45 @@
             <h2>مبايعة (تليفون - محمول - هاتف جوال)</h2>
             
             <div class="bill-row">
-              إنه فى يوم <strong>${new Date(inv.date).toLocaleDateString('ar-EG', { weekday: 'long' })}</strong> الموافق <strong>${new Date(inv.date).toLocaleDateString('ar-EG')}</strong> تم هذا البيع بموجب استبدال ذكي بالفاتورة رقم (${inv.id}) بين كلا من:-
+              إنه فى يوم <strong>${new Date(inv.date).toLocaleDateString('ar-EG', { weekday: 'long' })}</strong> الموافق <strong>${new Date(inv.date).toLocaleDateString('ar-EG')}</strong> تم هذا البيع بموجب استبدال ذكي بالفاتورة رقم (${escapeHtml(inv.id)}) بين كلا من:-
             </div>
 
             <div class="bill-row">
-              1- السيد/ة: <span class="dotted-line">${inv.customerName}</span> رقم قومي: <span class="dotted-line">${inv.tradeIn.sellerId}</span><br>
-              المقيم في: <span class="dotted-line">${inv.tradeIn.sellerAddress || '...................................................'}</span> <strong>((طرف أول بائع))</strong>.
+              1- السيد/ة: <span class="dotted-line">${escapeHtml(inv.customerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(inv.tradeIn.sellerId)}</span><br>
+              المقيم في: <span class="dotted-line">${escapeHtml(inv.tradeIn.sellerAddress || '...................................................')}</span> <strong>((طرف أول بائع))</strong>.
             </div>
 
             <div class="bill-row">
-              2- السيد/ة: <span class="dotted-line">${db.settings.shopOwner || '...................................................'}</span> رقم قومي: <span class="dotted-line">${db.settings.shopOwnerId || '...................................................'}</span><br>
-              المقيم في: <span class="dotted-line">${db.settings.shopAddress || '...................................................'}</span> <strong>((طرف ثان مشتري))</strong>.
+              2- السيد/ة: <span class="dotted-line">${escapeHtml(db.settings.shopOwner || '...................................................')}</span> رقم قومي: <span class="dotted-line">${escapeHtml(db.settings.shopOwnerId || '...................................................')}</span><br>
+              المقيم في: <span class="dotted-line">${escapeHtml(db.settings.shopAddress || '...................................................')}</span> <strong>((طرف ثان مشتري))</strong>.
             </div>
 
             <div class="bill-row">
-              باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${inv.tradeIn.deviceModel}</span>
+              باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${escapeHtml(inv.tradeIn.deviceModel)}</span>
             </div>
 
             <div class="bill-row">
-              رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${inv.tradeIn.deviceImei}</span>
+              رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(inv.tradeIn.deviceImei)}</span>
             </div>
 
             <div class="bill-row">
-              والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${inv.tradeIn.deviceSim || '..................'}</span>
+              والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(inv.tradeIn.deviceSim || '..................')}</span>
             </div>
 
             <div class="bill-row">
-              تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${inv.tradeIn.deviceValue.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])} ج.م</span>
+              تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${escapeHtml(inv.tradeIn.deviceValue.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]))} ج.م</span>
               <br><span style="font-size: 14px; font-weight: normal; color: #333;">(${tafqeet(parseFloat(inv.tradeIn.deviceValue) || 0)})</span>
             </div>
 
             <div class="legal-terms">
-              دفعها الطرف الثاني للطرف الأول في مجلس العقد (تم خصم القيمة من الفاتورة رقم ${inv.id}) وتسلمها بيده وأصبح الثمن خالصاً.<br>
+              دفعها الطرف الثاني للطرف الأول في مجلس العقد (تم خصم القيمة من الفاتورة رقم ${escapeHtml(inv.id)}) وتسلمها بيده وأصبح الثمن خالصاً.<br>
               أقر الطرف الأول أنه مالك هذا الموبايل وفي حالة ظهور أي محضر سرقة خاص بهذا الموبايل يكون هو وحده المسئول عن هذا البلاغ من الناحية الجنائية والمدنية.
             </div>
 
             ${inv.tradeIn.sellerIdCard ? `
             <div style="text-align: center; margin: 8px 0;">
               <strong style="font-size: 11px; display: block; margin-bottom: 3px;">صورة بطاقة الرقم القومي للبائع المرفقة:</strong>
-              <img src="${inv.tradeIn.sellerIdCard}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
+              <img src="${escapeHtml(inv.tradeIn.sellerIdCard)}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
             </div>
             ` : ''}
 
@@ -5882,17 +5769,17 @@
         previewArea.innerHTML = `
           <div class="paper-thermal-preview">
             <div class="print-thermal-center">
-              <img src="${logoUrl}" class="print-thermal-shop-logo" alt="Logo">
-              <div class="print-thermal-shop-title" style="font-weight:bold;">${db.settings.shopName}</div>
-              <div style="font-size:7px; color:#555;">${db.settings.shopAddress}</div>
+              <img src="${escapeHtml(logoUrl)}" class="print-thermal-shop-logo" alt="Logo">
+              <div class="print-thermal-shop-title" style="font-weight:bold;">${escapeHtml(db.settings.shopName)}</div>
+              <div style="font-size:7px; color:#555;">${escapeHtml(db.settings.shopAddress)}</div>
             </div>
             
             <div class="print-thermal-divider"></div>
             
-            <div class="print-thermal-info-row"><span>رقم الفاتورة:</span> <span>${inv.id}</span></div>
+            <div class="print-thermal-info-row"><span>رقم الفاتورة:</span> <span>${escapeHtml(inv.id)}</span></div>
             <div class="print-thermal-info-row"><span>التاريخ:</span> <span>${dateStr}</span></div>
-            <div class="print-thermal-info-row"><span>العميل:</span> <span>${inv.customerName}</span></div>
-            <div class="print-thermal-info-row"><span>الهاتف:</span> <span>${inv.customerPhone}</span></div>
+            <div class="print-thermal-info-row"><span>العميل:</span> <span>${escapeHtml(inv.customerName)}</span></div>
+            <div class="print-thermal-info-row"><span>الهاتف:</span> <span>${escapeHtml(inv.customerPhone)}</span></div>
             
             <div class="print-thermal-divider"></div>
             
@@ -5904,7 +5791,7 @@
             <div style="margin: 4px 0;">
               ${inv.items.map(it => `
                 <div class="print-thermal-item-row" style="margin-bottom: 6px; font-family: 'Cairo', sans-serif; border-bottom: 1px dotted #ddd; padding-bottom: 4px;">
-                  <div style="font-weight: 700; font-size: 10.5px; line-height: 1.35; text-align: right; word-wrap: break-word; color: #000;">${getCleanItemName(it)}</div>
+                  <div style="font-weight: 700; font-size: 10.5px; line-height: 1.35; text-align: right; word-wrap: break-word; color: #000;">${escapeHtml(getCleanItemName(it))}</div>
                   <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #444; margin-top: 2px;">
                     <span>${formatQuantityForPrint(it.name, it.quantity)} × ${formatCurrency(it.price)} ج.م</span>
                     <span style="font-weight: 700; color: #000;">${formatCurrency(it.total)} ج.م</span>
@@ -5918,7 +5805,7 @@
             <div class="print-thermal-total-row"><span>المجموع الفرعي:</span> <span>${formatCurrency(inv.subtotal)} ج.م</span></div>
             <div class="print-thermal-total-row"><span>الخصم:</span> <span>${formatCurrency(inv.discount)} - ج.م</span></div>
             ${inv.tradeIn ? `
-            <div class="print-thermal-total-row"><span>قيمة الاستبدال (${inv.tradeIn.deviceModel}):</span> <span>${formatCurrency(inv.tradeIn.deviceValue)} - ج.م</span></div>
+            <div class="print-thermal-total-row"><span>قيمة الاستبدال (${escapeHtml(inv.tradeIn.deviceModel)}):</span> <span>${formatCurrency(inv.tradeIn.deviceValue)} - ج.م</span></div>
             ` : ''}
             <div class="print-thermal-total-row grand-total" style="font-weight:bold; border-top:1px dashed #000; border-bottom:1px dashed #000; padding:2px 0; flex-direction:column; align-items:flex-start;">
               <div style="display:flex; justify-content:space-between; width:100%;">
@@ -5938,7 +5825,7 @@
             ${inv.serialImage ? `
             <div style="text-align: center; margin: 6px 0; border-top: 1px dashed #ccc; padding-top: 6px;">
               <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px; color: #555;">معرفات الجهاز:</div>
-              <img src="${inv.serialImage}" style="max-width: 100%; max-height: 120px; border: 1px solid #ddd; border-radius: 4px; display: inline-block;">
+              <img src="${escapeHtml(inv.serialImage)}" style="max-width: 100%; max-height: 120px; border: 1px solid #ddd; border-radius: 4px; display: inline-block;">
             </div>
             ` : ''}
             
@@ -6065,10 +5952,10 @@
               <!-- Header -->
               <div class="print-a4-header">
                 <div class="print-a4-logo-col">
-                  <img src="${logoUrl}" alt="Boox Store Logo">
+                  <img src="${escapeHtml(logoUrl)}" alt="Boox Store Logo">
                 </div>
                 <div class="print-a4-center-col">
-                  <h1>${db.settings.shopName || 'بوكس ستور'}</h1>
+                  <h1>${escapeHtml(db.settings.shopName || 'بوكس ستور')}</h1>
                   <div class="badge">آيفون - اكسسوارات - صيانة</div>
                   <div class="slogan1">بيع - شراء - استبدال - صيانة</div>
                   <div class="slogan2">Your iPhone. Our Passion</div>
@@ -6108,21 +5995,21 @@
                 <div class="print-a4-info-box">
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">اسم العميل :</div>
-                    <div class="print-a4-info-value">${inv.customerName}</div>
+                    <div class="print-a4-info-value">${escapeHtml(inv.customerName)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">رقم الهاتف :</div>
-                    <div class="print-a4-info-value" dir="ltr">${inv.customerPhone}</div>
+                    <div class="print-a4-info-value" dir="ltr">${escapeHtml(inv.customerPhone)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">العنوان :</div>
-                    <div class="print-a4-info-value">${inv.customerAddress || ''}</div>
+                    <div class="print-a4-info-value">${escapeHtml(inv.customerAddress || '')}</div>
                   </div>
                 </div>
                 <div class="print-a4-info-box">
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">رقم الفاتورة :</div>
-                    <div class="print-a4-info-value" dir="ltr">${inv.id}</div>
+                    <div class="print-a4-info-value" dir="ltr">${escapeHtml(inv.id)}</div>
                   </div>
                   <div class="print-a4-info-row">
                     <div class="print-a4-info-label">التاريخ :</div>
@@ -6133,7 +6020,7 @@
 
               <!-- Table -->
               <div class="print-a4-table-wrapper">
-                <img src="${logoUrl}" class="print-a4-watermark">
+                <img src="${escapeHtml(logoUrl)}" class="print-a4-watermark">
                 <table class="print-a4-table">
                   <thead>
                     <tr>
@@ -6152,11 +6039,11 @@
                           <tr>
                             <td>${idx + 1}</td>
                             <td>
-                              <div style="font-weight:bold;">${getCleanItemName(it)}</div>
+                              <div style="font-weight:bold;">${escapeHtml(getCleanItemName(it))}</div>
                             </td>
                             <td>${formatQuantityForPrint(it.name, it.quantity)}</td>
-                            <td>${it.price}</td>
-                            <td>${it.total}</td>
+                            <td>${escapeHtml(it.price)}</td>
+                            <td>${escapeHtml(it.total)}</td>
                           </tr>
                         `;
                       } else {
@@ -6204,12 +6091,12 @@
                 
                 <div class="print-a4-notes-block" style="position: relative;">
                   <div>ملاحظات :</div>
-                  ${inv.tradeIn ? `<div style="font-size:12px; font-weight:bold; margin-top:5px; color:#22c55e;">تم استبدال جهاز: ${inv.tradeIn.deviceModel} (IMEI: ${inv.tradeIn.deviceImei}) بموجب مبايعة مرفقة.</div>` : ''}
+                  ${inv.tradeIn ? `<div style="font-size:12px; font-weight:bold; margin-top:5px; color:#22c55e;">تم استبدال جهاز: ${escapeHtml(inv.tradeIn.deviceModel)} (IMEI: ${escapeHtml(inv.tradeIn.deviceImei)}) بموجب مبايعة مرفقة.</div>` : ''}
                   ${getInvoiceSerialsNotesHtml(inv)}
                   ${inv.serialImage ? `
                   <div style="margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
                     <span style="font-size: 11px; font-weight: bold; color: #333;">صورة مطابقة لمعرفات الجهاز (EID / IMEI):</span>
-                    <img src="${inv.serialImage}" style="max-height: 120px; max-width: 260px; border: 1px dashed #ccc; padding: 2px; border-radius: 4px; display: block;">
+                    <img src="${escapeHtml(inv.serialImage)}" style="max-height: 120px; max-width: 260px; border: 1px dashed #ccc; padding: 2px; border-radius: 4px; display: block;">
                   </div>
                   ` : `
                   <div class="print-a4-note-line" style="margin-top: 15px;"></div>
@@ -6222,7 +6109,7 @@
               <div class="print-a4-signatures">
                 <div class="print-a4-sig-box customer-sig-box">
                   <div class="customer-sig-box-pattern"></div>
-                  <img src="${logoUrl}" class="customer-sig-box-watermark" alt="Watermark">
+                  <img src="${escapeHtml(logoUrl)}" class="customer-sig-box-watermark" alt="Watermark">
                   <span style="position: relative; z-index: 1;">توقيع العميل</span>
                   <div class="print-a4-sig-line" style="position: relative; z-index: 1;"></div>
                 </div>
@@ -6236,7 +6123,7 @@
               <div class="print-a4-footer">
                 <div class="print-a4-footer-left">
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 16px;">📞</span> <span dir="ltr" style="font-family: 'Inter', sans-serif; font-weight: bold; letter-spacing: 0.5px;">${db.settings.shopPhone || '01113614021'}</span>
+                    <span style="font-size: 16px;">📞</span> <span dir="ltr" style="font-family: 'Inter', sans-serif; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(db.settings.shopPhone || '01113614021')}</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 16px;">🌐</span> <span>boox-store.vercel.app</span>
@@ -6277,45 +6164,45 @@
             <h2>مبايعة (تليفون - محمول - هاتف جوال)</h2>
             
             <div class="bill-row">
-              إنه فى يوم <strong>${new Date(inv.date).toLocaleDateString('ar-EG', { weekday: 'long' })}</strong> الموافق <strong>${new Date(inv.date).toLocaleDateString('ar-EG')}</strong> تم هذا البيع بموجب استبدال ذكي بالفاتورة رقم (${inv.id}) بين كلا من:-
+              إنه فى يوم <strong>${new Date(inv.date).toLocaleDateString('ar-EG', { weekday: 'long' })}</strong> الموافق <strong>${new Date(inv.date).toLocaleDateString('ar-EG')}</strong> تم هذا البيع بموجب استبدال ذكي بالفاتورة رقم (${escapeHtml(inv.id)}) بين كلا من:-
             </div>
 
             <div class="bill-row">
-              1- السيد/ة: <span class="dotted-line">${inv.customerName}</span> رقم قومي: <span class="dotted-line">${inv.tradeIn.sellerId}</span><br>
-              المقيم في: <span class="dotted-line">${inv.tradeIn.sellerAddress || '...................................................'}</span> <strong>((طرف أول بائع))</strong>.
+              1- السيد/ة: <span class="dotted-line">${escapeHtml(inv.customerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(inv.tradeIn.sellerId)}</span><br>
+              المقيم في: <span class="dotted-line">${escapeHtml(inv.tradeIn.sellerAddress || '...................................................')}</span> <strong>((طرف أول بائع))</strong>.
             </div>
 
             <div class="bill-row">
-              2- السيد/ة: <span class="dotted-line">${db.settings.shopOwner || '...................................................'}</span> رقم قومي: <span class="dotted-line">${db.settings.shopOwnerId || '...................................................'}</span><br>
-              المقيم في: <span class="dotted-line">${db.settings.shopAddress || '...................................................'}</span> <strong>((طرف ثان مشتري))</strong>.
+              2- السيد/ة: <span class="dotted-line">${escapeHtml(db.settings.shopOwner || '...................................................')}</span> رقم قومي: <span class="dotted-line">${escapeHtml(db.settings.shopOwnerId || '...................................................')}</span><br>
+              المقيم في: <span class="dotted-line">${escapeHtml(db.settings.shopAddress || '...................................................')}</span> <strong>((طرف ثان مشتري))</strong>.
             </div>
 
             <div class="bill-row">
-              باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${inv.tradeIn.deviceModel}</span>
+              باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${escapeHtml(inv.tradeIn.deviceModel)}</span>
             </div>
 
             <div class="bill-row">
-              رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${inv.tradeIn.deviceImei}</span>
+              رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(inv.tradeIn.deviceImei)}</span>
             </div>
 
             <div class="bill-row">
-              والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${inv.tradeIn.deviceSim || '..................'}</span>
+              والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(inv.tradeIn.deviceSim || '..................')}</span>
             </div>
 
             <div class="bill-row">
-              تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${inv.tradeIn.deviceValue.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])} ج.م</span>
+              تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${escapeHtml(inv.tradeIn.deviceValue.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]))} ج.م</span>
               <br><span style="font-size: 14px; font-weight: normal; color: #333;">(${tafqeet(parseFloat(inv.tradeIn.deviceValue) || 0)})</span>
             </div>
 
             <div class="legal-terms">
-              دفعها الطرف الثاني للطرف الأول في مجلس العقد (تم خصم القيمة من الفاتورة رقم ${inv.id}) وتسلمها بيده وأصبح الثمن خالصاً.<br>
+              دفعها الطرف الثاني للطرف الأول في مجلس العقد (تم خصم القيمة من الفاتورة رقم ${escapeHtml(inv.id)}) وتسلمها بيده وأصبح الثمن خالصاً.<br>
               أقر الطرف الأول أنه مالك هذا الموبايل وفي حالة ظهور أي محضر سرقة خاص بهذا الموبايل يكون هو وحده المسئول عن هذا البلاغ من الناحية الجنائية والمدنية.
             </div>
 
             ${inv.tradeIn.sellerIdCard ? `
             <div style="text-align: center; margin: 8px 0;">
               <strong style="font-size: 11px; display: block; margin-bottom: 3px;">صورة بطاقة الرقم القومي للبائع المرفقة:</strong>
-              <img src="${inv.tradeIn.sellerIdCard}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
+              <img src="${escapeHtml(inv.tradeIn.sellerIdCard)}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
             </div>
             ` : ''}
 
@@ -6361,18 +6248,18 @@
         printArea.innerHTML = `
           <div class="print-thermal-layout">
             <div class="print-thermal-center">
-              <img src="${logoUrl}" class="print-thermal-shop-logo" alt="Boox Store Logo">
-              <div class="print-thermal-shop-title">${db.settings.shopName}</div>
-              <div class="print-thermal-shop-meta">${db.settings.shopAddress}</div>
-              <div class="print-thermal-shop-meta">${db.settings.shopMeta}</div>
+              <img src="${escapeHtml(logoUrl)}" class="print-thermal-shop-logo" alt="Boox Store Logo">
+              <div class="print-thermal-shop-title">${escapeHtml(db.settings.shopName)}</div>
+              <div class="print-thermal-shop-meta">${escapeHtml(db.settings.shopAddress)}</div>
+              <div class="print-thermal-shop-meta">${escapeHtml(db.settings.shopMeta)}</div>
             </div>
             
             <div class="print-thermal-divider"></div>
             
-            <div class="print-thermal-info-row"><span class="label">رقم الفاتورة:</span> <span>${inv.id}</span></div>
+            <div class="print-thermal-info-row"><span class="label">رقم الفاتورة:</span> <span>${escapeHtml(inv.id)}</span></div>
             <div class="print-thermal-info-row"><span class="label">التاريخ:</span> <span>${dateStr}</span></div>
-            <div class="print-thermal-info-row"><span class="label">العميل:</span> <span>${inv.customerName}</span></div>
-            <div class="print-thermal-info-row"><span class="label">الهاتف:</span> <span>${inv.customerPhone}</span></div>
+            <div class="print-thermal-info-row"><span class="label">العميل:</span> <span>${escapeHtml(inv.customerName)}</span></div>
+            <div class="print-thermal-info-row"><span class="label">الهاتف:</span> <span>${escapeHtml(inv.customerPhone)}</span></div>
             
             <div class="print-thermal-divider"></div>
             
@@ -6384,7 +6271,7 @@
             <div style="margin: 4px 0;">
               ${inv.items.map(it => `
                 <div class="print-thermal-item-row" style="margin-bottom: 6px; font-family: 'Cairo', sans-serif; border-bottom: 1px dotted #ddd; padding-bottom: 4px;">
-                  <div style="font-weight: 700; font-size: 10.5px; line-height: 1.35; text-align: right; word-wrap: break-word; color: #000;">${getCleanItemName(it)}</div>
+                  <div style="font-weight: 700; font-size: 10.5px; line-height: 1.35; text-align: right; word-wrap: break-word; color: #000;">${escapeHtml(getCleanItemName(it))}</div>
                   <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #444; margin-top: 2px;">
                     <span>${formatQuantityForPrint(it.name, it.quantity)} × ${formatCurrency(it.price)} ج.م</span>
                     <span style="font-weight: 700; color: #000;">${formatCurrency(it.total)} ج.م</span>
@@ -6406,7 +6293,7 @@
               </div>
               ${inv.tradeIn ? `
               <div class="print-thermal-total-row">
-                <span>قيمة الاستبدال (${inv.tradeIn.deviceModel}):</span>
+                <span>قيمة الاستبدال (${escapeHtml(inv.tradeIn.deviceModel)}):</span>
                 <span>${formatCurrency(inv.tradeIn.deviceValue)} - ج.م</span>
               </div>
               ` : ''}
@@ -6436,7 +6323,7 @@
             ${inv.serialImage ? `
             <div style="text-align: center; margin: 6px 0; border-top: 1px dashed #000; padding-top: 6px; page-break-inside: avoid;">
               <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px; color: #000;">معرفات الجهاز:</div>
-              <img src="${inv.serialImage}" style="max-width: 100%; max-height: 120px; border: 1px solid #000; border-radius: 4px; display: inline-block;">
+              <img src="${escapeHtml(inv.serialImage)}" style="max-width: 100%; max-height: 120px; border: 1px solid #000; border-radius: 4px; display: inline-block;">
             </div>
             ` : ''}
             
@@ -6469,12 +6356,12 @@
       let currentHtml = document.documentElement.outerHTML;
 
       // 2. تحديث قاعدة البيانات المدمجة بداخل النص البرمجي لقاعدة البيانات
-      const dbJson = JSON.stringify(db);
+      const dbJson = JSON.stringify(db).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       const replacementString = `<script id="database-data">const LOCAL_DB = ${dbJson};<\/script>`;
       
       // التعبير النمطي للبحث عن تاج السكريبت واستبداله
       const regex = /<script id="database-data">[\s\S]*?<\/script>/;
-      currentHtml = currentHtml.replace(regex, replacementString);
+      currentHtml = currentHtml.replace(regex, () => replacementString);
 
       // 3. بناء ملف HTML وتنزيله للمستخدم
       const blob = new Blob(["<!DOCTYPE html>\n" + currentHtml], { type: 'text/html;charset=utf-8' });
@@ -6597,7 +6484,7 @@
 
     function formatQuantityForPrint(name, qty) {
       const qtyNum = parseInt(qty) || 0;
-      if (qtyNum <= 0) return qty;
+      if (qtyNum <= 0) return String(qtyNum);
       const nameLower = (name || '').toLowerCase().trim();
       
       const accessoryKeywords = [
@@ -6856,18 +6743,18 @@
 
         tr.innerHTML = `
           <td style="text-align:center;">${idx + 1}</td>
-          <td style="font-family:'Inter', sans-serif; font-weight:600;">${p.id}</td>
+          <td style="font-family:'Inter', sans-serif; font-weight:600;">${escapeHtml(p.id)}</td>
           <td>${dateStr}</td>
-          <td style="font-weight:600;">${p.supplierName}</td>
+          <td style="font-weight:600;">${escapeHtml(p.supplierName)}</td>
           <td style="font-family:'Inter', sans-serif;">${formatCurrency(p.total)}</td>
           <td style="font-family:'Inter', sans-serif; color:var(--accent);">${formatCurrency(p.paid)}</td>
           <td style="font-family:'Inter', sans-serif; color:${p.remaining > 0 ? 'var(--warning)' : 'var(--text-muted)'}">${formatCurrency(p.remaining)}</td>
           <td>${statusBadge}</td>
           <td>
             <div style="display:flex; gap:0.4rem; justify-content:center;">
-              <button class="btn btn-primary btn-icon" onclick="openPurchaseDetailsModal('${p.id}')" title="عرض التفاصيل">👁️</button>
-              ${p.remaining > 0 ? `<button class="btn btn-warning btn-icon" onclick="openSupplierPaymentModal('${p.id}')" title="سداد مبلغ">💰</button>` : ''}
-              <button class="btn btn-danger btn-icon" onclick="deletePurchaseInvoice('${p.id}')" title="حذف">🗑️</button>
+              <button class="btn btn-primary btn-icon" onclick="openPurchaseDetailsModal('${escapeJsStr(p.id)}')" title="عرض التفاصيل">👁️</button>
+              ${p.remaining > 0 ? `<button class="btn btn-warning btn-icon" onclick="openSupplierPaymentModal('${escapeJsStr(p.id)}')" title="سداد مبلغ">💰</button>` : ''}
+              <button class="btn btn-danger btn-icon" onclick="deletePurchaseInvoice('${escapeJsStr(p.id)}')" title="حذف">🗑️</button>
             </div>
           </td>
         `;
@@ -6884,8 +6771,8 @@
       const itemsHtml = p.items.map(it => `
         <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
           <div>
-            <div style="font-weight:bold;">${it.name}</div>
-            <div style="font-size:12px; color:#999;">الكمية: ${it.quantity} &times; ${formatCurrency(it.cost)}</div>
+            <div style="font-weight:bold;">${escapeHtml(it.name)}</div>
+            <div style="font-size:12px; color:#999;">الكمية: ${Number(it.quantity) || 0} &times; ${formatCurrency(it.cost)}</div>
           </div>
           <div style="font-weight:bold; color:var(--accent);">${formatCurrency(it.total)}</div>
         </div>
@@ -6902,7 +6789,7 @@
         <div style="background-color: rgba(255,255,255,0.03); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary);">رقم الفاتورة:</div>
-            <div style="font-weight:bold; font-family:'Inter';">${p.id}</div>
+            <div style="font-weight:bold; font-family:'Inter';">${escapeHtml(p.id)}</div>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary);">التاريخ:</div>
@@ -6910,11 +6797,11 @@
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <div style="color:var(--text-secondary);">المورد:</div>
-            <div style="font-weight:bold;">${p.supplierName}</div>
+            <div style="font-weight:bold;">${escapeHtml(p.supplierName)}</div>
           </div>
           <div style="display:flex; justify-content:space-between;">
             <div style="color:var(--text-secondary);">التليفون:</div>
-            <div style="font-weight:bold; font-family:'Inter';" dir="ltr">${p.supplierPhone || '-'}</div>
+            <div style="font-weight:bold; font-family:'Inter';" dir="ltr">${escapeHtml(p.supplierPhone || '-')}</div>
           </div>
         </div>
 
@@ -6940,7 +6827,7 @@
             <div style="font-weight:bold; color:var(--warning);">${formatCurrency(p.remaining)}</div>
           </div>
         </div>
-        ${p.notes ? `<div style="margin-top:10px; font-size:13px; color:var(--text-muted);"><strong>ملاحظات:</strong> ${p.notes}</div>` : ''}
+        ${p.notes ? `<div style="margin-top:10px; font-size:13px; color:var(--text-muted);"><strong>ملاحظات:</strong> ${escapeHtml(p.notes)}</div>` : ''}
       `;
       document.getElementById('purchase-details-modal').classList.add('active');
     }
@@ -7032,14 +6919,14 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td style="text-align:center;">${idx + 1}</td>
-          <td style="font-weight:700;">${s.name}</td>
-          <td style="font-family:'Inter';" dir="ltr">${s.phone}</td>
+          <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+          <td style="font-family:'Inter';" dir="ltr">${escapeHtml(s.phone)}</td>
           <td style="text-align:center;">${s.invoiceCount}</td>
           <td style="font-family:'Inter';">${formatCurrency(s.totalPurchases)}</td>
           <td style="font-family:'Inter'; color:var(--accent);">${formatCurrency(s.totalPaid)}</td>
           <td style="font-family:'Inter'; color:${s.totalRemaining > 0 ? 'var(--warning)' : 'var(--text-muted)'}; font-weight:700;">${formatCurrency(s.totalRemaining)}</td>
           <td>
-            <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="viewSupplierInvoices('${s.name}', '${s.phone}')">👁️ فواتيره</button>
+            <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="viewSupplierInvoices('${escapeJsStr(s.name)}', '${escapeJsStr(s.phone)}')">👁️ فواتيره</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -7053,7 +6940,7 @@
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid rgba(255,255,255,0.05);">
             <div>
-              <div style="font-weight:bold;">${p.id}</div>
+              <div style="font-weight:bold;">${escapeHtml(p.id)}</div>
               <div style="font-size:12px; color:var(--text-muted);">${dateStr}</div>
             </div>
             <div style="text-align:left;">
@@ -7066,7 +6953,7 @@
 
       const body = document.getElementById('purchase-details-body');
       body.innerHTML = `
-        <h4 style="margin-bottom:15px;">فواتير المورد: ${name}</h4>
+        <h4 style="margin-bottom:15px;">فواتير المورد: ${escapeHtml(name)}</h4>
         <div style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; max-height:350px; overflow-y:auto;">
           ${html || '<div style="padding:20px; text-align:center; color:var(--text-muted);">مفيش فواتير</div>'}
         </div>
@@ -7190,8 +7077,8 @@
           tr.style.opacity = '0.5';
           tr.innerHTML = `
             <td style="text-align:center;"><input type="checkbox" disabled style="width:16px; height:16px;"></td>
-            <td style="font-weight:600; color:var(--text-muted);">${item.name} <span style="font-size:10px; color:var(--danger);">(تم الإرجاع بالكامل)</span></td>
-            <td style="text-align:center; font-family:'Inter', sans-serif;">${item.quantity}</td>
+            <td style="font-weight:600; color:var(--text-muted);">${escapeHtml(item.name)} <span style="font-size:10px; color:var(--danger);">(تم الإرجاع بالكامل)</span></td>
+            <td style="text-align:center; font-family:'Inter', sans-serif;">${Number(item.quantity) || 0}</td>
             <td style="text-align:center;"><span style="font-size:11px; color:var(--text-muted); font-family:'Inter', sans-serif;">${returnedQty} مسترجع</span></td>
             <td style="text-align:left; font-family:'Inter', sans-serif;">${formatCurrency(item.price)} ج.م</td>
           `;
@@ -7200,8 +7087,8 @@
             <td style="text-align:center;">
               <input type="checkbox" id="ret-item-select-${index}" onchange="calculateReturnTotals()" style="width:16px; height:16px; cursor:pointer; accent-color:var(--accent);">
             </td>
-            <td style="font-weight:600;">${item.name} ${returnedQty > 0 ? `<span style="font-size:10px; color:var(--warning);">(تم إرجاع ${returnedQty} سابقاً)</span>` : ''}</td>
-            <td style="text-align:center; font-family:'Inter', sans-serif;">${item.quantity}</td>
+            <td style="font-weight:600;">${escapeHtml(item.name)} ${returnedQty > 0 ? `<span style="font-size:10px; color:var(--warning);">(تم إرجاع ${returnedQty} سابقاً)</span>` : ''}</td>
+            <td style="text-align:center; font-family:'Inter', sans-serif;">${Number(item.quantity) || 0}</td>
             <td style="text-align:center;">
               <input type="number" id="ret-item-qty-${index}" value="${maxReturn}" min="1" max="${maxReturn}" oninput="calculateReturnTotals()" class="form-control" style="width:70px; text-align:center; padding:2px; font-size:11px; font-family:'Inter', sans-serif; height:24px; display:inline-block;">
             </td>
@@ -7517,29 +7404,29 @@
           </div>
 
           <div class="bill-row">
-            1- السيد/ة: <span class="dotted-line">${sellerName}</span> رقم قومي: <span class="dotted-line">${sellerId}</span><br>
-            المقيم في: <span class="dotted-line">${sellerAddress || '...................................................'}</span> <strong>((طرف أول بائع))</strong>.
+            1- السيد/ة: <span class="dotted-line">${escapeHtml(sellerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(sellerId)}</span><br>
+            المقيم في: <span class="dotted-line">${escapeHtml(sellerAddress || '...................................................')}</span> <strong>((طرف أول بائع))</strong>.
           </div>
 
           <div class="bill-row">
-            2- السيد/ة: <span class="dotted-line">${ownerName}</span> رقم قومي: <span class="dotted-line">${ownerId}</span><br>
-            المقيم في: <span class="dotted-line">${ownerAddress}</span> <strong>((طرف ثان مشتري))</strong>.
+            2- السيد/ة: <span class="dotted-line">${escapeHtml(ownerName)}</span> رقم قومي: <span class="dotted-line">${escapeHtml(ownerId)}</span><br>
+            المقيم في: <span class="dotted-line">${escapeHtml(ownerAddress)}</span> <strong>((طرف ثان مشتري))</strong>.
           </div>
 
           <div class="bill-row">
-            باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${deviceModel}</span>
+            باع الطرف الأول إلى الطرف الثاني ما هو عبارة عن هاتف محمول ماركة: <span class="dotted-line">${escapeHtml(deviceModel)}</span>
           </div>
 
           <div class="bill-row">
-            رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${deviceImei}</span>
+            رقم تسلسلي للهاتف (IMEI 1) هو: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(deviceImei)}</span>
           </div>
 
           <div class="bill-row">
-            والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${deviceSim || '..................'}</span>
+            والذي كان يستخدم أرقام شرائح SIM 1: <span class="dotted-line" style="font-family: Arial, sans-serif;" dir="ltr">${escapeHtml(deviceSim || '..................')}</span>
           </div>
 
           <div class="bill-row">
-            تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${arPrice} ج.م</span>
+            تم هذا البيع نظير ثمن إجمالي قدره بالجنيه المصري: <span class="dotted-line">${escapeHtml(arPrice)} ج.م</span>
             <br><span style="font-size: 14px; font-weight: normal; color: #333;">(${tafqeet(parseFloat(price) || 0)})</span>
           </div>
 
@@ -7551,7 +7438,7 @@
           ${currentBosIdCardBase64 ? `
           <div style="text-align: center; margin: 8px 0;">
             <strong style="font-size: 11px; display: block; margin-bottom: 3px;">صورة بطاقة الرقم القومي للبائع المرفقة:</strong>
-            <img src="${currentBosIdCardBase64}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
+            <img src="${escapeHtml(currentBosIdCardBase64)}" style="max-height: 70px; max-width: 170px; border: 1.5px solid #000; border-radius: 4px; display: inline-block;">
           </div>
           ` : ''}
 
@@ -7808,24 +7695,24 @@
       printArea.innerHTML = `
         <div class="thermal-receipt" style="direction:rtl; font-family:'Cairo', sans-serif; padding:10px 5px; width:100%; box-sizing:border-box; color:#000;">
           <div style="text-align:center; margin-bottom:10px;">
-            <img src="${logoUrl}" style="max-height:45px; margin-bottom:5px; filter: grayscale(100%);">
-            <h2 style="margin:2px 0; font-size:14px; font-weight:700;">${db.settings.shopName || 'Boox Store'}</h2>
+            <img src="${escapeHtml(logoUrl)}" style="max-height:45px; margin-bottom:5px; filter: grayscale(100%);">
+            <h2 style="margin:2px 0; font-size:14px; font-weight:700;">${escapeHtml(db.settings.shopName || 'Boox Store')}</h2>
             <div style="font-size:9px; color:#555;">إيصال استلام جهاز صيانة</div>
           </div>
 
           <div style="border-bottom:1px dashed #000; padding-bottom:5px; margin-bottom:8px; font-size:10px; line-height:1.4;">
-            <div><strong>رقم الطلب:</strong> <span style="font-family:'Inter'; font-weight:bold;">${job.id}</span></div>
+            <div><strong>رقم الطلب:</strong> <span style="font-family:'Inter'; font-weight:bold;">${escapeHtml(job.id)}</span></div>
             <div><strong>التاريخ:</strong> ${dateStr}</div>
-            <div><strong>العميل:</strong> ${job.customerName}</div>
-            <div><strong>التليفون:</strong> <span style="font-family:'Inter'; font-weight:bold;">${job.customerPhone}</span></div>
+            <div><strong>العميل:</strong> ${escapeHtml(job.customerName)}</div>
+            <div><strong>التليفون:</strong> <span style="font-family:'Inter'; font-weight:bold;">${escapeHtml(job.customerPhone)}</span></div>
           </div>
 
           <div style="border-bottom:1px dashed #000; padding-bottom:5px; margin-bottom:8px; font-size:10.5px; line-height:1.4;">
             <div style="font-size:11px; font-weight:bold; margin-bottom:3px; border-bottom:1px solid #ddd; padding-bottom:2px;">بيانات الصيانة:</div>
-            <div><strong>الجهاز:</strong> ${job.deviceModel}</div>
-            ${job.deviceSerial ? `<div><strong>S/N:</strong> <span style="font-family:'Inter';">${job.deviceSerial}</span></div>` : ''}
-            <div><strong>العطل المذكور:</strong> <span style="color:#222;">${job.problemDescription}</span></div>
-            ${job.notes ? `<div><strong>ملاحظات:</strong> ${job.notes}</div>` : ''}
+            <div><strong>الجهاز:</strong> ${escapeHtml(job.deviceModel)}</div>
+            ${job.deviceSerial ? `<div><strong>S/N:</strong> <span style="font-family:'Inter';">${escapeHtml(job.deviceSerial)}</span></div>` : ''}
+            <div><strong>العطل المذكور:</strong> <span style="color:#222;">${escapeHtml(job.problemDescription)}</span></div>
+            ${job.notes ? `<div><strong>ملاحظات:</strong> ${escapeHtml(job.notes)}</div>` : ''}
             <div><strong>تاريخ الاستلام المتوقع:</strong> ${new Date(job.expectedDate).toLocaleDateString('ar-EG')}</div>
           </div>
 
@@ -7849,8 +7736,8 @@
           </div>
 
           <div style="text-align:center; margin:10px 0; border-top: 1px dashed #000; padding-top:8px;">
-            <img src="${qrCodeUrl}" style="width:70px; height:70px; margin-bottom:3px;">
-            <div style="font-size:8px; font-family:'Inter'; font-weight:bold;">${job.id}</div>
+            <img src="${escapeHtml(qrCodeUrl)}" style="width:70px; height:70px; margin-bottom:3px;">
+            <div style="font-size:8px; font-family:'Inter'; font-weight:bold;">${escapeHtml(job.id)}</div>
           </div>
 
           <div style="font-size:8px; line-height:1.4; color:#333; border-top:1px dashed #000; padding-top:6px; text-align:justify;">
@@ -7964,17 +7851,17 @@
         const commission = (job.customerPrice || 0) - (job.centerCost || 0);
 
         tr.innerHTML = `
-          <td style="font-family:'Inter'; font-weight:bold;">${job.id}</td>
+          <td style="font-family:'Inter'; font-weight:bold;">${escapeHtml(job.id)}</td>
           <td style="font-size:11px;">${new Date(job.dateReceived).toLocaleDateString('ar-EG')}</td>
           <td>
-            <div style="font-weight:600;">${job.customerName}</div>
-            <div style="font-size:11px; color:var(--text-muted); font-family:'Inter';">${job.customerPhone}</div>
+            <div style="font-weight:600;">${escapeHtml(job.customerName)}</div>
+            <div style="font-size:11px; color:var(--text-muted); font-family:'Inter';">${escapeHtml(job.customerPhone)}</div>
           </td>
           <td>
-            <div style="font-weight:600;">${job.deviceModel}</div>
-            <div style="font-size:11px; color:var(--warning);">${job.problemDescription}</div>
+            <div style="font-weight:600;">${escapeHtml(job.deviceModel)}</div>
+            <div style="font-size:11px; color:var(--warning);">${escapeHtml(job.problemDescription)}</div>
           </td>
-          <td><span style="font-size:12px;">${job.repairCenter || '<span style="color:#777;">(لم يرسل بعد)</span>'}</span></td>
+          <td><span style="font-size:12px;">${job.repairCenter ? escapeHtml(job.repairCenter) : '<span style="color:#777;">(لم يرسل بعد)</span>'}</span></td>
           <td style="font-family:'Inter'; text-align:left; font-weight:bold;">${formatCurrency(job.centerCost)}</td>
           <td style="font-family:'Inter'; text-align:left; font-weight:bold; color:var(--accent);">${formatCurrency(job.customerPrice)}</td>
           <td style="font-family:'Inter'; text-align:left; font-weight:bold; color:${commission >= 0 ? '#10b981' : '#ef4444'}">${formatCurrency(commission)}</td>
@@ -7982,9 +7869,9 @@
           <td>${payBadge}</td>
           <td>
             <div style="display:flex; gap:5px; justify-content:center;">
-              <button class="btn btn-secondary btn-icon" onclick="openEditMaintenanceModal('${job.id}')" title="تحديث وتعديل">✏️</button>
-              <button class="btn btn-warning btn-icon" onclick="printMaintenanceReceipt('${job.id}')" title="طباعة إيصال استلام" style="background:#f59e0b; color:#000;">🧾</button>
-              <button class="btn btn-danger btn-icon" onclick="deleteMaintenanceJob('${job.id}')" title="حذف">🗑️</button>
+              <button class="btn btn-secondary btn-icon" onclick="openEditMaintenanceModal('${escapeJsStr(job.id)}')" title="تحديث وتعديل">✏️</button>
+              <button class="btn btn-warning btn-icon" onclick="printMaintenanceReceipt('${escapeJsStr(job.id)}')" title="طباعة إيصال استلام" style="background:#f59e0b; color:#000;">🧾</button>
+              <button class="btn btn-danger btn-icon" onclick="deleteMaintenanceJob('${escapeJsStr(job.id)}')" title="حذف">🗑️</button>
             </div>
           </td>
         `;

@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createLead } from '@/lib/supabase/queries'
-import { errorMessage, jsonError } from '@/lib/api-helpers'
+import { fail, jsonError } from '@/lib/api-helpers'
+import { rateLimit } from '@/lib/rate-limit'
 import type { Lead } from '@/types/database'
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, 'leads', 10, 60_000)
+  if (limited) return limited
   let body: Partial<Lead>
   try {
     body = (await request.json()) as Partial<Lead>
@@ -29,7 +32,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json(data, { status: 201 })
   } catch (error) {
-    // Insert failures surfaced as 400 with the database error message.
-    return jsonError(errorMessage(error), 400)
+    // Insert failures are a generic 400 — the raw database message (table
+    // / constraint names) must never reach the client.
+    return fail(error, 400)
   }
 }

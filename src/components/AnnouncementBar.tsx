@@ -15,9 +15,8 @@ export default function AnnouncementBar() {
       width: '100%',
       overflow: 'hidden',
       padding: '8px 0',
-      backgroundColor: data.bg_color || '#6366f1',
-      borderBottom: '1px solid rgba(99,102,241,0.4)',
-      boxShadow: '0 0 20px rgba(99,102,241,0.3)',
+      backgroundColor: 'var(--boox-counter, #121216)',
+      borderBottom: '1px solid rgba(245,245,247,0.1)',
       zIndex: 99,
       position: 'relative'
     }}>
@@ -27,10 +26,10 @@ export default function AnnouncementBar() {
         animation: 'marquee-rtl 25s linear infinite',
         fontSize: '14px',
         fontWeight: '600',
-        color: data.text_color || '#ffffff',
+        color: 'var(--boox-titanium, #f5f5f7)',
         paddingRight: '100%'
       }}>
-        {data.text} &nbsp;&nbsp;&nbsp;🍎&nbsp;&nbsp;&nbsp; {data.text} &nbsp;&nbsp;&nbsp;🍎&nbsp;&nbsp;&nbsp; {data.text}
+        {data.text} &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; {data.text} &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; {data.text}
       </div>
     </div>
   )

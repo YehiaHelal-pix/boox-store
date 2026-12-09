@@ -152,6 +152,14 @@ function AskBooxDrawer({ isOpen, onClose, productId, productName }: AskBooxProps
               )}
               {sending ? 'جاري الإرسال...' : 'إرسال عبر واتساب'}
             </button>
+
+            {/* In-site AI assistant (instant reply, same thread as the admin inbox) */}
+            <a
+              href={productName ? `/support?product=${encodeURIComponent(productName)}` : '/support'}
+              className="text-center text-sm font-semibold text-white/70 hover:text-white border border-white/10 rounded-xl py-3 transition-colors"
+            >
+              أو تحدث مع مساعد بوكس — رد فوري
+            </a>
           </div>
         )}
       </div>

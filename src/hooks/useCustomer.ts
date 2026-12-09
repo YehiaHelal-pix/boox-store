@@ -49,7 +49,7 @@ export function useCustomer() {
     const syncToServer = async (sid: string, data: CustomerData) => {
         if (!sid) return
         try {
-            await fetch('/api/customer-sessions', {
+            const response = await fetch('/api/customer-sessions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -60,6 +60,17 @@ export function useCustomer() {
                     favorite_ids: data.favorite_ids,
                 }),
             })
+            // The server is authoritative for the session id: adopt the id it
+            // issued (bound to the signed cookie) so local state stays in sync.
+            const saved: unknown = await response.json().catch(() => null)
+            const serverId =
+                saved !== null && typeof saved === 'object' && !Array.isArray(saved)
+                    ? (saved as Record<string, unknown>).session_id
+                    : null
+            if (typeof serverId === 'string' && serverId !== '' && serverId !== sid) {
+                localStorage.setItem('boox_session_id', serverId)
+                setSessionId(serverId)
+            }
         } catch (e) {
             // Best-effort sync: the local copy is the source of truth.
             console.error('Failed to sync customer session', e)

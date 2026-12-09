@@ -4,6 +4,11 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { uploadFiles } from '@/lib/client-uploads'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useSiteLanguage } from '@/hooks/useSiteLanguage'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const ALL_MODELS = [
   'iPhone 16 Pro Max', 'iPhone 16 Pro', 'iPhone 16 Plus', 'iPhone 16', 'iPhone 15 Pro Max', 'iPhone 15 Pro', 'iPhone 15 Plus', 'iPhone 15', 'iPhone 14 Pro Max', 'iPhone 14 Pro', 'iPhone 14 Plus', 'iPhone 14', 'iPhone 13 Pro Max', 'iPhone 13 Pro', 'iPhone 13', 'iPhone 13 mini', 'iPhone 12 Pro Max', 'iPhone 12 Pro', 'iPhone 12', 'iPhone 12 mini', 'iPhone 11 Pro Max', 'iPhone 11 Pro', 'iPhone 11', 'iPhone XS Max', 'iPhone XS', 'iPhone XR', 'iPhone X', 'iPhone 8 Plus', 'iPhone 8', 'iPhone SE (3rd gen)', 'iPhone SE (2nd gen)',
@@ -54,10 +59,13 @@ async function uploadImg(file: File, subdir: string) {
 }
 
 export default function ServicesPage() {
+  const en = useSiteLanguage() === 'en'
+  const notify = (ar: string, english: string, type: 'error' | 'warn') => pushToast(en ? english : ar, type)
   const [activeTab, setActiveTab] = useState<ServiceType>('trade')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
   const [storeProducts, setStoreProducts] = useState<Product[]>([])
+  const [whatsappNumber, setWhatsappNumber] = useState('')
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -69,6 +77,36 @@ export default function ServicesPage() {
   const [showProgress, setShowProgress] = useState(false)
   const [progressWidth, setProgressWidth] = useState('0%')
 
+  useEffect(() => {
+    const media = gsap.matchMedia()
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const context = gsap.context(() => {
+        const scenes = gsap.utils.toArray<HTMLElement>('.service-scene')
+        gsap.set(scenes, { autoAlpha: 0, y: 12 })
+        gsap.set(scenes[0], { autoAlpha: 1, y: 0 })
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: '#service-scenes',
+            start: 'top top+=12%',
+            end: '+=2400',
+            scrub: 0.5,
+            pin: true,
+            anticipatePin: 1,
+          },
+        })
+        for (let index = 0; index < scenes.length - 1; index += 1) {
+          timeline.to(scenes[index], { autoAlpha: 0, y: -12, duration: 0.35 })
+          timeline.fromTo(scenes[index + 1], { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35 })
+        }
+      })
+      return () => context.revert()
+    })
+    media.add('(prefers-reduced-motion: reduce)', () => {
+      gsap.set('.service-scene', { clearProps: 'all' })
+    })
+    return () => media.revert()
+  }, [])
+
   const [storageSize, setStorageSize] = useState('')
   const [condition, setCondition] = useState('')
   const [targetProductMode, setTargetProductMode] = useState<'store'|'custom'>('store')
@@ -76,6 +114,12 @@ export default function ServicesPage() {
   const [customDesiredModel, setCustomDesiredModel] = useState('')
 
   useEffect(() => {
+    fetch('/api/settings')
+      .then(response => response.json())
+      .then((settings: { whatsapp_number?: unknown }) => {
+        if (typeof settings.whatsapp_number === 'string') setWhatsappNumber(settings.whatsapp_number.replace(/\D/g, ''))
+      })
+      .catch(() => undefined)
     fetch('/api/products')
       .then(res => res.json())
       .then(data => {
@@ -105,7 +149,7 @@ export default function ServicesPage() {
 
   const submitMaintenance = async () => {
     if (!name || !phone || !deviceModel || !description) {
-      pushToast('يرجى تعبئة الحقول المطلوبة', 'warn'); return
+      notify('يرجى تعبئة الحقول المطلوبة', 'Please complete the required fields', 'warn'); return
     }
     setIsSubmitting(true)
     setShowProgress(true)
@@ -124,11 +168,11 @@ export default function ServicesPage() {
           customer_name: name, customer_phone: phone, device_model: deviceModel, issue_description: description, notes: '', media_urls: mediaUrls,
         }),
       })
-      if (!response.ok) throw new Error('فشل إرسال طلب الصيانة')
+      if (!response.ok) throw new Error(en ? 'Could not submit the repair request' : 'فشل إرسال طلب الصيانة')
       setProgressWidth('100%')
-      setSuccessMsg('تم إرسال طلبك بنجاح! سنتواصل معك قريباً.')
+      setSuccessMsg(en ? 'Request submitted. The store will contact you.' : 'تم إرسال طلبك بنجاح! سنتواصل معك قريباً.')
     } catch {
-      pushToast('حدث خطأ أثناء الإرسال', 'error')
+      notify('حدث خطأ أثناء الإرسال', 'Could not submit the request', 'error')
     }
     setIsSubmitting(false)
     setTimeout(() => { setShowProgress(false); setProgressWidth('0%') }, 800)
@@ -136,15 +180,15 @@ export default function ServicesPage() {
 
   const submitTrade = async () => {
     if (!name || !phone || !deviceModel || !condition || !storageSize) {
-      pushToast('يرجى تعبئة الحقول المطلوبة', 'warn'); return
+      notify('يرجى تعبئة الحقول المطلوبة', 'Please complete the required fields', 'warn'); return
     }
     let desiredDevice = ''
     if (targetProductMode === 'store') {
       const sp = storeProducts.find(p => p.id === selectedStoreProductId)
-      if (!sp) { pushToast('اختر المنتج المطلوب الترقية إليه', 'warn'); return }
+      if (!sp) { notify('اختر المنتج المطلوب الترقية إليه', 'Choose the device you want', 'warn'); return }
       desiredDevice = `[من المتجر] ${sp.name} - ${sp.price} ج`
     } else {
-      if (!customDesiredModel) { pushToast('يرجى كتابة الجهاز المطلوب', 'warn'); return }
+      if (!customDesiredModel) { notify('يرجى كتابة الجهاز المطلوب', 'Enter the device you want', 'warn'); return }
       desiredDevice = customDesiredModel
     }
 
@@ -165,11 +209,11 @@ export default function ServicesPage() {
           customer_name: name, customer_phone: phone, device_model: `${deviceModel} - ${storageSize}`, device_condition: condition, desired_model: desiredDevice, notes: '', media_urls: mediaUrls,
         }),
       })
-      if (!response.ok) throw new Error('فشل إرسال طلب الاستبدال')
+      if (!response.ok) throw new Error(en ? 'Could not submit the trade-in request' : 'فشل إرسال طلب الاستبدال')
       setProgressWidth('100%')
-      setSuccessMsg('تم إرسال طلب الاستبدال! سنقيّم جهازك ونتواصل معك.')
+      setSuccessMsg(en ? 'Trade-in request submitted. The store will contact you.' : 'تم إرسال طلب الاستبدال! سنقيّم جهازك ونتواصل معك.')
     } catch {
-      pushToast('حدث خطأ أثناء الإرسال', 'error')
+      notify('حدث خطأ أثناء الإرسال', 'Could not submit the request', 'error')
     }
     setIsSubmitting(false)
     setTimeout(() => { setShowProgress(false); setProgressWidth('0%') }, 800)
@@ -177,11 +221,11 @@ export default function ServicesPage() {
 
   const submitShipping = async () => {
     if (!name || !phone || !description || !shippingAddress) {
-      pushToast('يرجى تعبئة الحقول المطلوبة', 'warn'); return
+      notify('يرجى تعبئة الحقول المطلوبة', 'Please complete the required fields', 'warn'); return
     }
     setIsSubmitting(true)
     try {
-      await fetch('/api/orders', {
+      const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -191,16 +235,17 @@ export default function ServicesPage() {
           notes: `[طلب منتج خاص من صفحة الخدمات]: ${description}`
         })
       })
+      if (!response.ok) throw new Error(en ? 'Could not register the order' : 'تعذّر تسجيل الطلب')
       
       const lines = [
         'السلام عليكم Boox Store', 'طلب منتج خاص جديد:', '',
-        `👤 الاسم: ${name}`, `📞 رقم الهاتف: ${phone}`, `📍 اللوكيشن/العنوان: ${shippingAddress}`,
-        `🛍️ المنتج المطلوب: ${description}`
+        ` الاسم: ${name}`, ` رقم الهاتف: ${phone}`, ` اللوكيشن/العنوان: ${shippingAddress}`,
+        ` المنتج المطلوب: ${description}`
       ]
-      window.open(`https://wa.me/201113614021?text=${encodeURIComponent(lines.join('\n'))}`, '_blank')
-      setSuccessMsg('تم تسجيل طلبك وتحويلك للواتساب بنجاح.')
+      if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer')
+      setSuccessMsg(whatsappNumber ? (en ? 'Order registered. WhatsApp is open so you can send the request.' : 'تم تسجيل طلبك وفتح واتساب لإرساله.') : (en ? 'Order registered successfully.' : 'تم تسجيل طلبك بنجاح.'))
     } catch {
-      pushToast('حدث خطأ أثناء الإرسال', 'error')
+      notify('حدث خطأ أثناء الإرسال', 'Could not submit the request', 'error')
     }
     setIsSubmitting(false)
   }
@@ -213,7 +258,7 @@ export default function ServicesPage() {
   }
 
   return (
-    <div id="home" className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir="rtl">
+    <div id="home" className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir={en ? 'ltr' : 'rtl'}>
       
       <div className="absolute inset-0 pointer-events-none z-0">
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, .12), transparent)' }}></div>
@@ -231,19 +276,34 @@ export default function ServicesPage() {
             priority
           />
           <h1 className="hero-title mt-4" style={{ fontSize: 'clamp(1.8rem, 4vw, 2.5rem)' }}>
-            خدمات <span>Boox Store</span>
+            {en ? <>Boox Store <span>Services</span></> : <>خدمات <span>Boox Store</span></>}
           </h1>
           <Link href="/" className="inline-flex items-center gap-1 text-[13px] text-[var(--text-dim)] hover:text-[var(--neon-1)] transition-colors mt-2" style={{ textDecoration: 'none' }}>
-            العودة للرئيسية
+            {en ? 'Home' : 'العودة للرئيسية'}
           </Link>
         </div>
+
+        <section id="service-scenes" aria-label={en ? 'Service requests' : 'طلبات الخدمات'} className="relative mb-8 h-[300px]">
+          {[
+            { title: en ? 'Repair' : 'الصيانة', description: en ? 'Send a repair request for your device.' : 'أرسل طلب صيانة لجهازك.' },
+            { title: en ? 'Device support' : 'خدمات الجهاز', description: en ? 'Contact the store about device support.' : 'تواصل مع المتجر بخصوص خدمات الجهاز.' },
+            { title: en ? 'Trade in' : 'الاستبدال', description: en ? 'Request an evaluation for your device.' : 'قدّم طلب تقييم لجهازك.' },
+            { title: en ? 'Delivery' : 'التوصيل', description: en ? 'Place an order and provide your address.' : 'اطلب منتجاً وحدد عنوانك.' },
+          ].map((scene) => (
+            <article key={scene.title} className="service-scene absolute inset-0 flex flex-col justify-center rounded-[20px] border border-white/10 bg-[var(--bg-card)] p-5 text-[var(--text)]">
+              <h2 className="text-lg font-bold">{scene.title}</h2>
+              <p className="mt-2 text-sm text-[var(--text-muted)]">{scene.description}</p>
+              <a href="#service-request" className="mt-4 inline-flex rounded-[14px] border border-white/15 px-4 py-2 text-sm font-semibold">{en ? 'Send a request' : 'إرسال طلب'}</a>
+            </article>
+          ))}
+        </section>
 
         {/* Tab Switcher */}
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '30px' }}>
           {[
-            { id: 'trade', label: 'استبدال الجهاز' },
-            { id: 'maintenance', label: 'طلب صيانة' },
-            { id: 'shipping', label: 'طلب منتج خاص' }
+            { id: 'trade', label: en ? 'Trade in' : 'استبدال الجهاز' },
+            { id: 'maintenance', label: en ? 'Repair request' : 'طلب صيانة' },
+            { id: 'shipping', label: en ? 'Special order' : 'طلب منتج خاص' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -267,17 +327,17 @@ export default function ServicesPage() {
         </div>
 
         {/* The Exact Form Card from the Homepage */}
-        <div className="form-card" style={{ margin: '0 auto', opacity: 1, maxHeight: '2000px', transform: 'none' }}>
+        <div id="service-request" className="form-card" style={{ margin: '0 auto', opacity: 1, maxHeight: '2000px', transform: 'none' }}>
           {!successMsg ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               
               <div className="form-row">
                 <div className="field-wrap">
-                  <label className="field-label">الاسم</label>
-                  <input type="text" className="fi" placeholder="اسمك الكريم" value={name} onChange={e => setName(e.target.value)} required />
+                  <label className="field-label">{en ? 'Name' : 'الاسم'}</label>
+                  <input type="text" className="fi" placeholder={en ? 'Your name' : 'اسمك الكريم'} value={name} onChange={e => setName(e.target.value)} required />
                 </div>
                 <div className="field-wrap">
-                  <label className="field-label">رقم الهاتف</label>
+                  <label className="field-label">{en ? 'Phone number' : 'رقم الهاتف'}</label>
                   <input type="tel" className="fi" placeholder="+20 xxx xxxx xxx" value={phone} onChange={e => setPhone(e.target.value)} required />
                 </div>
               </div>
@@ -285,31 +345,31 @@ export default function ServicesPage() {
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">🔻 جهازك الحالي</label>
+                    <label className="field-label">{en ? 'Your current device' : 'جهازك الحالي'}</label>
                     <select className="fi" value={deviceModel} onChange={e => setDeviceModel(e.target.value)} required>
-                      <option value="" disabled>اختر جهازك الحالي</option>
+                      <option value="" disabled>{en ? 'Choose your current device' : 'اختر جهازك الحالي'}</option>
                       {ALL_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
-                      <option value="other">أخرى</option>
+                      <option value="other">{en ? 'Other' : 'أخرى'}</option>
                     </select>
                   </div>
 
                   {activeTab === 'trade' && (
                     <div className="form-row">
                       <div className="field-wrap">
-                        <label className="field-label">التخزين الحالي</label>
+                        <label className="field-label">{en ? 'Current storage' : 'التخزين الحالي'}</label>
                         <select className="fi" value={storageSize} onChange={e => setStorageSize(e.target.value)} required>
-                          <option value="" disabled>التخزين</option>
+                          <option value="" disabled>{en ? 'Select storage' : 'التخزين'}</option>
                           {STORAGE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div className="field-wrap">
-                        <label className="field-label">حالة الجهاز</label>
+                        <label className="field-label">{en ? 'Device condition' : 'حالة الجهاز'}</label>
                         <select className="fi" value={condition} onChange={e => setCondition(e.target.value)} required>
-                          <option value="" disabled>الحالة</option>
-                          <option>ممتاز</option>
-                          <option>جيد جداً</option>
-                          <option>جيد</option>
-                          <option>مقبول</option>
+                          <option value="" disabled>{en ? 'Select condition' : 'الحالة'}</option>
+                          <option>{en ? 'Excellent' : 'ممتاز'}</option>
+                          <option>{en ? 'Very good' : 'جيد جداً'}</option>
+                          <option>{en ? 'Good' : 'جيد'}</option>
+                          <option>{en ? 'Fair' : 'مقبول'}</option>
                         </select>
                       </div>
                     </div>
@@ -317,8 +377,8 @@ export default function ServicesPage() {
 
                   {activeTab === 'maintenance' && (
                     <div className="field-wrap">
-                      <label className="field-label">وصف المشكلة</label>
-                      <textarea className="fi" placeholder="اوصف المشكلة بالتفصيل..." value={description} onChange={e => setDescription(e.target.value)} required></textarea>
+                      <label className="field-label">{en ? 'Describe the issue' : 'وصف المشكلة'}</label>
+                      <textarea className="fi" placeholder={en ? 'Describe the issue in detail...' : 'اوصف المشكلة بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                     </div>
                   )}
                 </>
@@ -326,17 +386,17 @@ export default function ServicesPage() {
 
               {activeTab === 'trade' && (
                 <div className="field-wrap">
-                  <label className="field-label">🔺 الجهاز المطلوب</label>
+                  <label className="field-label">{en ? 'Requested device' : 'الجهاز المطلوب'}</label>
                   
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                    <button type="button" className="upload-btn" onClick={() => setTargetProductMode('store')} style={{ margin: 0, background: targetProductMode === 'store' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)', color: targetProductMode === 'store' ? 'var(--neon-1)' : 'var(--text-dim)', border: `1px solid ${targetProductMode === 'store' ? 'var(--neon-1)' : 'transparent'}` }}>من المتجر</button>
-                    <button type="button" className="upload-btn" onClick={() => setTargetProductMode('custom')} style={{ margin: 0, background: targetProductMode === 'custom' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)', color: targetProductMode === 'custom' ? 'var(--neon-1)' : 'var(--text-dim)', border: `1px solid ${targetProductMode === 'custom' ? 'var(--neon-1)' : 'transparent'}` }}>كتابة يدوي</button>
+                    <button type="button" className="upload-btn" onClick={() => setTargetProductMode('store')} style={{ margin: 0 }}>{en ? 'From the store' : 'من المتجر'}</button>
+                    <button type="button" className="upload-btn" onClick={() => setTargetProductMode('custom')} style={{ margin: 0 }}>{en ? 'Enter manually' : 'كتابة يدوي'}</button>
                   </div>
 
                   {targetProductMode === 'store' ? (
                     <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', background: 'rgba(0,0,0,0.2)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                       {storeProducts.length === 0 ? (
-                        <p style={{ textAlign: 'center', color: 'var(--text-dim)', fontSize: '13px' }}>جاري التحميل...</p>
+                        <p style={{ textAlign: 'center', color: 'var(--text-dim)', fontSize: '13px' }}>{en ? 'Loading...' : 'جاري التحميل...'}</p>
                       ) : (
                         storeProducts.map(prod => (
                           <label key={prod.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', borderRadius: '8px', cursor: 'pointer', border: `1px solid ${selectedStoreProductId === prod.id ? 'var(--neon-1)' : 'var(--glass-border)'}`, background: selectedStoreProductId === prod.id ? 'rgba(99,102,241,0.1)' : 'rgba(255,255,255,0.02)' }}>
@@ -344,14 +404,14 @@ export default function ServicesPage() {
                             {prod.image_url ? <img src={prod.image_url} style={{ width: '40px', height: '40px', objectFit: 'contain' }} alt="" /> : <div style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px' }}></div>}
                             <div>
                               <div style={{ fontSize: '14px', fontWeight: 'bold' }}>{prod.name}</div>
-                              <div style={{ fontSize: '12px', color: 'var(--neon-1)', marginTop: '4px' }}>{prod.price.toLocaleString('ar-EG')} ج</div>
+                              <div style={{ fontSize: '12px', color: 'var(--neon-1)', marginTop: '4px' }}>{prod.price.toLocaleString(en ? 'en-US' : 'ar-EG')} {en ? 'EGP' : 'ج'}</div>
                             </div>
                           </label>
                         ))
                       )}
                     </div>
                   ) : (
-                    <textarea className="fi" placeholder="اكتب الموديل والمساحة المطلوبة..." value={customDesiredModel} onChange={e => setCustomDesiredModel(e.target.value)} required></textarea>
+                    <textarea className="fi" placeholder={en ? 'Enter the model and storage you want...' : 'اكتب الموديل والمساحة المطلوبة...'} value={customDesiredModel} onChange={e => setCustomDesiredModel(e.target.value)} required></textarea>
                   )}
                 </div>
               )}
@@ -359,26 +419,26 @@ export default function ServicesPage() {
               {activeTab === 'shipping' && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">المنتج المطلوب</label>
-                    <textarea className="fi" placeholder="المنتج بالتفصيل..." value={description} onChange={e => setDescription(e.target.value)} required></textarea>
+                    <label className="field-label">{en ? 'Requested product' : 'المنتج المطلوب'}</label>
+                    <textarea className="fi" placeholder={en ? 'Describe the product...' : 'المنتج بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                   </div>
                   <div className="field-wrap">
-                    <label className="field-label">عنوان الشحن</label>
-                    <input type="text" className="fi" placeholder="المحافظة - المنطقة - الشارع" value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} required />
+                    <label className="field-label">{en ? 'Delivery address' : 'عنوان الشحن'}</label>
+                    <input type="text" className="fi" placeholder={en ? 'City - area - street' : 'المحافظة - المنطقة - الشارع'} value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} required />
                   </div>
                 </>
               )}
 
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <div className="field-wrap">
-                  <label className="field-label">صور الجهاز أو المشكلة (اختياري)</label>
+                  <label className="field-label">{en ? 'Device or issue photos (optional)' : 'صور الجهاز أو المشكلة (اختياري)'}</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '8px' }}>
                     <label className="upload-btn" style={{ margin: 0 }}>
-                      🖼️ المعرض
+                      {en ? 'Photo library' : 'المعرض'}
                       <input type="file" multiple accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                     <label className="upload-btn" style={{ margin: 0, background: 'rgba(255,255,255,0.08)' }}>
-                      📸 الكاميرا
+                      {en ? 'Camera' : 'الكاميرا'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                   </div>
@@ -386,8 +446,8 @@ export default function ServicesPage() {
                   <div className="upload-preview">
                     {previews.map((url, i) => (
                       <div key={url} style={{ position: 'relative', display: 'inline-block', marginRight: '8px' }}>
-                        <img src={url} className="upload-thumb" alt="Preview" />
-                        <button type="button" onClick={() => removeFile(i)} style={{ position: 'absolute', top: '2px', right: '2px', background: 'red', color: 'white', borderRadius: '50%', width: '16px', height: '16px', fontSize: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer' }}>×</button>
+                        <img src={url} className="upload-thumb" alt={en ? 'Preview' : 'معاينة'} />
+                        <button type="button" onClick={() => removeFile(i)} aria-label={en ? 'Remove photo' : 'حذف الصورة'} style={{ position: 'absolute', top: '2px', right: '2px', background: 'var(--bg-card)', color: 'var(--text)', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>×</button>
                       </div>
                     ))}
                   </div>
@@ -399,12 +459,12 @@ export default function ServicesPage() {
               )}
 
               <button type="button" className="btn-submit" disabled={isSubmitting} onClick={handleSubmit} style={{ marginTop: '10px' }}>
-                {isSubmitting ? 'يتم الإرسال...' : (
+                {isSubmitting ? (en ? 'Submitting...' : 'يتم الإرسال...') : (
                   <>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
                       <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                     </svg>
-                    {activeTab === 'trade' ? 'طلب الاستبدال' : activeTab === 'maintenance' ? 'إرسال طلب الصيانة' : 'تأكيد طلب الشحن'}
+                    {activeTab === 'trade' ? (en ? 'Submit trade-in request' : 'طلب الاستبدال') : activeTab === 'maintenance' ? (en ? 'Submit repair request' : 'إرسال طلب الصيانة') : (en ? 'Confirm special order' : 'تأكيد طلب الشحن')}
                   </>
                 )}
               </button>
@@ -416,9 +476,9 @@ export default function ServicesPage() {
                 <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              <h3>تم إرسال طلبك بنجاح!</h3>
+              <h3>{en ? 'Your request was submitted.' : 'تم إرسال طلبك بنجاح!'}</h3>
               <p style={{ color: 'var(--text-dim)' }}>{successMsg}</p>
-              <button onClick={resetForm} className="btn-submit" style={{ marginTop: '8px' }}>طلب جديد</button>
+              <button onClick={resetForm} className="btn-submit" style={{ marginTop: '8px' }}>{en ? 'New request' : 'طلب جديد'}</button>
             </div>
           )}
         </div>

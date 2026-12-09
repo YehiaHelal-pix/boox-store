@@ -1,14 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import {
   IoCheckmarkCircle,
   IoFlashOutline,
   IoHardwareChipOutline,
   IoBatteryFullOutline,
   IoCartOutline,
-  IoStar,
 } from 'react-icons/io5'
 import type { Product } from '@/types/database'
 import { useCart } from '@/store/cart'
@@ -33,20 +31,10 @@ export default function ProductCardV2({ product }: { product: Product }) {
       : 0
 
   const imgSrc = product.image_url || '/placeholder-phone.png'
-  const rating = 4.8
-  const reviewCount = 124
 
   return (
     <Link href={`/products/${product.slug}`}>
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-50px' }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        whileHover={{ y: -6 }}
-        className="product-card group relative rounded-3xl overflow-hidden flex flex-col cursor-pointer"
-      >
-        <div className="product-card__glow pointer-events-none" aria-hidden />
+      <div className="product-card group relative rounded-3xl overflow-hidden flex flex-col cursor-pointer">
 
         {/* Image area */}
         <div className="relative h-52 sm:h-60 md:h-64 flex items-center justify-center overflow-hidden bg-[#f5f5f7] rounded-[22px] m-3 border border-white/[0.08] shadow-[inset_0_2px_8px_rgba(0,0,0,0.06)]">
@@ -56,18 +44,13 @@ export default function ProductCardV2({ product }: { product: Product }) {
           {/* Top badges */}
           <div className="absolute top-3 left-3 z-20 flex flex-col gap-2 items-start">
             {discount > 0 && (
-              <span className="bg-red-500 text-white font-extrabold text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg tracking-tight shadow-md">
+              <span className="bg-white/10 text-white/80 font-semibold text-xs px-2.5 py-1 rounded-lg">
                 خصم {discount}%
               </span>
             )}
           </div>
 
-          <motion.div
-            className="relative z-10 h-full w-full flex items-center justify-center p-4 sm:p-5"
-            initial={{ y: 0 }}
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          >
+          <div className="relative z-10 h-full w-full flex items-center justify-center p-4 sm:p-5">
             <img
               src={imgSrc}
               alt={product.name}
@@ -75,7 +58,7 @@ export default function ProductCardV2({ product }: { product: Product }) {
               style={{ mixBlendMode: 'multiply' }}
               draggable={false}
             />
-          </motion.div>
+          </div>
         </div>
 
 
@@ -85,12 +68,6 @@ export default function ProductCardV2({ product }: { product: Product }) {
             <h3 className="text-xl font-bold text-white tracking-tight product-title-glow line-clamp-1">
               {product.name}
             </h3>
-            {/* Rating */}
-            <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-white/60">
-              <IoStar className="w-3.5 h-3.5 text-amber-400" />
-              <span className="font-semibold text-amber-300">{rating.toFixed(1)}</span>
-              <span>({reviewCount} تقييم)</span>
-            </div>
             {/* Specs */}
             <div className="mt-3 flex items-center gap-2 flex-wrap">
               {product.storage_size && (
@@ -141,7 +118,7 @@ export default function ProductCardV2({ product }: { product: Product }) {
             أضف للسلة
           </button>
         </div>
-      </motion.div>
+      </div>
     </Link>
   )
 }

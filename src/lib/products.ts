@@ -28,6 +28,15 @@ export const CONDITION_LABELS: Record<ProductCondition, string> = {
 
 export const STORAGE_OPTIONS = ['64GB', '128GB', '256GB', '512GB', '1TB'] as const
 export const GRADE_OPTIONS = ['A+', 'A', 'B+', 'B', 'C+', 'C'] as const
+
+/** Route official iPhone 18 Pro variants through the shared model/color page. */
+export function getStoreProductHref(product: Pick<Product, 'slug' | 'id' | 'name' | 'model'>): string {
+  const productLabel = `${product.name} ${product.model}`
+  if (/iphone\s*18\s*pro\s*max/i.test(productLabel)) return '/iphone/18-pro-max'
+  if (/iphone\s*18\s*pro/i.test(productLabel)) return '/iphone/18-pro'
+  return `/products/${product.slug || product.id}`
+}
+
 export const COLOR_OPTIONS = [
   'أسود',
   'أبيض',
@@ -50,6 +59,7 @@ export const PRODUCT_WRITE_COLUMNS = [
   'description',
   'price',
   'original_price',
+  'discount_percentage',
   'model',
   'storage',
   'storage_size',
@@ -117,13 +127,20 @@ export function normalizeCondition(value: string | null | undefined): ProductCon
 export function normalizeProductRow(
   row: ProductRow,
   categoryMap?: Map<string, Category>,
+  options?: { isAdmin?: boolean },
 ): Product {
   const images = normalizeImages(row.images)
   const categoryKey = row.category ?? 'other'
   const categoryRecord = row.category_id ? categoryMap?.get(row.category_id) ?? categoryMap?.get(categoryKey) ?? null : categoryMap?.get(categoryKey) ?? null
+  // Security: cost fields are admin-only. Public callers (storefront API,
+  // SimilarProducts) must never receive purchase/internal prices or notes.
+  const isAdmin = options?.isAdmin === true
 
   return {
     ...row,
+    internal_price: isAdmin ? toNumber(row.internal_price) : null,
+    purchase_price: isAdmin ? toNumber(row.purchase_price) : null,
+    internal_notes: isAdmin ? (row.internal_notes ?? null) : null,
     price: toNumber(row.price),
     original_price: toNumber(row.original_price),
     tax_value: toNumber(row.tax_value),
@@ -172,6 +189,7 @@ export function buildProductWritePayload(input: ProductWriteInput, categories: C
     description: input.description?.trim() || null,
     price: priceOnInquiry ? 0 : numericPrice ?? 0,
     original_price: toNumber(input.original_price),
+    discount_percentage: toNumber(input.discount_percentage),
     model: input.model?.trim() || 'غير محدد',
     storage: input.storage_size?.trim() || '128GB',
     storage_size: input.storage_size?.trim() || '128GB',
@@ -234,7 +252,21 @@ export function normalizeDashboardStats(payload: Record<string, unknown>): Dashb
 }
 
 export function normalizePhone(phone: string): string {
-  return phone.replace(/\s+/g, '').replace(/[^\d+]/g, '')
+  let digits = phone.replace(/\D/g, '')
+
+  // Store Egyptian numbers in local format so +20/20 and 0-prefixed
+  // submissions identify the same customer across order flows.
+  if (digits.startsWith('0020')) {
+    digits = digits.slice(4)
+  } else if (digits.startsWith('20')) {
+    digits = digits.slice(2)
+  }
+
+  if (digits.length === 10 && digits.startsWith('1')) {
+    digits = `0${digits}`
+  }
+
+  return digits
 }
 
 export function isValidPhone(phone: string): boolean {
