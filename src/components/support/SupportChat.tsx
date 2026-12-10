@@ -130,6 +130,7 @@ export default function SupportChat({ productName }: { productName?: string | nu
         .then((data) => {
           setMessages(data.messages)
           setHasMore(data.has_more_messages)
+          setLang(data.language)
           setHandedOff(data.status === 'handed_off')
         })
         .catch(() => {
