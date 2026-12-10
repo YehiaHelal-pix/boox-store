@@ -12,12 +12,13 @@
 // below the threshold the message is "unknown" and is recorded as a
 // proposal for the admin instead of guessed at.
 
-import { normalizeText } from '@/lib/support/normalize'
+import { containsPhrase, normalizeText } from './normalize'
 
 export type IntentId =
   | 'greeting'
   | 'thanks'
   | 'price_inquiry'
+  | 'price_negotiation'
   | 'availability'
   | 'order_status'
   | 'repair'
@@ -60,6 +61,14 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('good morning', 3),
       t('good evening', 3),
       t('good afternoon', 3),
+      t('يا هلا', 3),
+      t('اهلا بيك', 3),
+      t('ازيك', 3),
+      t('ازيكم', 3),
+      t('عامل ايه', 3),
+      t('عاملين ايه', 3),
+      t('صباح الفل', 3),
+      t('مساء الفل', 3),
     ],
   },
   {
@@ -71,6 +80,10 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('thanks', 3),
       t('thank you', 3),
       t('thx', 2),
+      t('تسلم ايدك', 3),
+      t('ربنا يكرمك', 3),
+      t('كتر خيرك', 3),
+      t('ميرسي', 3),
     ],
   },
   {
@@ -92,6 +105,31 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('price', 3),
       t('how much is', 3),
       t('cost', 2),
+      t('عامل كام', 4),
+      t('بكام ده', 4),
+      t('بكام الجهاز', 4),
+      t('سعره ايه', 4),
+      t('مطلوب كام', 3),
+      t('how much for', 4),
+      t('price please', 4),
+      t('what does it cost', 4),
+    ],
+  },
+  {
+    id: 'price_negotiation',
+    triggers: [
+      t('كام اخره', 4),
+      t('اخر سعر', 4),
+      t('اخره كام', 4),
+      t('فيه خصم', 4),
+      t('ممكن خصم', 4),
+      t('تنزل شوية', 4),
+      t('فصال', 3),
+      t('best price', 4),
+      t('final price', 4),
+      t('any discount', 4),
+      t('can you discount', 4),
+      t('discount', 3),
     ],
   },
   {
@@ -108,6 +146,11 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('in stock', 4),
       t('do you have', 3),
       t('is it available', 4),
+      t('فيه منه', 3),
+      t('عندكم منه', 4),
+      t('لسه موجود', 4),
+      t('لسه متوفر', 4),
+      t('موجود منه لون', 3),
     ],
   },
   {
@@ -142,6 +185,13 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('fix', 3),
       t('broken screen', 4),
       t('maintenance', 3),
+      t('مش شغال', 4),
+      t('مش بيفتح', 4),
+      t('الشاشه اتكسرت', 4),
+      t('البطاريه بتخلص', 4),
+      t('اللمس مش شغال', 4),
+      t('عايز صيانه', 4),
+      t('التليفون بايظ', 3),
     ],
   },
   {
@@ -230,6 +280,13 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('agent', 3),
       t('talk to someone', 4),
       t('talk to a human', 4),
+      t('عايز اكلم موظف', 4),
+      t('عايز حد من المحل', 4),
+      t('حد من المبيعات', 3),
+      t('ممكن حد يكلمني', 4),
+      t('كلموني', 3),
+      t('اكلم خدمه العملاء', 4),
+      t('موظف حقيقي', 4),
       t('customer service', 3),
       t('support', 2),
     ],
@@ -262,7 +319,7 @@ export function detectIntent(rawMessage: string): IntentMatch | null {
   for (const definition of INTENT_DEFINITIONS) {
     let score = 0
     for (const trigger of definition.triggers) {
-      if (normalized.includes(normalizeText(trigger.phrase))) {
+      if (containsPhrase(rawMessage, trigger.phrase)) {
         score += trigger.weight
       }
     }
@@ -294,7 +351,7 @@ export function detectIntentWithKnowledge(
     if (!isIntentId(row.intent)) continue
     let score = 0
     for (const phrase of row.trigger_phrases) {
-      if (phrase.trim() && normalized.includes(normalizeText(phrase))) {
+      if (phrase.trim() && containsPhrase(rawMessage, phrase)) {
         score += 3
       }
     }
