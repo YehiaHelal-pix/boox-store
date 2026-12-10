@@ -1,4 +1,4 @@
-// Customer support chat: the in-site AI assistant.
+// Customer support chat: deterministic rules and live store data, with admin handoff.
 //
 // The customer identifies with a phone number (the store's identity,
 // as everywhere else), then chats. The assistant answers instantly
@@ -23,18 +23,18 @@ const STORAGE_PHONE = 'boox-support-phone'
 const STORAGE_NAME = 'boox-support-name'
 
 const QUICK_AR = [
-  'كم السعر؟',
-  'هل الجهاز متاح؟',
-  'ما شروط الضمان؟',
-  'هل يوجد تقسيط؟',
-  'أريد التحدث مع موظف',
+  'بكام الجهاز ده؟',
+  'متاح منه لون تاني؟',
+  'عايز أتابع طلبي',
+  'إيه شروط الضمان؟',
+  'عايز أكلم موظف',
 ]
 const QUICK_EN = [
-  'How much is it?',
-  'Is it available?',
+  'How much is this device?',
+  'Is another colour available?',
+  'I want to track my order',
   'What is the warranty?',
-  'Do you offer installments?',
-  'I want to talk to a human',
+  'I want to talk to an agent',
 ]
 
 type UiText = {
@@ -55,13 +55,13 @@ type UiText = {
 const UI_TEXT: Record<SupportLanguage, UiText> = {
   ar: {
     title: 'خدمة عملاء Boox Store',
-    subtitle: 'فريق خدمة عملاء Boox Store — ولو احتاج الأمر، الإدارة بتكمل معاك',
+    subtitle: 'اكتب بالعامية المصرية أو الفصحى أو English. ولو السؤال محتاج تأكيد، فريق المتجر هيكمل معاك هنا.',
     placeholder: 'اكتب رسالتك...',
     phoneLabel: 'رقم الهاتف',
     nameLabel: 'الاسم (اختياري)',
     start: 'ابدأ المحادثة',
     send: 'إرسال',
-    handoff: 'تم تحويل محادثتك للإدارة — هيرد عليك موظف قريباً.',
+    handoff: 'محادثتك بقت عند فريق المتجر، وكل التفاصيل اللي قلتها ظاهرة لهم. أول ما يردوا هتلاقي الرد هنا.',
     loadOlder: 'عرض رسائل أقدم',
     phoneError: 'اكتب رقم هاتف صحيح (11 رقم يبدأ بـ 01)',
     sendError: 'تعذر إرسال الرسالة — حاول مرة تانية',
@@ -69,13 +69,13 @@ const UI_TEXT: Record<SupportLanguage, UiText> = {
   },
   en: {
     title: 'Boox Store Customer Service',
-    subtitle: 'The Boox Store service team can help and pass your request to the store team when needed',
+    subtitle: 'Write in English or Arabic. If a question needs store confirmation, the team can continue with you here.',
     placeholder: 'Type your message...',
     phoneLabel: 'Phone number',
     nameLabel: 'Name (optional)',
     start: 'Start chatting',
     send: 'Send',
-    handoff: 'Your conversation was handed to the store team — someone will reply soon.',
+    handoff: 'Your conversation is with the store team, and they can see the details you shared. Their reply will appear here.',
     loadOlder: 'Load older messages',
     phoneError: 'Enter a valid phone number (11 digits starting with 01)',
     sendError: 'Could not send the message — please try again',
