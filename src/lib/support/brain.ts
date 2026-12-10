@@ -266,7 +266,7 @@ function numbersInText(text: string): number[] {
 function hasQuotablePrice(
   product: BrainProduct,
 ): product is BrainProduct & { price: number } {
-  return product.price !== null && product.price > 0 && !product.price_on_inquiry
+  return product.condition === 'new' && product.price !== null && product.price > 0 && !product.price_on_inquiry && product.price_hidden !== true
 }
 
 /** Composes a price list from real rows; null when it fails verification. */
