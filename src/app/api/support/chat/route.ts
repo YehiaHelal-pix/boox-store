@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const language = detectLanguage(input.message)
+    let language = detectLanguage(input.message)
     const phone = input.phone ? normalizeStoredPhone(input.phone) : null
 
     let conversation: SupportConversation | null = null
@@ -65,7 +65,13 @@ export async function POST(request: NextRequest) {
     if (input.conversationId) {
       conversation = await getConversationById(input.conversationId)
       if (!conversation) return jsonError('المحادثة غير موجودة', 404)
-      if (phone !== null && phone !== conversation.customer_phone) {
+      // The conversation UUID is not an authentication factor. Every
+      // continuation must prove possession of the phone value already
+      // associated with this thread; omitting it must not bypass the check.
+      if (phone === null || !isValidPhone(phone)) {
+        return jsonError('رقم الهاتف مطلوب لمتابعة المحادثة', 400)
+      }
+      if (phone !== conversation.customer_phone) {
         return jsonError('رقم الهاتف لا يطابق صاحب المحادثة', 403)
       }
       if (conversation.status === 'closed') {
@@ -83,6 +89,9 @@ export async function POST(request: NextRequest) {
       if (!conversation) return jsonError('تعذر إنشاء المحادثة', 500)
     }
 
+    // Preserve the conversation language for numeric-only follow-ups such
+    // as a storage value or an order reference.
+    language = detectLanguage(input.message, conversation.language)
     const conversationPhone = conversation.customer_phone
 
     // The brain sees the conversation so far (latest page) — never the
