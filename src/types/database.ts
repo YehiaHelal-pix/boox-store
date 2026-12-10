@@ -132,7 +132,11 @@ export type CustomerPaymentTracking = Pick<
   | 'payment_rejection_reason'
   | 'created_at'
   | 'updated_at'
->
+  | 'total_price'
+  | 'quantity'
+> & {
+  product_name: string | null
+}
 
 export interface Order extends Omit<OrderRow, 'quantity' | 'total_price'> {
   quantity: number
