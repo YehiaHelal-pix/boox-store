@@ -60,6 +60,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       message: 'تم حفظ إثبات التحويل وإرساله للمراجعة. الطلب غير مؤكد حتى تراجعه الإدارة.',
     }, { status: 200 })
   } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return jsonError('رقم العملية مستخدم بالفعل في إثبات تحويل آخر', 409)
+    }
     return fail(error)
   }
 }
