@@ -210,7 +210,10 @@ export default function PaymentPage() {
             <h2 className="text-lg font-extrabold">{en ? '2. Submit transfer proof' : '٢. أرسل إثبات التحويل'}</h2>
             <label className="grid gap-2 text-sm font-semibold">
               {en ? 'Phone number used for the order' : 'رقم الهاتف المستخدم في الطلب'}
-              <input required type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} className="rounded-xl border border-white/15 bg-transparent p-3" />
+              <div className="flex flex-wrap gap-2">
+                <input required type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/15 bg-transparent p-3" />
+                <button type="button" onClick={() => refreshTracking().catch(error => setMessage(error instanceof Error ? error.message : ''))} className="rounded-xl border border-white/15 px-4 py-3 text-xs font-bold">{en ? 'Load order total' : 'عرض ملخص الطلب'}</button>
+              </div>
             </label>
             <label className="grid gap-2 text-sm font-semibold">
               {en ? 'Transaction reference' : 'رقم العملية'}
@@ -226,13 +229,12 @@ export default function PaymentPage() {
             </button>
           </form>
 
-          <label className="grid gap-2 text-sm font-semibold">
-            {en ? 'Order phone number to check status' : 'رقم الهاتف لعرض حالة الطلب'}
-            <div className="flex flex-wrap gap-2">
-              <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/15 bg-transparent p-3" />
-              <button type="button" className="rounded-xl border border-white/15 px-4 py-3 text-sm font-bold" onClick={() => refreshTracking().catch(error => setMessage(error instanceof Error ? error.message : ''))}>{en ? 'Check status' : 'عرض الحالة'}</button>
+          {tracking && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm">
+              <span>{en ? 'Payment status' : 'حالة الدفع'}: <b>{labels[tracking.payment_status][language]}</b></span>
+              <button type="button" className="underline text-[var(--text-muted)]" onClick={() => refreshTracking().catch(error => setMessage(error instanceof Error ? error.message : ''))}>{en ? 'Refresh status' : 'تحديث الحالة'}</button>
             </div>
-          </label>
+          )}
 
           {tracking && (
             <div className="rounded-2xl border border-white/10 p-4" aria-live="polite">
