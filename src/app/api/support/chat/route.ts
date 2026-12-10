@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    let language = detectLanguage(input.message)
+    let language = detectLanguage(input.message, input.language ?? 'ar')
     const phone = input.phone ? normalizeStoredPhone(input.phone) : null
 
     let conversation: SupportConversation | null = null
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
 
     // Preserve the conversation language for numeric-only follow-ups such
     // as a storage value or an order reference.
-    language = detectLanguage(input.message, conversation.language)
+    language = detectLanguage(input.message, input.language ?? conversation.language)
     const conversationPhone = conversation.customer_phone
 
     // The brain sees the conversation so far (latest page) — never the
