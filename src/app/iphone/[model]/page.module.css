@@ -480,7 +480,7 @@
   background: var(--boox-midnight);
   color: var(--boox-titanium);
   cursor: pointer;
-  transition: transform 180ms ease, background 180ms ease;
+  transition: transform 180ms ease;
 }
 .zoomButton:hover { transform: scale(1.04); background: var(--boox-counter); }
 .zoomButton:active { transform: scale(.97); }
@@ -493,6 +493,11 @@
   place-items: center;
   padding: clamp(12px, 3vw, 32px);
   background: rgb(5 5 7 / 96%);
+  animation: viewer-enter 180ms ease-out both;
+}
+@keyframes viewer-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .imageViewer {
   display: grid;
@@ -523,7 +528,7 @@
   background: var(--boox-counter);
   color: var(--boox-titanium);
   cursor: pointer;
-  transition: transform 180ms ease, background 180ms ease;
+  transition: transform 180ms ease;
 }
 .viewerControl:hover { transform: translateY(-1px); background: #1b1b20; }
 .viewerControl:active { transform: scale(.97); }
@@ -584,7 +589,9 @@
   .zoomButton,
   .viewerControl,
   .viewerImage,
-  .viewerArrow {
+  .viewerArrow,
+  .viewerBackdrop {
     transition: none;
+    animation: none;
   }
 }
