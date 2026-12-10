@@ -20,6 +20,9 @@ type Tracking = {
   payment_status: 'not_submitted' | 'waiting_confirmation' | 'verified' | 'rejected'
   payment_rejection_reason: string | null
   whatsapp_follow_up_url: string | null
+  product_name: string | null
+  quantity: number | null
+  total_price: number | string | null
 }
 
 const labels: Record<Tracking['payment_status'], { ar: string; en: string }> = {
@@ -137,6 +140,24 @@ export default function PaymentPage() {
         </div>
 
         <div className="grid gap-6 p-6 sm:p-9">
+          {tracking && (
+            <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5">
+              <p className="text-xs font-bold tracking-wider text-[var(--text-muted)]">{en ? 'ORDER SUMMARY' : 'ملخص الطلب'}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-extrabold">{tracking.product_name || (en ? 'Store order' : 'طلب من المتجر')}</p>
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">{en ? 'Quantity' : 'الكمية'}: {tracking.quantity ?? 1}</p>
+                </div>
+                <div className="text-end">
+                  <p className="text-xs text-[var(--text-muted)]">{en ? 'Order total' : 'إجمالي الطلب'}</p>
+                  <p className="mt-1 text-xl font-black" dir="ltr">
+                    {tracking.total_price === null ? (en ? 'To be confirmed' : 'يُحدد مع المتجر') : `${Number(tracking.total_price).toLocaleString(en ? 'en-US' : 'ar-EG')} EGP`}
+                  </p>
+                </div>
+              </div>
+              {tracking.total_price === null && <p className="mt-3 text-xs leading-6 text-amber-500">{en ? 'The store must confirm the final amount before you transfer.' : 'يجب تأكيد المبلغ النهائي من المتجر قبل إجراء التحويل.'}</p>}
+            </div>
+          )}
           <div>
             <h2 className="mb-3 text-lg font-extrabold">{en ? '1. Select transfer method' : '١. اختر وسيلة التحويل'}</h2>
             {methods.length === 0 ? (
