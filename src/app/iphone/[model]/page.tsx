@@ -13,10 +13,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  Maximize2,
   Package,
   Share2,
   ShoppingBag,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 import { useProducts } from '@/hooks/useProducts'
@@ -90,6 +93,10 @@ export default function IphoneModelPage() {
 
   const [color, setColor] = useState<ColorId>('black')
   const [activeShot, setActiveShot] = useState<ShotId>('finish')
+  const [imageViewerOpen, setImageViewerOpen] = useState(false)
+  const [imageZoomed, setImageZoomed] = useState(false)
+  const viewerTriggerRef = useRef<HTMLButtonElement>(null)
+  const viewerCloseRef = useRef<HTMLButtonElement>(null)
   const [selectedStorage, setSelectedStorage] = useState('')
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [notifyName, setNotifyName] = useState('')
@@ -137,6 +144,31 @@ export default function IphoneModelPage() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [notifyOpen])
+
+  useEffect(() => {
+    if (!imageViewerOpen) {
+      setImageZoomed(false)
+      return
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setImageViewerOpen(false)
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const direction = event.key === 'ArrowLeft' ? 1 : -1
+        setActiveShot((current) => {
+          const index = SHOTS.findIndex((shot) => shot.id === current)
+          return SHOTS[(index + direction + SHOTS.length) % SHOTS.length].id
+        })
+      }
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    window.requestAnimationFrame(() => viewerCloseRef.current?.focus())
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [imageViewerOpen])
 
   const selectedVariant = useMemo(
     () => colorProducts.find((product) => getStorage(product) === selectedStorage) ?? colorProducts[0] ?? null,
@@ -407,6 +439,18 @@ export default function IphoneModelPage() {
                 <ChevronRight size={23} aria-hidden="true" />
               </button>
 
+              {!unavailable && (
+                <button
+                  ref={viewerTriggerRef}
+                  type="button"
+                  onClick={() => setImageViewerOpen(true)}
+                  className={styles.zoomButton}
+                  aria-label={isEnglish ? 'View product photo full screen' : 'عرض صورة المنتج بملء الشاشة'}
+                >
+                  <Maximize2 size={18} aria-hidden="true" />
+                </button>
+              )}
+
               <div className={styles.stageCaption}>
                 <span>{currentShot.label}</span>
                 <span>{isEnglish ? 'Swipe to explore' : 'اسحب لاستكشاف الصور'}</span>
@@ -567,6 +611,42 @@ export default function IphoneModelPage() {
         </div>
         {renderPurchaseAction()}
       </div>
+
+      {imageViewerOpen && (
+        <div
+          className={styles.viewerBackdrop}
+          role="presentation"
+          onClick={(event) => { if (event.target === event.currentTarget) setImageViewerOpen(false) }}
+        >
+          <section className={styles.imageViewer} role="dialog" aria-modal="true" aria-label={isEnglish ? 'Full screen product photo' : 'صورة المنتج بملء الشاشة'} dir={pageDirection}>
+            <div className={styles.viewerToolbar}>
+              <span>{title} · {colorLabel} · {currentShot.label}</span>
+              <div className={styles.viewerControls}>
+                <button type="button" className={styles.viewerControl} onClick={() => setImageZoomed((value) => !value)} aria-label={imageZoomed ? (isEnglish ? 'Fit image to screen' : 'ملاءمة الصورة للشاشة') : (isEnglish ? 'Zoom into image' : 'تكبير الصورة')}>
+                  {imageZoomed ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
+                </button>
+                <button ref={viewerCloseRef} type="button" className={styles.viewerControl} onClick={() => setImageViewerOpen(false)} aria-label={isEnglish ? 'Close full screen photo' : 'إغلاق الصورة'}>
+                  <X size={21} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className={styles.viewerStage} onDoubleClick={() => setImageZoomed((value) => !value)}>
+              <Image
+                key={currentShot.src}
+                src={currentShot.src}
+                alt={title + ' ' + colorLabel + ' ' + currentShot.label}
+                fill
+                sizes="100vw"
+                priority
+                className={styles.viewerImage + (imageZoomed ? ' ' + styles.viewerImageZoomed : '')}
+              />
+              <button type="button" className={styles.viewerArrow + ' ' + styles.viewerArrowPrevious} onClick={() => setActiveShot((current) => { const index = SHOTS.findIndex((shot) => shot.id === current); return SHOTS[(index - 1 + SHOTS.length) % SHOTS.length].id })} aria-label={isEnglish ? 'Previous photo' : 'الصورة السابقة'}><ChevronLeft size={24} aria-hidden="true" /></button>
+              <button type="button" className={styles.viewerArrow + ' ' + styles.viewerArrowNext} onClick={() => setActiveShot((current) => { const index = SHOTS.findIndex((shot) => shot.id === current); return SHOTS[(index + 1) % SHOTS.length].id })} aria-label={isEnglish ? 'Next photo' : 'الصورة التالية'}><ChevronRight size={24} aria-hidden="true" /></button>
+            </div>
+            <p className={styles.viewerHint}>{imageZoomed ? (isEnglish ? 'Double-click to fit' : 'انقر مرتين لملاءمة الصورة') : (isEnglish ? 'Double-click to zoom' : 'انقر مرتين للتكبير')}</p>
+          </section>
+        </div>
+      )}
 
       {notifyOpen && selectedVariant && (
         <div className={styles.modalBackdrop} role="presentation" onClick={(event) => {
