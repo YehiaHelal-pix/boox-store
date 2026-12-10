@@ -891,6 +891,17 @@ export default function PremiumAdminDashboard() {
                     <Input label="كلمة الإحصائية الثانية" value={siteConfig.hero_stat_warranty_label || ''} onChange={e => setSiteConfig({...siteConfig, hero_stat_warranty_label: e.target.value})} />
                   </div>
                   <div className="border-t border-white/5 pt-5 mt-5"></div>
+                  <div className="rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-4 space-y-4">
+                    <div>
+                      <h4 className="font-black text-white">إعدادات التحويل البنكي والمحافظ</h4>
+                      <p className="mt-1 text-xs leading-6 text-gray-400">تظهر الوسائل المفعّلة فقط للعملاء في صفحة الدفع. لا يتم تأكيد أي تحويل تلقائياً.</p>
+                    </div>
+                    <Input label="اسم صاحب الحساب (اختياري)" value={siteConfig.payment_account_name || ''} onChange={e => setSiteConfig({...siteConfig, payment_account_name: e.target.value})} />
+                    <Toggle label="تفعيل Vodafone Cash" checked={siteConfig.vodafone_cash_enabled !== false} onChange={v => setSiteConfig({...siteConfig, vodafone_cash_enabled: v})} />
+                    <Input label="رقم محفظة Vodafone Cash" value={siteConfig.vodafone_cash_number || siteConfig.payment_number || ''} onChange={e => setSiteConfig({...siteConfig, vodafone_cash_number: e.target.value})} placeholder="01XXXXXXXXX" dir="ltr" />
+                    <Toggle label="تفعيل InstaPay" checked={siteConfig.instapay_enabled !== false} onChange={v => setSiteConfig({...siteConfig, instapay_enabled: v})} />
+                    <Input label="رقم الهاتف أو عنوان InstaPay IPA" value={siteConfig.instapay_address || siteConfig.payment_number || ''} onChange={e => setSiteConfig({...siteConfig, instapay_address: e.target.value})} placeholder="01XXXXXXXXX أو name@instapay" dir="ltr" />
+                  </div>
                   <Input label="رقم الواتساب (للتواصل السريع)" value={siteConfig.whatsapp_number || ''} onChange={e => setSiteConfig({...siteConfig, whatsapp_number: e.target.value})} />
                   <Input label="رابط خرائط جوجل (الفرع)" value={siteConfig.maps_url || ''} onChange={e => setSiteConfig({...siteConfig, maps_url: e.target.value})} />
                   <Input label="رابط إنستجرام" value={siteConfig.instagram_url || ''} onChange={e => setSiteConfig({...siteConfig, instagram_url: e.target.value})} />
