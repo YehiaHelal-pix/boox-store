@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Check, ChevronLeft, Copy, CreditCard,
+  ArrowLeft, BadgeCheck, Check, Copy,
   LockKeyhole, MessageCircle, Moon, ShieldCheck, Smartphone, Sun, UploadCloud,
   Wallet, Zap,
 } from 'lucide-react'
@@ -72,7 +72,6 @@ export default function CheckoutPaymentPreview() {
   const input = light
     ? 'border-[#D9DDE6] bg-[#F7F8FA] text-[#17171B] placeholder:text-[#A1A6B1]'
     : 'border-white/10 bg-white/[0.045] text-white placeholder:text-white/35'
-  const accent = '#E11D48'
 
   return (
     <main dir={en ? 'ltr' : 'rtl'} className={shell + ' transition-colors duration-300'}>
@@ -295,7 +294,7 @@ export default function CheckoutPaymentPreview() {
                     <div className="flex items-center gap-3"><BadgeCheck className="text-emerald-500" size={22} /><strong className="text-sm">{t('مراجعة يدوية موثوقة', 'Human payment review')}</strong></div>
                     <p className={'mt-2 text-xs leading-6 ' + muted}>{t('لن تتغير حالة الطلب إلى «مدفوع» إلا بعد تحقق الإدارة من التحويل الفعلي.', 'Your order is not marked paid until the store verifies the actual transfer.')}</p>
                   </section>
-                  <a href="https://wa.me/201113614021" target="_blank" rel="noreferrer" className={'flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-xs font-bold ' + (light ? 'border-[#DCE0E8]' : 'border-white/10')}><MessageCircle size={16} className="text-[#25D366]" />{t('تحتاج مساعدة؟ تواصل معنا', 'Need help? Contact us')}</a>
+                  <a href="/support" className={'flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-xs font-bold ' + (light ? 'border-[#DCE0E8]' : 'border-white/10')}><MessageCircle size={16} className="text-[#25D366]" />{t('تحتاج مساعدة؟ تواصل معنا', 'Need help? Contact us')}</a>
                 </aside>
               </div>
             )}
