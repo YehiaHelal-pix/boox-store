@@ -329,6 +329,29 @@ export default function PremiumAdminDashboard() {
     }
   }
 
+  const handleReviewPayment = async (order: Order, decision: 'verified' | 'rejected') => {
+    let rejectionReason = ''
+    if (decision === 'verified') {
+      if (!window.confirm(`تأكيد استلام مبلغ الطلب ${order.order_number}؟ تأكد من مطابقة التحويل لحساب المتجر.`)) return
+    } else {
+      const entered = window.prompt('اكتب سبب رفض إثبات التحويل ليظهر للعميل:')
+      if (!entered?.trim()) return
+      rejectionReason = entered.trim()
+    }
+
+    try {
+      await adminFetch(`/api/admin/orders/${order.id}/payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, rejection_reason: rejectionReason }),
+      })
+      showToast(decision === 'verified' ? 'تم تأكيد الدفع وتحديث الطلب' : 'تم رفض إثبات الدفع', 'success')
+      await loadData()
+    } catch (err: any) {
+      showToast(err.message || 'تعذرت مراجعة إثبات الدفع', 'error')
+    }
+  }
+
   const handleSaveSettings = async () => {
     setSavingState(true)
     try {
@@ -836,6 +859,7 @@ export default function PremiumAdminDashboard() {
                       <th className="pb-4 font-bold">المنتج</th>
                       <th className="pb-4 font-bold">التاريخ</th>
                       <th className="pb-4 font-bold">الحالة</th>
+                      <th className="pb-4 font-bold">الدفع والتحويل</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -863,9 +887,28 @@ export default function PremiumAdminDashboard() {
                             {ORDER_STATUS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                           </select>
                         </td>
+                        <td className="py-4 min-w-[250px]">
+                          <div className="space-y-2">
+                            <div className="text-xs font-bold">
+                              {order.payment_status === 'verified' ? <span className="text-emerald-400">تم تأكيد الدفع</span>
+                                : order.payment_status === 'waiting_confirmation' ? <span className="text-amber-400">بانتظار مراجعة التحويل</span>
+                                : order.payment_status === 'rejected' ? <span className="text-rose-400">مرفوض — يحتاج متابعة</span>
+                                : <span className="text-gray-500">لم يرسل إثبات دفع</span>}
+                            </div>
+                            {order.payment_method && <div className="text-xs text-gray-400">{order.payment_method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</div>}
+                            {order.payment_transaction_reference && <div className="text-xs text-gray-400 break-all">رقم العملية: <b className="text-white">{order.payment_transaction_reference}</b></div>}
+                            {order.payment_status === 'waiting_confirmation' && (
+                              <div className="flex flex-wrap gap-2">
+                                {order.payment_receipt_url && <a href={`/api/admin/orders/${order.id}/payment`} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10">تنزيل الإيصال</a>}
+                                <button onClick={() => handleReviewPayment(order, 'verified')} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">تأكيد الدفع</button>
+                                <button onClick={() => handleReviewPayment(order, 'rejected')} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">رفض</button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))}
-                    {orders.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-gray-500">لا توجد طلبات حالياً</td></tr>}
+                    {orders.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-gray-500">لا توجد طلبات حالياً</td></tr>}
                   </tbody>
                 </table>
               </div>
