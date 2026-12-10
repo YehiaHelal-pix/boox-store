@@ -216,14 +216,16 @@ export async function getOrderWithProduct(id: string) {
 export async function submitOrderPaymentProof(
   orderNumber: string,
   customerPhone: string,
+  paymentMethod: 'vodafone_cash' | 'instapay',
   transactionReference: string,
   receiptUrl: string,
 ): Promise<OrderRow | null> {
   return queryOne<OrderRow>(`
     UPDATE public.orders
     SET payment_status = 'waiting_confirmation',
-        payment_transaction_reference = $3,
-        payment_receipt_url = $4,
+        payment_method = $3,
+        payment_transaction_reference = $4,
+        payment_receipt_url = $5,
         payment_rejection_reason = NULL,
         payment_verified_by = NULL,
         payment_verified_at = NULL,
@@ -232,7 +234,7 @@ export async function submitOrderPaymentProof(
       AND customer_phone = $2
       AND payment_status IN ('not_submitted', 'rejected')
     RETURNING *
-  `, [orderNumber, customerPhone, transactionReference, receiptUrl]);
+  `, [orderNumber, customerPhone, paymentMethod, transactionReference, receiptUrl]);
 }
 
 export async function reviewOrderPayment(
