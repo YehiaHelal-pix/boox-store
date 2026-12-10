@@ -130,8 +130,8 @@ export function noOrdersReply(lang: Lang): string {
 export function noPriceReply(lang: Lang): string {
   return pick(
     lang,
-    'السعر مش ظاهر عندي دلوقتي، فحوّلت سؤالك لفريق المتجر علشان يراجعوا السعر المسجل ويردوا عليك.',
-    'The price of this device is set by the store team. I have passed your request to them, and they will send you the price shortly.',
+    'السعر مش متاح للعرض من هنا، فحوّلت سؤالك لفريق المتجر علشان يراجعوا طلبك.',
+    'The store controls whether this price can be shown. I have passed your request to the store team for review.',
   )
 }
 
