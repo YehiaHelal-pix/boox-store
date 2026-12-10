@@ -465,3 +465,15 @@ All contact/social icons (WhatsApp, Facebook, TikTok, Instagram, Maps/location, 
 - **Orders & payments:** list orders with payment method (Vodafone Cash / InstaPay), reference, proof screenshot, status (pending confirmation / confirmed / rejected), confirm/reject actions.
 - **Settings:** store name, WhatsApp number, address, hours, homepage announcement, repair price list, delivery/returns text — all editable without code.
 - **Preview note:** the interactive preview will show this dashboard with clearly-labelled DEMO data; real visitor numbers only exist after the real code ships with the pageview log enabled.
+
+
+## 10. Checkout / payment preview — 2026-12-10
+
+- Interactive design preview: \`previews/checkout-payment-preview.html\`.
+- The preview is mobile-first and supports Arabic/English plus dark/light themes.
+- It demonstrates method selection (Vodafone Cash / InstaPay), the configured transfer-number presentation with copy action, transaction reference, receipt upload, order summary, and the pending-confirmation state.
+- All order values are explicitly demo data. The preview does not submit a payment, upload a receipt, create an order, or mark an order paid.
+- Implementation is intentionally held until the owner reviews the preview, per the workflow in \`AGENTS.md\`.
+- The live payment page still contains a hardcoded display number. The next implementation step is to expose only the public transfer-number setting through the storefront settings API, read it in the payment page, and update the separate admin application to edit the same \`site_config.payment_number\` setting.
+- The admin application is not among the connected GitHub repositories currently available in this session. Do not invent its path or add admin pages to the storefront repository.
+- Keep manual payment confirmation: customer submits reference + receipt; order remains \`waiting_confirmation\` until an authorized admin explicitly verifies it. Do not represent a screenshot or customer submission as proof of successful settlement.
