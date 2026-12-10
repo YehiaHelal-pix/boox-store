@@ -304,7 +304,7 @@ export default function IphoneModelPage() {
   }
 
   return (
-    <main className={styles.page} dir={pageDirection} style={{ ['--page-direction' as string]: pageDirection }}>
+    <main className={styles.page} dir={pageDirection}>
       <div className={styles.breadcrumb}>
         <Link href="/products">{isEnglish ? 'Products' : 'المنتجات'}</Link>
         <ChevronLeft size={15} aria-hidden="true" />
@@ -314,7 +314,7 @@ export default function IphoneModelPage() {
       </div>
 
       <div className={styles.grid}>
-        <section className={styles.gallery} aria-label={isEnglish ? 'Product gallery' : 'معرض صور المنتج'}>
+        <section className={styles.gallery} style={{ direction: pageDirection }} aria-label={isEnglish ? 'Product gallery' : 'معرض صور المنتج'}>
           <div className={styles.galleryHeading}>
             <div>
               <span className={styles.overline}>{isEnglish ? 'Official Apple photography' : 'صور Apple الرسمية'}</span>
@@ -424,7 +424,7 @@ export default function IphoneModelPage() {
           </div>
         </section>
 
-        <section className={styles.details}>
+        <section className={styles.details} style={{ direction: pageDirection }}>
           <div className={styles.titleRow}>
             <div>
               <span className={styles.brand}>Apple</span>
