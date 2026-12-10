@@ -29,7 +29,7 @@ export default function Hero() {
         const rect = tiltNode.getBoundingClientRect()
         const x = (pointerX - rect.left) / rect.width - 0.5
         const y = (pointerY - rect.top) / rect.height - 0.5
-        tiltNode.style.transform = `perspective(900px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg)`
+        tiltNode.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`
       })
     }
     const resetTilt = () => { tiltNode.style.transform = '' }
