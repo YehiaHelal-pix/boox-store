@@ -42,6 +42,7 @@ import {
 } from '@/lib/support/guardrails'
 import {
   askModelReply,
+  clarificationReply,
   askPhoneReply,
   askRepairDetailsReply,
   askTradeDetailsReply,
@@ -52,6 +53,7 @@ import {
   noPriceReply,
   orderStatusLabel,
   paymentMethodsReply,
+  priceNegotiationHandoffReply,
   productNotFoundReply,
   repairHandoffReply,
   thanksReply,
@@ -213,6 +215,23 @@ function hasConditionWord(normalized: string): boolean {
   return /(جديد|كسر|زيرو|مستعمل|ممتاز|جيد|new|like new|used|excellent)/.test(normalized)
 }
 
+
+/** Stable, conversation-specific variation without randomness or model calls. */
+function chooseReplyVariant(
+  language: SupportLanguage,
+  seed: string,
+  arabic: readonly string[],
+  english: readonly string[],
+): string {
+  const options = language === 'ar' ? arabic : english
+  let hash = 2166136261
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return options[(hash >>> 0) % options.length] ?? options[0] ?? ''
+}
+
 function modelLabel(signature: { generation: number; variant: string }): string {
   const variant =
     signature.variant === 'pro_max'
@@ -247,7 +266,7 @@ function numbersInText(text: string): number[] {
 function hasQuotablePrice(
   product: BrainProduct,
 ): product is BrainProduct & { price: number } {
-  return product.price !== null && product.price > 0 && !product.price_on_inquiry
+  return product.condition === 'new' && product.price !== null && product.price > 0 && !product.price_on_inquiry && product.price_hidden !== true
 }
 
 /** Composes a price list from real rows; null when it fails verification. */
@@ -255,6 +274,7 @@ function composePriceReply(
   products: readonly BrainProduct[],
   language: SupportLanguage,
   signature: { generation: number; variant: string },
+  seed: string,
 ): { reply: string; allowed: number[] } | null {
   const priced = products.filter(hasQuotablePrice).slice(0, 3)
   if (priced.length === 0) return null
@@ -269,9 +289,16 @@ function composePriceReply(
       : `• ${product.name} — ${product.storage_size ?? product.storage} — ${product.color} — ${conditionLabel(product.condition, 'en')}: ${formatPrice(product.price, 'en')}`
   })
   const label = modelLabel(signature)
-  const reply = language === 'ar'
-    ? `بالنسبة لـ ${label}، الأسعار المسجلة عندنا:\n${lines.join('\n')}`
-    : `Prices currently listed for ${label}:\n${lines.join('\n')}`
+  const intro = chooseReplyVariant(language, seed, [
+    `تمام، دي الأسعار المسجلة عندنا حاليًا لـ ${label}:`,
+    `أيوه، لقيتلك الأسعار الموجودة في المتجر لـ ${label}:`,
+    `بالنسبة لـ ${label}، دي الأسعار المسجلة عندنا:`,
+  ], [
+    `Here are the prices currently listed for ${label}:`,
+    `I found these store prices for ${label}:`,
+    `These are the configurations and prices listed for ${label}:`,
+  ])
+  const reply = `${intro}\n${lines.join('\n')}`
   return { reply, allowed }
 }
 
@@ -280,6 +307,7 @@ function composeAvailabilityReply(
   products: readonly BrainProduct[],
   language: SupportLanguage,
   signature: { generation: number; variant: string },
+  seed: string,
 ): { reply: string; allowed: number[] } {
   const label = modelLabel(signature)
   const available = products.filter(
@@ -306,19 +334,23 @@ function composeAvailabilityReply(
       ? `• ${product.name} — ${product.storage_size ?? product.storage} — ${product.color}: متاح${stockPart}`
       : `• ${product.name} — ${product.storage_size ?? product.storage} — ${product.color}: available${stockPart}`
   })
-  return {
-    reply:
-      language === 'ar'
-        ? `${label} متاح عندنا:\n${lines.join('\n')}`
-        : `${label} is available:\n${lines.join('\n')}`,
-    allowed,
-  }
+  const intro = chooseReplyVariant(language, seed, [
+    `أيوه، دي النسخ المتاحة حاليًا من ${label}:`,
+    `تمام، المتاح عندنا من ${label} هو:`,
+    `لقيتلك النسخ المتوفرة من ${label}:`,
+  ], [
+    `These are the ${label} configurations currently available:`,
+    `I found these available ${label} options:`,
+    `Here is the current availability for ${label}:`,
+  ])
+  return { reply: `${intro}\n${lines.join('\n')}`, allowed }
 }
 
 /** Composes an order-status reply from real rows. */
 function composeOrderReply(
   orders: readonly BrainOrder[],
   language: SupportLanguage,
+  seed: string,
 ): { reply: string; allowed: number[] } {
   const allowed: number[] = []
   const lines = orders.map((order) => {
@@ -336,13 +368,16 @@ function composeOrderReply(
       ? `• ${order.order_number ?? 'طلبك'}${productPart}: ${paymentStatusLabel(order.payment_status, 'ar') ?? orderStatusLabel(order.status, 'ar')}${totalPart}`
       : `• ${order.order_number ?? 'Your order'}${productPart}: ${paymentStatusLabel(order.payment_status, 'en') ?? orderStatusLabel(order.status, 'en')}${totalPart}`
   })
-  return {
-    reply:
-      language === 'ar'
-        ? `حالة طلبك:\n${lines.join('\n')}`
-        : `Your order status:\n${lines.join('\n')}`,
-    allowed,
-  }
+  const intro = chooseReplyVariant(language, seed, [
+    'تمام، دي آخر حالة مسجلة لطلبك:',
+    'راجعت بيانات الطلب، ودي حالته الحالية:',
+    'بالنسبة لطلبك، الحالة المسجلة عندنا هي:',
+  ], [
+    'Here is the latest status recorded for your order:',
+    'I checked the order record. Its current status is:',
+    'The status currently recorded for your order is:',
+  ])
+  return { reply: `${intro}\n${lines.join('\n')}`, allowed }
 }
 
 function paymentStatusLabel(status: string | null | undefined, language: SupportLanguage): string | null {
@@ -361,21 +396,24 @@ function paymentStatusLabel(status: string | null | undefined, language: Support
  * Any unexpected error becomes a handoff, never a fabricated answer.
  */
 export async function answer(rawMessage: string, context: BrainContext): Promise<BrainResult> {
-  const language = detectLanguage(rawMessage)
+  const language = detectLanguage(rawMessage, context.language)
   const normalized = normalizeText(rawMessage)
+  const replySeed = context.conversationId + ':' + normalizePhraseKey(rawMessage)
 
   try {
     const knowledge = await getActiveKnowledge()
     const match = detectIntentWithKnowledge(rawMessage, knowledge)
 
     if (!match) {
+      const lastSystemMessage = [...context.history].reverse().find((message) => message.role === 'system')
+      const repeatUnclearMessage = lastSystemMessage?.source_ref === 'clarification'
       return {
-        reply: unknownReply(language),
+        reply: repeatUnclearMessage ? unknownReply(language) : clarificationReply(language),
         intent: null,
-        action: 'handoff',
-        handoffReason: 'unknown_intent',
+        action: repeatUnclearMessage ? 'handoff' : 'ask',
+        handoffReason: repeatUnclearMessage ? 'unknown_intent' : null,
         source: 'rule',
-        sourceRef: 'unknown',
+        sourceRef: repeatUnclearMessage ? 'unknown' : 'clarification',
         proposal: { phrase: rawMessage.trim(), normalizedPhrase: normalizePhraseKey(rawMessage) },
       }
     }
@@ -404,6 +442,9 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
       if (intent === 'installments') {
         return handoffResult(language, 'installments', installmentsHandoffReply(language), intent)
       }
+      if (intent === 'price_negotiation') {
+        return handoffResult(language, 'price_negotiation', priceNegotiationHandoffReply(language), intent)
+      }
       // trade_in: collect the model + condition first, then hand off.
       const colors = await getDistinctColors()
       const entities = mergeEntities(extractEntities(rawMessage, colors), historyEntities(context.history, colors))
@@ -423,11 +464,11 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
           const filled = fillKnowledgeTemplate(knowledgeRow.answer_template, await settingsFor())
           if (filled !== null) return answeredResult(filled, intent, knowledgeRow.id)
         }
-        return answeredResult(greetingReply(language), intent, 'greeting')
+        return answeredResult(greetingReply(language, replySeed), intent, 'greeting')
       }
 
       case 'thanks': {
-        return answeredResult(thanksReply(language), intent, 'thanks')
+        return answeredResult(thanksReply(language, replySeed), intent, 'thanks')
       }
 
       case 'human': {
@@ -534,7 +575,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
           return handoffResult(language, 'product_not_found', productNotFoundReply(language), intent)
         }
         if (intent === 'price_inquiry') {
-          const composed = composePriceReply(products, language, entities.model)
+          const composed = composePriceReply(products, language, entities.model, replySeed)
           if (composed === null) {
             return handoffResult(language, 'price_inquiry_no_price', noPriceReply(language), intent)
           }
@@ -543,7 +584,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
           }
           return answeredResult(composed.reply, intent, 'price_inquiry')
         }
-        const composed = composeAvailabilityReply(products, language, entities.model)
+        const composed = composeAvailabilityReply(products, language, entities.model, replySeed)
         if (!verifyReplyNumbers(composed.reply, composed.allowed)) {
           return handoffResult(language, 'guardrail_failed', handoffReply(language), intent)
         }
@@ -568,7 +609,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
         if (found.length === 0) {
           return handoffResult(language, 'order_not_found', handoffReply(language), intent)
         }
-        const composed = composeOrderReply(found, language)
+        const composed = composeOrderReply(found, language, replySeed)
         if (!verifyReplyNumbers(composed.reply, composed.allowed)) {
           return handoffResult(language, 'guardrail_failed', handoffReply(language), intent)
         }

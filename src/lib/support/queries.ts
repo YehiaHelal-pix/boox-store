@@ -502,6 +502,7 @@ export interface BrainProduct {
   condition: string
   price: number | null
   price_on_inquiry: boolean | null
+  price_hidden: boolean | null
   in_stock: boolean | null
   stock_quantity: number | null
   is_available: boolean | null
@@ -597,13 +598,14 @@ export async function getBrainProductsBySignature(
     condition: string
     price: string | null
     price_on_inquiry: boolean | null
+    price_hidden: boolean | null
     in_stock: boolean | null
     stock_quantity: number | null
     is_available: boolean | null
     warranty_days: number | null
   }>(
     `SELECT id, name, slug, model, storage, storage_size, color, condition,
-            price, price_on_inquiry, in_stock, stock_quantity,
+            price, price_on_inquiry, price_hidden, in_stock, stock_quantity,
             is_available, warranty_days
        FROM public.products
       WHERE is_visible = true AND ${conditions.join(' AND ')}

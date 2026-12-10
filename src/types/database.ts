@@ -116,6 +116,7 @@ export interface OrderRow {
   created_at: string
   updated_at: string
   payment_status: OrderPaymentStatus
+  payment_method: 'vodafone_cash' | 'instapay' | null
   payment_transaction_reference: string | null
   payment_receipt_url: string | null
   payment_rejection_reason: string | null
@@ -131,7 +132,11 @@ export type CustomerPaymentTracking = Pick<
   | 'payment_rejection_reason'
   | 'created_at'
   | 'updated_at'
->
+  | 'total_price'
+  | 'quantity'
+> & {
+  product_name: string | null
+}
 
 export interface Order extends Omit<OrderRow, 'quantity' | 'total_price'> {
   quantity: number

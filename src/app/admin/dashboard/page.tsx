@@ -329,6 +329,29 @@ export default function PremiumAdminDashboard() {
     }
   }
 
+  const handleReviewPayment = async (order: Order, decision: 'verified' | 'rejected') => {
+    let rejectionReason = ''
+    if (decision === 'verified') {
+      if (!window.confirm(`تأكيد استلام مبلغ الطلب ${order.order_number}؟ تأكد من مطابقة التحويل لحساب المتجر.`)) return
+    } else {
+      const entered = window.prompt('اكتب سبب رفض إثبات التحويل ليظهر للعميل:')
+      if (!entered?.trim()) return
+      rejectionReason = entered.trim()
+    }
+
+    try {
+      await adminFetch(`/api/admin/orders/${order.id}/payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, rejection_reason: rejectionReason }),
+      })
+      showToast(decision === 'verified' ? 'تم تأكيد الدفع وتحديث الطلب' : 'تم رفض إثبات الدفع', 'success')
+      await loadData()
+    } catch (err: any) {
+      showToast(err.message || 'تعذرت مراجعة إثبات الدفع', 'error')
+    }
+  }
+
   const handleSaveSettings = async () => {
     setSavingState(true)
     try {
@@ -836,17 +859,18 @@ export default function PremiumAdminDashboard() {
                       <th className="pb-4 font-bold">المنتج</th>
                       <th className="pb-4 font-bold">التاريخ</th>
                       <th className="pb-4 font-bold">الحالة</th>
+                      <th className="pb-4 font-bold">الدفع والتحويل</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
                     {orders.map(order => (
                       <tr key={order.id} className="hover:bg-white/[0.02] transition">
-                        <td className="py-4 font-mono text-gray-500">#{order.id.slice(0,6)}</td>
+                        <td className="py-4 font-mono text-gray-300">{order.order_number}</td>
                         <td className="py-4">
                           <div className="font-bold text-white">{order.customer_name}</div>
                           <div className="text-xs text-gray-500 mt-1">{order.customer_phone}</div>
                         </td>
-                        <td className="py-4 font-bold text-[var(--neon-cyan)]">{order.product_name || '—'}</td>
+                        <td className="py-4 font-bold text-[var(--neon-cyan)]">{order.product_name || '—'}<div className="mt-1 text-xs font-semibold text-gray-400">{order.total_price === null ? 'المبلغ غير محدد' : `${Number(order.total_price).toLocaleString('ar-EG')} جنيه`}</div></td>
                         <td className="py-4 text-gray-400">{new Date(order.created_at).toLocaleDateString('ar-EG')}</td>
                         <td className="py-4">
                           <select 
@@ -863,9 +887,28 @@ export default function PremiumAdminDashboard() {
                             {ORDER_STATUS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                           </select>
                         </td>
+                        <td className="py-4 min-w-[250px]">
+                          <div className="space-y-2">
+                            <div className="text-xs font-bold">
+                              {order.payment_status === 'verified' ? <span className="text-emerald-400">تم تأكيد الدفع</span>
+                                : order.payment_status === 'waiting_confirmation' ? <span className="text-amber-400">بانتظار مراجعة التحويل</span>
+                                : order.payment_status === 'rejected' ? <span className="text-rose-400">مرفوض — يحتاج متابعة</span>
+                                : <span className="text-gray-500">لم يرسل إثبات دفع</span>}
+                            </div>
+                            {order.payment_method && <div className="text-xs text-gray-400">{order.payment_method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</div>}
+                            {order.payment_transaction_reference && <div className="text-xs text-gray-400 break-all">رقم العملية: <b className="text-white">{order.payment_transaction_reference}</b></div>}
+                            {order.payment_status === 'waiting_confirmation' && (
+                              <div className="flex flex-wrap gap-2">
+                                {order.payment_receipt_url && <a href={`/api/admin/orders/${order.id}/payment`} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10">تنزيل الإيصال</a>}
+                                <button onClick={() => handleReviewPayment(order, 'verified')} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">تأكيد الدفع</button>
+                                <button onClick={() => handleReviewPayment(order, 'rejected')} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">رفض</button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))}
-                    {orders.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-gray-500">لا توجد طلبات حالياً</td></tr>}
+                    {orders.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-gray-500">لا توجد طلبات حالياً</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -891,6 +934,17 @@ export default function PremiumAdminDashboard() {
                     <Input label="كلمة الإحصائية الثانية" value={siteConfig.hero_stat_warranty_label || ''} onChange={e => setSiteConfig({...siteConfig, hero_stat_warranty_label: e.target.value})} />
                   </div>
                   <div className="border-t border-white/5 pt-5 mt-5"></div>
+                  <div className="rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-4 space-y-4">
+                    <div>
+                      <h4 className="font-black text-white">إعدادات التحويل البنكي والمحافظ</h4>
+                      <p className="mt-1 text-xs leading-6 text-gray-400">تظهر الوسائل المفعّلة فقط للعملاء في صفحة الدفع. لا يتم تأكيد أي تحويل تلقائياً.</p>
+                    </div>
+                    <Input label="اسم صاحب الحساب (اختياري)" value={siteConfig.payment_account_name || ''} onChange={e => setSiteConfig({...siteConfig, payment_account_name: e.target.value})} />
+                    <Toggle label="تفعيل Vodafone Cash" checked={siteConfig.vodafone_cash_enabled !== false} onChange={v => setSiteConfig({...siteConfig, vodafone_cash_enabled: v})} />
+                    <Input label="رقم محفظة Vodafone Cash" value={siteConfig.vodafone_cash_number || siteConfig.payment_number || ''} onChange={e => setSiteConfig({...siteConfig, vodafone_cash_number: e.target.value})} placeholder="01XXXXXXXXX" dir="ltr" />
+                    <Toggle label="تفعيل InstaPay" checked={siteConfig.instapay_enabled !== false} onChange={v => setSiteConfig({...siteConfig, instapay_enabled: v})} />
+                    <Input label="رقم الهاتف أو عنوان InstaPay IPA" value={siteConfig.instapay_address || siteConfig.payment_number || ''} onChange={e => setSiteConfig({...siteConfig, instapay_address: e.target.value})} placeholder="01XXXXXXXXX أو name@instapay" dir="ltr" />
+                  </div>
                   <Input label="رقم الواتساب (للتواصل السريع)" value={siteConfig.whatsapp_number || ''} onChange={e => setSiteConfig({...siteConfig, whatsapp_number: e.target.value})} />
                   <Input label="رابط خرائط جوجل (الفرع)" value={siteConfig.maps_url || ''} onChange={e => setSiteConfig({...siteConfig, maps_url: e.target.value})} />
                   <Input label="رابط إنستجرام" value={siteConfig.instagram_url || ''} onChange={e => setSiteConfig({...siteConfig, instagram_url: e.target.value})} />

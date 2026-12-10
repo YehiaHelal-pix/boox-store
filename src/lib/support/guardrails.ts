@@ -23,7 +23,7 @@ import { normalizeDigits } from '@/lib/support/normalize'
  * it via isMoneyIntent, so a new money intent added here is forced
  * through the handoff path by the type system.
  */
-export const MONEY_INTENTS = ['installments', 'trade_in'] as const
+export const MONEY_INTENTS = ['installments', 'trade_in', 'price_negotiation'] as const
 export type MoneyIntent = (typeof MONEY_INTENTS)[number]
 
 export function isMoneyIntent(intent: string): intent is MoneyIntent {
@@ -33,8 +33,8 @@ export function isMoneyIntent(intent: string): intent is MoneyIntent {
 /** The safe reply used whenever a guardrail trips or the brain is unsure. */
 export function handoffReply(language: 'ar' | 'en'): string {
   return language === 'ar'
-    ? 'حاضر، وصلّت كلامك لفريق المتجر ومعاهم تفاصيل المحادثة كلها. هيراجعوها ويردوا عليك.'
-    : 'Sure — I have handed your conversation to the store team, and someone will reply to you shortly.'
+    ? 'تمام، وصلت رسالتك لفريق المتجر ومعاهم تفاصيل المحادثة. أول ما يكون عندهم رد هتلاقيه هنا.'
+    : 'Your message is with the store team, together with the conversation details. Their reply will appear here when they respond.'
 }
 
 /**
