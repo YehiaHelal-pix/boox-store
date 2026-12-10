@@ -3,8 +3,28 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  ArrowLeft,
+  Bell,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Package,
+  Share2,
+  ShoppingBag,
+  X,
+} from 'lucide-react'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
+import { useProducts } from '@/hooks/useProducts'
+import { useFavorites } from '@/hooks/useFavorites'
+import { useCart } from '@/store/cart'
+import { useToastStore } from '@/components/ui/Toast'
+import type { Product } from '@/types/database'
+import styles from './page.module.css'
 
 const COLORS = [
   { id: 'black', ar: 'أسود', en: 'Black' },
@@ -13,52 +33,583 @@ const COLORS = [
   { id: 'burgundy', ar: 'برغندي', en: 'Burgundy' },
 ] as const
 
+const SHOTS = [
+  { id: 'finish', ar: 'اللون', en: 'Finish', extension: 'png' },
+  { id: 'angle2', ar: 'زاوية جانبية', en: 'Side angle', extension: 'jpg' },
+  { id: 'angle3', ar: 'زاوية إضافية', en: 'Detail angle', extension: 'jpg' },
+  { id: 'box', ar: 'محتويات العلبة', en: 'In the box', extension: 'jpg' },
+] as const
+
+const STORAGE_ORDER = ['256GB', '512GB', '1TB', '2TB']
+
+type ColorId = (typeof COLORS)[number]['id']
+type ShotId = (typeof SHOTS)[number]['id']
+
+function normalize(value: string): string {
+  return value.trim().toLocaleLowerCase().replace(/[\s_-]/g, '').normalize('NFKC')
+}
+
+function matchesModel(product: Product, isMax: boolean): boolean {
+  const value = product.name + ' ' + product.model
+  return isMax ? /18\s*pro\s*max/i.test(value) : /18\s*pro(?!\s*max)/i.test(value)
+}
+
+function matchesColor(product: Product, colorId: ColorId): boolean {
+  const color = COLORS.find((item) => item.id === colorId)
+  if (!color) return false
+  const productColor = normalize(product.color)
+  return [color.id, color.ar, color.en].some((value) => normalize(value) === productColor)
+}
+
+function getPublicPrice(product: Product | null): number | null {
+  if (!product) return null
+  if (product.condition !== 'new' || product.price_on_inquiry || product.price_hidden || product.price === null) return null
+  return product.price
+}
+
+function getStorage(product: Product): string {
+  return (product.storage_size || product.storage || '').trim()
+}
+
 export default function IphoneModelPage() {
   const { model: modelParam } = useParams<{ model: string }>()
-  const max = modelParam === '18-pro-max'
-  const model = max ? 'iphone-18-pro-max' : 'iphone-18-pro'
+  const isMax = modelParam === '18-pro-max'
+  const isValidModel = modelParam === '18-pro' || isMax
+  const title = isMax ? 'iPhone 18 Pro Max' : 'iPhone 18 Pro'
+  const model = isMax ? 'iphone-18-pro-max' : 'iphone-18-pro'
   const language = useSiteLanguage()
-  const [color, setColor] = useState<(typeof COLORS)[number]['id']>('black')
-  const [shot, setShot] = useState<'finish' | 'angle2' | 'angle3' | 'box'>('finish')
-  const gallery = useMemo(() => ['finish', 'angle2', 'angle3', 'box'] as const, [])
-  const colorLabel = COLORS.find(item => item.id === color)?.[language] ?? color
-  const title = max ? 'iPhone 18 Pro Max' : 'iPhone 18 Pro'
-  const image = `/images/iphone-official/${model}-${color}-${shot}.${shot === 'finish' ? 'png' : 'jpg'}`
-  const copy = language === 'ar'
-    ? { choose: 'اختر اللون', view: 'معاينة', finish: 'اللون', angle2: 'زاوية جانبية', angle3: 'الجهة الأمامية', box: 'العلبة', cases: 'جرابات الهاتف', share: 'اختر اللون لمشاهدة الصور الرسمية.' }
-    : { choose: 'Choose a color', view: 'Preview', finish: 'Finish', angle2: 'Side view', angle3: 'Front view', box: 'Box', cases: 'Phone cases', share: 'Choose a color to view its official photos.' }
+  const isEnglish = language === 'en'
+  const pageDirection = isEnglish ? 'ltr' : 'rtl'
+  const reduceMotion = useReducedMotion()
 
-  if (modelParam !== '18-pro' && modelParam !== '18-pro-max') return <main className="boox-shell py-20"><h1>{language === 'ar' ? 'المنتج غير موجود' : 'Product not found'}</h1></main>
+  const queryString = useMemo(
+    () => 'category=iphone&search=' + encodeURIComponent(title),
+    [title],
+  )
+  const { products, loading: productsLoading } = useProducts(queryString)
 
-  return <main className="boox-shell min-h-screen py-12" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-    <div className="mx-auto max-w-6xl">
-      <p className="text-sm text-[var(--text-muted)]">{language === 'ar' ? 'آيفون' : 'iPhone'}</p>
-      <h1 className="mt-2 text-4xl font-bold">{title}</h1>
-      <p className="mt-3 text-[var(--text-muted)]">{copy.share}</p>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_.9fr]">
-        <section className="overflow-hidden rounded-[20px] bg-[#F5F5F7]">
-          <div className="relative aspect-square">
-            <Image key={image} src={image} alt={`${title} ${colorLabel}`} fill sizes="(max-width: 768px) 100vw, 55vw" className="object-contain p-8" priority />
+  const [color, setColor] = useState<ColorId>('black')
+  const [activeShot, setActiveShot] = useState<ShotId>('finish')
+  const [selectedStorage, setSelectedStorage] = useState('')
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const [notifyName, setNotifyName] = useState('')
+  const [notifyPhone, setNotifyPhone] = useState('')
+  const [notifyLoading, setNotifyLoading] = useState(false)
+  const [notifySent, setNotifySent] = useState(false)
+  const pointerStart = useRef<number | null>(null)
+
+  const { isFavorite, toggleFavorite } = useFavorites()
+  const addItem = useCart((state) => state.addItem)
+  const addToast = useToastStore((state) => state.addToast)
+
+  const modelProducts = useMemo(
+    () => products.filter((product) => matchesModel(product, isMax)),
+    [products, isMax],
+  )
+
+  const colorProducts = useMemo(
+    () => modelProducts.filter((product) => matchesColor(product, color)),
+    [modelProducts, color],
+  )
+
+  const storageOptions = useMemo(() => {
+    const values = Array.from(new Set(colorProducts.map(getStorage).filter(Boolean)))
+    return values.sort((a, b) => {
+      const first = STORAGE_ORDER.indexOf(a.toUpperCase().replace(/\s/g, ''))
+      const second = STORAGE_ORDER.indexOf(b.toUpperCase().replace(/\s/g, ''))
+      return (first < 0 ? 99 : first) - (second < 0 ? 99 : second)
+    })
+  }, [colorProducts])
+
+  useEffect(() => {
+    if (storageOptions.length === 0) {
+      if (selectedStorage) setSelectedStorage('')
+      return
+    }
+    if (!storageOptions.includes(selectedStorage)) setSelectedStorage(storageOptions[0])
+  }, [storageOptions, selectedStorage])
+
+  useEffect(() => {
+    if (!notifyOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNotifyOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [notifyOpen])
+
+  const selectedVariant = useMemo(
+    () => colorProducts.find((product) => getStorage(product) === selectedStorage) ?? colorProducts[0] ?? null,
+    [colorProducts, selectedStorage],
+  )
+
+  const shots = useMemo(
+    () => SHOTS.map((shot) => ({
+      ...shot,
+      src: '/images/iphone-official/' + model + '-' + color + '-' + shot.id + '.' + shot.extension,
+      label: isEnglish ? shot.en : shot.ar,
+    })),
+    [model, color, isEnglish],
+  )
+
+  const activeShotIndex = Math.max(0, shots.findIndex((shot) => shot.id === activeShot))
+  const currentShot = shots[activeShotIndex] ?? shots[0]
+  const previousShot = shots[(activeShotIndex - 1 + shots.length) % shots.length]
+  const nextShot = shots[(activeShotIndex + 1) % shots.length]
+  const selectedColor = COLORS.find((item) => item.id === color) ?? COLORS[0]
+  const colorLabel = selectedColor[language]
+  const publicPrice = getPublicPrice(selectedVariant)
+  const hasOriginalPrice =
+    publicPrice !== null &&
+    selectedVariant?.original_price !== null &&
+    selectedVariant?.original_price !== undefined &&
+    selectedVariant.original_price > publicPrice
+  const unavailable = Boolean(selectedVariant && !selectedVariant.in_stock)
+  const productHref = selectedVariant
+    ? '/products/' + (selectedVariant.slug || selectedVariant.id)
+    : '/products?model=' + encodeURIComponent(title)
+
+  const specs = useMemo(() => {
+    if (!selectedVariant) return []
+    const source = [
+      { label: isEnglish ? 'Processor' : 'المعالج', value: selectedVariant.processor },
+      { label: isEnglish ? 'Display' : 'الشاشة', value: selectedVariant.screen_size },
+      { label: isEnglish ? 'Memory' : 'الذاكرة', value: selectedVariant.ram },
+      { label: isEnglish ? 'Network' : 'الشبكة', value: selectedVariant.network_type },
+    ]
+    return source.filter((item) => Boolean(item.value)).slice(0, 4)
+  }, [selectedVariant, isEnglish])
+
+  const highlights = selectedVariant?.highlights?.filter((item) => item.trim().length > 0) ?? []
+  const description = selectedVariant?.short_description || selectedVariant?.description || (
+    isEnglish
+      ? 'Explore the official finishes and inspect the phone from multiple angles before choosing your configuration.'
+      : 'استعرض الألوان الرسمية وتعرّف على الجهاز من زوايا متعددة قبل اختيار النسخة المناسبة.'
+  )
+
+  function changeShot(direction: 1 | -1) {
+    const index = (activeShotIndex + direction + shots.length) % shots.length
+    setActiveShot(shots[index].id)
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    pointerStart.current = event.clientX
+  }
+
+  function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pointerStart.current === null) return
+    const distance = event.clientX - pointerStart.current
+    pointerStart.current = null
+    if (Math.abs(distance) < 42) return
+    changeShot(distance < 0 ? 1 : -1)
+  }
+
+  function selectColor(nextColor: ColorId) {
+    setColor(nextColor)
+    setActiveShot('finish')
+    setNotifyOpen(false)
+    setNotifySent(false)
+  }
+
+  async function sharePage() {
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        addToast(isEnglish ? 'Link copied' : 'تم نسخ رابط المنتج', 'success')
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
+      addToast(isEnglish ? 'Could not share this page' : 'تعذرت مشاركة الصفحة', 'error')
+    }
+  }
+
+  function handleAddToCart() {
+    if (!selectedVariant || !selectedVariant.in_stock || getPublicPrice(selectedVariant) === null) return
+    addItem(selectedVariant)
+    addToast(isEnglish ? 'Added to cart' : 'تمت إضافة المنتج إلى السلة', 'success')
+  }
+
+  async function submitAvailabilityRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selectedVariant || !notifyName.trim() || !notifyPhone.trim()) return
+    setNotifyLoading(true)
+    try {
+      const response = await fetch('/api/callbacks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: notifyName.trim(),
+          customer_phone: notifyPhone.trim(),
+          product_id: selectedVariant.id,
+        }),
+      })
+      if (!response.ok) throw new Error('request_failed')
+      setNotifySent(true)
+      addToast(isEnglish ? 'Your request has been received' : 'استلمنا طلبك بنجاح', 'success')
+    } catch {
+      addToast(isEnglish ? 'Could not send your request. Please try again.' : 'تعذر إرسال الطلب، حاول مرة أخرى', 'error')
+    } finally {
+      setNotifyLoading(false)
+    }
+  }
+
+  function renderPurchaseAction() {
+    if (unavailable) {
+      return (
+        <button type="button" onClick={() => { setNotifyOpen(true); setNotifySent(false) }} className={styles.primaryAction}>
+          <Bell size={19} aria-hidden="true" />
+          {isEnglish ? 'Notify me when available' : 'نبّهني لما يتوفر'}
+        </button>
+      )
+    }
+
+    if (selectedVariant && publicPrice !== null) {
+      return (
+        <button type="button" onClick={handleAddToCart} className={styles.primaryAction}>
+          <ShoppingBag size={19} aria-hidden="true" />
+          {isEnglish ? 'Add to cart' : 'أضف إلى السلة'}
+        </button>
+      )
+    }
+
+    if (selectedVariant) {
+      return (
+        <Link href={productHref} className={styles.primaryAction}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          {isEnglish ? 'Request a quote' : 'اطلب عرض سعر'}
+        </Link>
+      )
+    }
+
+    return (
+      <Link href={productHref} className={styles.primaryAction}>
+        <ShoppingBag size={19} aria-hidden="true" />
+        {isEnglish ? 'View available options' : 'عرض الخيارات المتاحة'}
+      </Link>
+    )
+  }
+
+  if (!isValidModel) {
+    return (
+      <main className={styles.page} dir={pageDirection}>
+        <h1 className="text-2xl font-bold">{isEnglish ? 'Product not found' : 'المنتج غير موجود'}</h1>
+        <Link href="/products" className={styles.primaryAction}>
+          {isEnglish ? 'Browse products' : 'استعرض المنتجات'}
+        </Link>
+      </main>
+    )
+  }
+
+  return (
+    <main className={styles.page} dir={pageDirection} style={{ ['--page-direction' as string]: pageDirection }}>
+      <div className={styles.breadcrumb}>
+        <Link href="/products">{isEnglish ? 'Products' : 'المنتجات'}</Link>
+        <ChevronLeft size={15} aria-hidden="true" />
+        <span>iPhone</span>
+        <ChevronLeft size={15} aria-hidden="true" />
+        <span>{title}</span>
+      </div>
+
+      <div className={styles.grid}>
+        <section className={styles.gallery} aria-label={isEnglish ? 'Product gallery' : 'معرض صور المنتج'}>
+          <div className={styles.galleryHeading}>
+            <div>
+              <span className={styles.overline}>{isEnglish ? 'Official Apple photography' : 'صور Apple الرسمية'}</span>
+              <p>{isEnglish ? 'Explore every angle' : 'اكتشف كل زاوية'}</p>
+            </div>
+            <span className={styles.shotCount}>{String(activeShotIndex + 1).padStart(2, '0')} / 04</span>
           </div>
-          <div className="flex flex-wrap justify-center gap-2 p-4">
-            {gallery.map(item => <button type="button" key={item} onClick={() => setShot(item)} aria-pressed={shot === item} className={`rounded-[14px] px-4 py-2 text-sm ${shot === item ? 'bg-[#121216] text-[#F5F5F7]' : 'bg-white text-[#121216]'}`}>{copy[item]}</button>)}
+
+          <div className={styles.galleryLayout}>
+            <div className={styles.thumbnails} aria-label={isEnglish ? 'Choose a photo' : 'اختر صورة'}>
+              {shots.map((shot) => (
+                <button
+                  type="button"
+                  key={shot.id}
+                  onClick={() => setActiveShot(shot.id)}
+                  aria-label={isEnglish ? 'Show ' + shot.en : 'عرض ' + shot.ar}
+                  aria-pressed={activeShot === shot.id}
+                  className={styles.thumbnail + (activeShot === shot.id ? ' ' + styles.thumbnailActive : '')}
+                >
+                  <Image src={shot.src} alt="" width={88} height={88} sizes="88px" />
+                </button>
+              ))}
+            </div>
+
+            <div
+              className={styles.stage}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={() => { pointerStart.current = null }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowLeft') changeShot(1)
+                if (event.key === 'ArrowRight') changeShot(-1)
+              }}
+              tabIndex={0}
+              aria-label={isEnglish ? 'Swipe or use arrow keys to change product photos' : 'اسحب أو استخدم الأسهم لتغيير صور المنتج'}
+            >
+              <div className={styles.stageMeta}>
+                <span>{isEnglish ? 'iPhone 18 Pro collection' : 'مجموعة iPhone 18 Pro'}</span>
+                <span>{colorLabel}</span>
+              </div>
+              <div className={styles.stageDisc} aria-hidden="true" />
+
+              <div className={styles.coverflowPeek + ' ' + styles.coverflowPrevious} aria-hidden="true">
+                <Image src={previousShot.src} alt="" fill sizes="20vw" />
+              </div>
+              <div className={styles.coverflowPeek + ' ' + styles.coverflowNext} aria-hidden="true">
+                <Image src={nextShot.src} alt="" fill sizes="20vw" />
+              </div>
+
+              {unavailable ? (
+                <button
+                  type="button"
+                  className={styles.mainImageButton + ' ' + styles.unavailableImage}
+                  onClick={() => { setNotifyOpen(true); setNotifySent(false) }}
+                  aria-label={isEnglish ? 'Notify me when available' : 'نبّهني لما يتوفر'}
+                >
+                  <Image
+                    key={currentShot.src}
+                    src={currentShot.src}
+                    alt={title + ' ' + colorLabel + ' ' + currentShot.label}
+                    fill
+                    sizes="(max-width: 760px) 100vw, 56vw"
+                    priority
+                    className={styles.mainImage}
+                  />
+                </button>
+              ) : (
+                <motion.div
+                  key={currentShot.src}
+                  className={styles.mainImageWrap}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: 'easeOut' }}
+                >
+                  <Image
+                    src={currentShot.src}
+                    alt={title + ' ' + colorLabel + ' ' + currentShot.label}
+                    fill
+                    sizes="(max-width: 760px) 100vw, 56vw"
+                    priority
+                    className={styles.mainImage}
+                  />
+                </motion.div>
+              )}
+
+              <button type="button" onClick={() => changeShot(-1)} className={styles.arrow + ' ' + styles.arrowPrevious} aria-label={isEnglish ? 'Previous photo' : 'الصورة السابقة'}>
+                <ChevronLeft size={23} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => changeShot(1)} className={styles.arrow + ' ' + styles.arrowNext} aria-label={isEnglish ? 'Next photo' : 'الصورة التالية'}>
+                <ChevronRight size={23} aria-hidden="true" />
+              </button>
+
+              <div className={styles.stageCaption}>
+                <span>{currentShot.label}</span>
+                <span>{isEnglish ? 'Swipe to explore' : 'اسحب لاستكشاف الصور'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.galleryFoot}>
+            <div className={styles.galleryProgress} aria-hidden="true">
+              {shots.map((shot, index) => (
+                <span key={shot.id} className={index === activeShotIndex ? styles.progressActive : ''} />
+              ))}
+            </div>
+            <span>{isEnglish ? 'Real photos for every official finish' : 'صور حقيقية لكل لون رسمي'}</span>
           </div>
         </section>
-        <section>
-          <h2 className="text-lg font-semibold">{copy.choose}</h2>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {COLORS.map(item => <button type="button" key={item.id} onClick={() => { setColor(item.id); setShot('finish') }} aria-pressed={color === item.id} className={`flex items-center gap-3 rounded-[14px] border p-3 text-start ${color === item.id ? 'border-white/70' : 'border-white/15'}`}>
-              <Image src={`/images/iphone-official/${model}-${item.id}-finish.png`} alt="" width={44} height={44} className="h-11 w-11 rounded-full bg-[#F5F5F7] object-contain" />
-              <span>{item[language]}</span>
-            </button>)}
+
+        <section className={styles.details}>
+          <div className={styles.titleRow}>
+            <div>
+              <span className={styles.brand}>Apple</span>
+              <h1 className={styles.title}>{title}</h1>
+              <p className={styles.subtitle}>{isEnglish ? 'Designed to be explored.' : 'تفاصيل تستحق أن تكتشفها.'}</p>
+            </div>
+            {selectedVariant && (
+              <button
+                type="button"
+                onClick={() => toggleFavorite(selectedVariant.id)}
+                className={styles.iconButton + (isFavorite(selectedVariant.id) ? ' ' + styles.favoriteActive : '')}
+                aria-label={isEnglish ? 'Toggle favorite' : 'أضف إلى المفضلة'}
+                aria-pressed={isFavorite(selectedVariant.id)}
+              >
+                <Heart size={21} fill={isFavorite(selectedVariant.id) ? 'currentColor' : 'none'} />
+              </button>
+            )}
           </div>
-          <p className="mt-4 text-sm text-[var(--text-muted)]">{colorLabel} · {copy[shot]}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`/products?model=${encodeURIComponent(title)}`} className="boox-primary-action">{language === 'ar' ? 'عرض الخيارات المتاحة' : 'View available options'}</Link>
-            <Link href={`/products?category=cases&search=${encodeURIComponent(title)}`} className="rounded-[14px] border border-white/15 px-5 py-3">{copy.cases}</Link>
+
+          <p className={styles.description}>{description}</p>
+
+          <div className={styles.proofStrip}>
+            <div><Package size={19} aria-hidden="true" /><span>{isEnglish ? 'Official photos' : 'صور رسمية'}</span></div>
+            <div><Check size={19} aria-hidden="true" /><span>{isEnglish ? 'Four views per finish' : 'أربع زوايا لكل لون'}</span></div>
+            <div><Share2 size={19} aria-hidden="true" /><span>{isEnglish ? 'Easy to share' : 'سهولة المشاركة'}</span></div>
+          </div>
+
+          {specs.length > 0 && (
+            <div className={styles.specGrid}>
+              {specs.map((item) => (
+                <div className={styles.spec} key={item.label}>
+                  <span>{item.label}</span>
+                  <strong>{item.value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {highlights.length > 0 && (
+            <ul className={styles.highlights}>
+              {highlights.map((item) => <li key={item}><Check size={16} aria-hidden="true" />{item}</li>)}
+            </ul>
+          )}
+
+          <div className={styles.optionBlock}>
+            <div className={styles.sectionHeading}>
+              <h2>{isEnglish ? 'Choose your finish' : 'اختر اللون'}</h2>
+              <span>{colorLabel}</span>
+            </div>
+            <div className={styles.colors}>
+              {COLORS.map((item) => {
+                const itemVariants = modelProducts.filter((product) => matchesColor(product, item.id))
+                const itemUnavailable = itemVariants.length > 0 && itemVariants.every((product) => !product.in_stock)
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => selectColor(item.id)}
+                    aria-pressed={color === item.id}
+                    className={styles.colorOption + (color === item.id ? ' ' + styles.colorOptionActive : '')}
+                  >
+                    <span className={styles.colorPhoto} style={{ opacity: itemUnavailable ? 0.42 : 1 }}>
+                      <Image
+                        src={'/images/iphone-official/' + model + '-' + item.id + '-finish.png'}
+                        alt=""
+                        width={64}
+                        height={64}
+                        sizes="64px"
+                      />
+                    </span>
+                    <span>{item[language]}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {storageOptions.length > 0 && (
+            <div className={styles.optionBlock}>
+              <div className={styles.sectionHeading}>
+                <h2>{isEnglish ? 'Storage' : 'سعة التخزين'}</h2>
+                <span>{selectedStorage}</span>
+              </div>
+              <div className={styles.storageOptions}>
+                {storageOptions.map((storage) => (
+                  <button
+                    type="button"
+                    key={storage}
+                    onClick={() => setSelectedStorage(storage)}
+                    aria-pressed={selectedStorage === storage}
+                    className={selectedStorage === storage ? styles.storageActive : ''}
+                  >
+                    {storage}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className={styles.pricePanel} aria-live="polite">
+            {publicPrice !== null ? (
+              <div className={styles.priceRow}>
+                <strong>{publicPrice.toLocaleString(isEnglish ? 'en-US' : 'ar-EG')} {isEnglish ? 'EGP' : 'ج.م'}</strong>
+                {hasOriginalPrice && selectedVariant?.original_price !== null && selectedVariant?.original_price !== undefined && (
+                  <del>{selectedVariant.original_price.toLocaleString(isEnglish ? 'en-US' : 'ar-EG')} {isEnglish ? 'EGP' : 'ج.م'}</del>
+                )}
+              </div>
+            ) : selectedVariant && selectedVariant.in_stock ? (
+              <p className={styles.quoteText}>{isEnglish ? 'Request a quote for this configuration' : 'اطلب عرض سعر لهذه النسخة'}</p>
+            ) : !selectedVariant && !productsLoading ? (
+              <p className={styles.quoteText}>{isEnglish ? 'Browse the currently listed configurations' : 'استعرض النسخ المسجلة حالياً في المتجر'}</p>
+            ) : productsLoading ? (
+              <p className={styles.quoteText}>{isEnglish ? 'Loading store options…' : 'جارٍ تحميل خيارات المتجر…'}</p>
+            ) : null}
+          </div>
+
+          <div className={styles.desktopActions}>
+            {renderPurchaseAction()}
+            <Link href={'/products?category=cases&search=' + encodeURIComponent(title)} className={styles.secondaryAction}>
+              {isEnglish ? 'Phone cases' : 'جرابات الهاتف'}
+            </Link>
+            <button type="button" onClick={sharePage} className={styles.secondaryAction}>
+              <Share2 size={18} aria-hidden="true" />
+              {isEnglish ? 'Share' : 'مشاركة'}
+            </button>
+          </div>
+
+          <div className={styles.trustNote}>
+            <span><Check size={17} aria-hidden="true" />{isEnglish ? 'Product details are managed by Boox Store' : 'بيانات النسخ والأسعار تُدار من المتجر'}</span>
+            <span><Package size={17} aria-hidden="true" />{isEnglish ? 'Choose a finish to view its official photos' : 'اختر اللون لمشاهدة صوره الرسمية'}</span>
           </div>
         </section>
       </div>
-    </div>
-  </main>
+
+      <div className={styles.mobileActions} dir={pageDirection}>
+        <div className={styles.mobilePrice}>
+          {publicPrice !== null
+            ? publicPrice.toLocaleString(isEnglish ? 'en-US' : 'ar-EG') + (isEnglish ? ' EGP' : ' ج.م')
+            : isEnglish ? 'Choose your configuration' : 'اختر النسخة المناسبة'}
+        </div>
+        {renderPurchaseAction()}
+      </div>
+
+      {notifyOpen && selectedVariant && (
+        <div className={styles.modalBackdrop} role="presentation" onClick={(event) => {
+          if (event.target === event.currentTarget) setNotifyOpen(false)
+        }}>
+          <section className={styles.notifyModal} role="dialog" aria-modal="true" aria-labelledby="boox-notify-title" dir={pageDirection}>
+            <button type="button" className={styles.modalClose} onClick={() => setNotifyOpen(false)} aria-label={isEnglish ? 'Close' : 'إغلاق'}>
+              <X size={20} />
+            </button>
+            {notifySent ? (
+              <div className={styles.notifySuccess}>
+                <span><Check size={25} /></span>
+                <h2>{isEnglish ? 'Request received' : 'تم استلام طلبك'}</h2>
+                <p>{isEnglish ? 'The store team will contact you about this configuration.' : 'سيتواصل معك فريق المتجر بخصوص هذه النسخة.'}</p>
+                <button type="button" className={styles.primaryAction} onClick={() => setNotifyOpen(false)}>
+                  {isEnglish ? 'Done' : 'تم'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <span className={styles.modalKicker}>{isEnglish ? 'Availability request' : 'طلب إشعار بالتوفر'}</span>
+                <h2 id="boox-notify-title">{isEnglish ? 'Notify me when available' : 'نبّهني لما يتوفر'}</h2>
+                <p>{isEnglish ? 'Leave your contact details for this exact color and storage.' : 'اترك بياناتك لهذه النسخة المحددة باللون والسعة.'}</p>
+                <div className={styles.notifyVariant}>{title} · {colorLabel} · {getStorage(selectedVariant)}</div>
+                <form onSubmit={submitAvailabilityRequest} className={styles.notifyForm}>
+                  <label>
+                    <span>{isEnglish ? 'Your name' : 'الاسم'}</span>
+                    <input value={notifyName} onChange={(event) => setNotifyName(event.target.value)} autoComplete="name" required />
+                  </label>
+                  <label>
+                    <span>{isEnglish ? 'Phone number' : 'رقم الهاتف'}</span>
+                    <input value={notifyPhone} onChange={(event) => setNotifyPhone(event.target.value)} type="tel" inputMode="tel" autoComplete="tel" required />
+                  </label>
+                  <button type="submit" disabled={notifyLoading} className={styles.primaryAction}>
+                    <Bell size={18} />
+                    {notifyLoading ? (isEnglish ? 'Sending…' : 'جارٍ الإرسال…') : (isEnglish ? 'Send request' : 'إرسال الطلب')}
+                  </button>
+                </form>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </main>
+  )
 }
