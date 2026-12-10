@@ -258,9 +258,19 @@ export async function reviewOrderPayment(
 
 export async function getCustomerPaymentTracking(orderNumber: string, customerPhone: string): Promise<CustomerPaymentTracking | null> {
   return queryOne<CustomerPaymentTracking>(`
-    SELECT order_number, status, payment_status, payment_rejection_reason, created_at, updated_at
-    FROM public.orders
-    WHERE order_number = $1 AND customer_phone = $2
+    SELECT
+      o.order_number,
+      o.status,
+      o.payment_status,
+      o.payment_rejection_reason,
+      o.created_at,
+      o.updated_at,
+      o.total_price,
+      o.quantity,
+      p.name AS product_name
+    FROM public.orders o
+    LEFT JOIN public.products p ON p.id = o.product_id
+    WHERE o.order_number = $1 AND o.customer_phone = $2
   `, [orderNumber, customerPhone]);
 }
 
