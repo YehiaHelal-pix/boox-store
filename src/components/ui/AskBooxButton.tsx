@@ -12,7 +12,6 @@ interface AskBooxContext {
 function supportHref(context?: AskBooxContext): string {
   if (!context?.productName?.trim()) return '/support'
   const params = new URLSearchParams({ product: context.productName.trim() })
-  if (context.productId?.trim()) params.set('product_id', context.productId.trim())
   return '/support?' + params.toString()
 }
 
