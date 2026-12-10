@@ -116,6 +116,7 @@ export interface OrderRow {
   created_at: string
   updated_at: string
   payment_status: OrderPaymentStatus
+  payment_method: 'vodafone_cash' | 'instapay' | null
   payment_transaction_reference: string | null
   payment_receipt_url: string | null
   payment_rejection_reason: string | null
