@@ -96,6 +96,7 @@ export default function IphoneModelPage() {
   const [imageViewerOpen, setImageViewerOpen] = useState(false)
   const [imageZoomed, setImageZoomed] = useState(false)
   const viewerTriggerRef = useRef<HTMLButtonElement>(null)
+  const viewerRef = useRef<HTMLElement>(null)
   const viewerCloseRef = useRef<HTMLButtonElement>(null)
   const [selectedStorage, setSelectedStorage] = useState('')
   const [notifyOpen, setNotifyOpen] = useState(false)
@@ -153,7 +154,20 @@ export default function IphoneModelPage() {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setImageViewerOpen(false)
+      if (event.key === 'Escape') closeImageViewer()
+      if (event.key === 'Tab') {
+        const controls = viewerRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])')
+        const first = controls?.[0]
+        const last = controls?.[controls.length - 1]
+        if (!first || !last) return
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         const direction = event.key === 'ArrowLeft' ? 1 : -1
         setActiveShot((current) => {
@@ -218,6 +232,11 @@ export default function IphoneModelPage() {
       ? 'Explore the official finishes and inspect the phone from multiple angles before choosing your configuration.'
       : 'استعرض الألوان الرسمية وتعرّف على الجهاز من زوايا متعددة قبل اختيار النسخة المناسبة.'
   )
+
+  function closeImageViewer() {
+    setImageViewerOpen(false)
+    window.requestAnimationFrame(() => viewerTriggerRef.current?.focus())
+  }
 
   function changeShot(direction: 1 | -1) {
     const index = (activeShotIndex + direction + shots.length) % shots.length
@@ -616,21 +635,27 @@ export default function IphoneModelPage() {
         <div
           className={styles.viewerBackdrop}
           role="presentation"
-          onClick={(event) => { if (event.target === event.currentTarget) setImageViewerOpen(false) }}
+          onClick={(event) => { if (event.target === event.currentTarget) closeImageViewer() }}
         >
-          <section className={styles.imageViewer} role="dialog" aria-modal="true" aria-label={isEnglish ? 'Full screen product photo' : 'صورة المنتج بملء الشاشة'} dir={pageDirection}>
+          <section ref={viewerRef} className={styles.imageViewer} role="dialog" aria-modal="true" aria-label={isEnglish ? 'Full screen product photo' : 'صورة المنتج بملء الشاشة'} dir={pageDirection}>
             <div className={styles.viewerToolbar}>
               <span>{title} · {colorLabel} · {currentShot.label}</span>
               <div className={styles.viewerControls}>
                 <button type="button" className={styles.viewerControl} onClick={() => setImageZoomed((value) => !value)} aria-label={imageZoomed ? (isEnglish ? 'Fit image to screen' : 'ملاءمة الصورة للشاشة') : (isEnglish ? 'Zoom into image' : 'تكبير الصورة')}>
                   {imageZoomed ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
                 </button>
-                <button ref={viewerCloseRef} type="button" className={styles.viewerControl} onClick={() => setImageViewerOpen(false)} aria-label={isEnglish ? 'Close full screen photo' : 'إغلاق الصورة'}>
+                <button ref={viewerCloseRef} type="button" className={styles.viewerControl} onClick={closeImageViewer} aria-label={isEnglish ? 'Close full screen photo' : 'إغلاق الصورة'}>
                   <X size={21} aria-hidden="true" />
                 </button>
               </div>
             </div>
-            <div className={styles.viewerStage} onDoubleClick={() => setImageZoomed((value) => !value)}>
+            <div
+              className={styles.viewerStage}
+              onDoubleClick={() => setImageZoomed((value) => !value)}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={() => { pointerStart.current = null }}
+            >
               <Image
                 key={currentShot.src}
                 src={currentShot.src}
