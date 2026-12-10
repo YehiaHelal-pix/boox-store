@@ -865,12 +865,12 @@ export default function PremiumAdminDashboard() {
                   <tbody className="divide-y divide-white/5">
                     {orders.map(order => (
                       <tr key={order.id} className="hover:bg-white/[0.02] transition">
-                        <td className="py-4 font-mono text-gray-500">#{order.id.slice(0,6)}</td>
+                        <td className="py-4 font-mono text-gray-300">{order.order_number}</td>
                         <td className="py-4">
                           <div className="font-bold text-white">{order.customer_name}</div>
                           <div className="text-xs text-gray-500 mt-1">{order.customer_phone}</div>
                         </td>
-                        <td className="py-4 font-bold text-[var(--neon-cyan)]">{order.product_name || '—'}</td>
+                        <td className="py-4 font-bold text-[var(--neon-cyan)]">{order.product_name || '—'}<div className="mt-1 text-xs font-semibold text-gray-400">{order.total_price === null ? 'المبلغ غير محدد' : `${Number(order.total_price).toLocaleString('ar-EG')} جنيه`}</div></td>
                         <td className="py-4 text-gray-400">{new Date(order.created_at).toLocaleDateString('ar-EG')}</td>
                         <td className="py-4">
                           <select 
