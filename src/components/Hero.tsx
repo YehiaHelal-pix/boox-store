@@ -65,7 +65,6 @@ export default function Hero() {
   return (
     <section id="home" className="boox-hero" dir={language === 'ar' ? 'rtl' : 'ltr'} aria-labelledby="home-title">
       <div className="boox-hero-copy">
-        <p className="boox-hero-brand">Boox Store</p>
         <h1 id="home-title">{language === 'ar' ? <>اختر جهازك<br />على راحتك</> : <>Choose your device<br />with confidence</>}</h1>
         <p className="boox-hero-description">{language === 'ar' ? 'أجهزة وخدمات تختارها من مكان واحد.' : 'Devices and services, all in one place.'}</p>
         <Link ref={primaryAction} href="/iphone/18-pro" className="boox-primary-action">{language === 'ar' ? 'اكتشف iPhone 18 Pro' : 'Explore iPhone 18 Pro'}</Link>
