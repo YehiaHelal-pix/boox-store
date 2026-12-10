@@ -314,6 +314,14 @@ export function detectIntent(rawMessage: string): IntentMatch | null {
   const normalized = normalizeText(rawMessage)
   if (!normalized) return null
 
+  // Negotiation is a money decision, so an explicit bargaining phrase
+  // outranks generic "price" words that may also occur in the same turn.
+  const negotiation = INTENT_DEFINITIONS.find((definition) => definition.id === 'price_negotiation')
+  const negotiationTrigger = negotiation?.triggers.find((trigger) => containsPhrase(rawMessage, trigger.phrase))
+  if (negotiation && negotiationTrigger) {
+    return { intent: 'price_negotiation', score: negotiationTrigger.weight + 10 }
+  }
+
   let best: IntentMatch | null = null
 
   for (const definition of INTENT_DEFINITIONS) {
