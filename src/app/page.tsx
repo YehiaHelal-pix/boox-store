@@ -19,7 +19,7 @@ export default function HomePage() {
     navLabel: 'Main navigation', devices: 'Devices', service: 'Service', contact: 'Contact',
     heroTitle: <>Your choice<br />starts here.</>, heroDescription: 'Explore iPhone devices and find the one that suits you.', explore: 'Explore devices',
     collection: 'Collection', collectionTitle: <>Made to be<br className="mobile-break" /> discovered.</>,
-    photoNote: 'Official product photos.', priceNote: 'Price and availability are set by the store.',
+    photoNote: 'Official product photos.',
     serviceLabel: 'Service', serviceIntro: 'Care for your devices', serviceTitle: <>Clear service.<br />Care in every detail.</>,
     serviceNote: 'Service details are provided by the store.', footerNote: 'Contact information is provided by the store.',
     logoAria: 'Boox Store home', heroAlt: 'iPhone 18 Pro Max in black', model: 'iPhone 18 Pro Max', collectionStatus: 'Current collection',
@@ -27,7 +27,7 @@ export default function HomePage() {
     navLabel: 'التنقل الرئيسي', devices: 'الأجهزة', service: 'الصيانة', contact: 'تواصل معنا',
     heroTitle: <>اختيارك<br />يبدأ من هنا.</>, heroDescription: 'اكتشف أجهزة iPhone، واختر ما يناسبك من المجموعة.', explore: 'استكشف الأجهزة',
     collection: 'المجموعة', collectionTitle: <>أجهزة تستحق<br className="mobile-break" /> أن تُكتشف.</>,
-    photoNote: 'صور رسمية للأجهزة.', priceNote: 'السعر والتوفر يحددهما المتجر.',
+    photoNote: 'صور رسمية للأجهزة.',
     serviceLabel: 'الخدمة', serviceIntro: 'عناية تستحقها أجهزتك', serviceTitle: <>خدمة واضحة.<br />اهتمام بالتفاصيل.</>,
     serviceNote: 'تفاصيل الخدمة يحددها المتجر.', footerNote: 'معلومات التواصل يحددها المتجر.',
     logoAria: 'الصفحة الرئيسية لبوكس ستور', heroAlt: 'iPhone 18 Pro Max باللون الأسود', model: 'iPhone 18 Pro Max', collectionStatus: 'المجموعة الحالية',
@@ -77,7 +77,7 @@ export default function HomePage() {
       <section className="collection section-wrap" id="devices">
         <div className="section-heading">
           <div><p className="section-kicker">{copy.collection}</p><h2>{copy.collectionTitle}</h2></div>
-          <p>{copy.photoNote}<br />{copy.priceNote}</p>
+          <p>{copy.photoNote}</p>
         </div>
         <div className="product-grid">
           {products.map((product, index) => (
