@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Filter, Search, SlidersHorizontal, X, ChevronDown, Grid3X3, LayoutGrid, Sparkles } from 'lucide-react'
-import Image from 'next/image'
 import ProductGrid from './ProductGrid'
 import ProductSkeleton from './ProductSkeleton'
 import { CONDITION_LABELS, STORAGE_OPTIONS, matchesSearch, toNumber } from '@/lib/products'
@@ -326,34 +325,22 @@ export default function ProductsCatalog() {
       <div className="catalog-hero">
         <div className="catalog-hero-bg" />
         <div className="catalog-hero-content">
-          <div className="flex justify-center mb-4">
-            <Image 
-              src="/assets/boox-logo-outline.png" 
-              alt="Boox Store Logo" 
-              width={120} height={120} 
-              className="hero-logo"
-            />
-          </div>
+          <p className="catalog-hero-eyebrow">BOOX STORE <span>—</span> APPLE DEVICES</p>
           <h1 className="catalog-hero-title">
-            اكتشف عالم <span className="catalog-hero-accent">Apple</span>
+            ابحث عن جهازك<br /><span className="catalog-hero-accent">بطريقتك.</span>
           </h1>
           <p className="catalog-hero-subtitle">
-            أحدث أجهزة آبل الأصلية بأفضل الأسعار في مصر ● ضمان حقيقي ● توصيل سريع
+            قارن الأجهزة المتاحة حسب النوع والحالة والسعة والسعر.
           </p>
           <div className="catalog-hero-stats">
             <div className="catalog-stat">
               <span className="catalog-stat-num">{products.length}</span>
-              <span className="catalog-stat-label">منتج متاح</span>
+              <span className="catalog-stat-label">جهاز في الكتالوج</span>
             </div>
             <div className="catalog-stat-divider" />
             <div className="catalog-stat">
               <span className="catalog-stat-num">{categories.length}</span>
               <span className="catalog-stat-label">فئة</span>
-            </div>
-            <div className="catalog-stat-divider" />
-            <div className="catalog-stat">
-              <span className="catalog-stat-num">30</span>
-              <span className="catalog-stat-label">يوم ضمان</span>
             </div>
           </div>
         </div>

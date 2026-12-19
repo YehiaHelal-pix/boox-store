@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import './globals.css'
+import './storefront.css'
 import Navbar from '@/components/Navbar'
 import BottomNav from '@/components/BottomNav'
 import ToastContainer from '@/components/Toast'

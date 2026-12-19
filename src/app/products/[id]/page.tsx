@@ -139,8 +139,8 @@ export default function ProductPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] px-4 py-8 text-white" dir="rtl">
-      <div className="mx-auto max-w-6xl">
+    <div className="boox-product-page" dir="rtl">
+      <div className="boox-product-detail">
         <button
           onClick={() => router.back()}
           className="mb-6 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white transition hover:bg-white/10"
@@ -149,7 +149,7 @@ export default function ProductPage() {
         </button>
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_minmax(0,0.9fr)]">
-          <section className="rounded-[32px] border border-white/10 bg-[#0d1117] p-3 sm:p-4 shadow-[0_0_40px_rgba(0,0,0,0.35)] flex flex-col gap-4">
+          <section className="boox-product-gallery rounded-[32px] border border-white/10 bg-[#0d1117] p-3 sm:p-4 shadow-[0_0_40px_rgba(0,0,0,0.35)] flex flex-col gap-4">
             {/* Main Stage Gallery */}
             <div className="relative h-80 sm:h-[450px] w-full bg-[#f5f5f7] rounded-[24px] border border-white/[0.08] overflow-hidden flex items-center justify-center shadow-[inset_0_2px_10px_rgba(0,0,0,0.06)] group">
               {/* Subtle lighting overlay */}
@@ -243,7 +243,7 @@ export default function ProductPage() {
           </section>
 
 
-          <section className="rounded-[28px] border border-white/10 bg-[#090d13] p-6 shadow-[0_0_40px_rgba(0,0,0,0.35)]">
+          <section className="boox-product-info rounded-[28px] border border-white/10 bg-[#090d13] p-6 shadow-[0_0_40px_rgba(0,0,0,0.35)]">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-[var(--neon-cyan)]">
                 {product.category_name_ar ?? product.category}
@@ -350,7 +350,7 @@ export default function ProductPage() {
                   </div>
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
                     <span className="text-gray-400 font-semibold w-24">الضمان:</span>
-                    <span className="text-white font-bold">{product.warranty_days ? `${product.warranty_days} يوم` : 'ضمان سنة كاملة ضد عيوب الصناعة'}</span>
+                    <span className="text-white font-bold">{product.warranty_days ? `${product.warranty_days} يوم` : '—'}</span>
                   </div>
                 </div>
               ) : (
