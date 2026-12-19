@@ -274,3 +274,88 @@ main { min-height: 60vh; }
   .boox-hero-image { width: min(70%, 320px); }
   .boox-hero-orbit { inset: 6% 1%; }
 }
+
+/* Scroll driven repair scene: each layer separates in sequence. */
+.boox-maintenance-hero { align-items: center; }
+.boox-maintenance-title { max-width: 12ch; font-size: clamp(42px, 5.2vw, 68px); line-height: 1.14; }
+.boox-maintenance-description { max-width: 40ch; }
+.boox-maintenance-visual.boox-exploded-scene {
+  min-height: clamp(420px, 46vw, 570px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  animation: none;
+  perspective: 1200px;
+}
+.boox-explode-halo {
+  position: absolute;
+  z-index: -1;
+  width: min(90%, 520px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(245 245 247 / 12%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(245 245 247 / 8%), transparent 67%);
+}
+.boox-explode-stage {
+  position: relative;
+  width: min(100%, 530px);
+  height: 100%;
+  min-height: inherit;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+.boox-explode-base,
+.boox-explode-piece {
+  position: absolute;
+  width: min(78%, 390px);
+  aspect-ratio: 940 / 1112;
+  overflow: visible;
+  border-radius: 28px;
+  background: #e6e6e6;
+  transform-style: preserve-3d;
+}
+.boox-explode-image { object-fit: cover; mix-blend-mode: multiply; border-radius: inherit; }
+.boox-explode-piece { pointer-events: none; will-change: transform; }
+.boox-explode-back {
+  clip-path: polygon(19% 12%, 49% 12%, 55% 15%, 57% 20%, 57% 78%, 54% 83%, 50% 86%, 19% 86%, 15% 83%, 13% 78%, 13% 20%, 16% 15%);
+}
+.boox-explode-screen {
+  clip-path: polygon(55% 12%, 82% 12%, 86% 15%, 89% 20%, 89% 78%, 86% 84%, 82% 87%, 56% 87%, 52% 84%, 50% 78%, 50% 20%, 52% 15%);
+}
+.boox-explode-camera {
+  clip-path: polygon(19% 14%, 50% 14%, 55% 17%, 56% 23%, 56% 34%, 53% 37%, 20% 37%, 16% 34%, 15% 19%);
+}
+.boox-explode-core {
+  position: absolute;
+  z-index: 3;
+  width: min(22%, 86px);
+  height: min(40%, 190px);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(245 245 247 / 50%);
+  border-radius: 16px;
+  background: linear-gradient(155deg, #3d3e43, #151619 72%);
+  box-shadow: 0 20px 46px rgb(0 0 0 / 34%);
+  pointer-events: none;
+}
+.boox-explode-core-line { width: 44%; height: 1px; background: rgb(245 245 247 / 65%); box-shadow: 0 10px 0 rgb(245 245 247 / 25%), 0 -10px 0 rgb(245 245 247 / 25%); }
+.boox-explode-core-dot { position: absolute; width: 6px; aspect-ratio: 1; border-radius: 50%; background: #d9d9dc; }
+.boox-explode-core-dot--one { inset-block-start: 18%; inset-inline-start: 20%; }
+.boox-explode-core-dot--two { inset-block-end: 18%; inset-inline-end: 20%; }
+.boox-explode-product-label { position: absolute; inset-inline: 0; inset-block-end: 12px; display: grid; justify-items: center; gap: 5px; color: var(--store-white); font-size: 13px; font-weight: 700; }
+.boox-explode-scroll-hint { color: var(--store-muted); font-size: 11px; font-weight: 500; }
+@media (max-width: 900px) {
+  .boox-maintenance-title { font-size: clamp(40px, 6vw, 58px); }
+}
+@media (max-width: 680px) {
+  .boox-maintenance-visual.boox-exploded-scene { min-height: clamp(370px, 112vw, 460px); }
+  .boox-explode-stage { min-height: inherit; }
+  .boox-explode-base, .boox-explode-piece { width: min(78%, 300px); }
+  .boox-explode-product-label { inset-block-end: 6px; }
+  .boox-explode-scroll-hint { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boox-explode-piece { will-change: auto; }
+}
