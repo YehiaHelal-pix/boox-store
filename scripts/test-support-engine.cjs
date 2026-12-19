@@ -10,8 +10,8 @@ const root = resolve(__dirname, '..')
 const output = mkdtempSync(join(tmpdir(), 'boox-support-tests-'))
 
 try {
-  execFileSync('npx', [
-    'tsc',
+  execFileSync(process.execPath, [
+    join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
     '--target', 'ES2020',
     '--module', 'commonjs',
     '--moduleResolution', 'node',
