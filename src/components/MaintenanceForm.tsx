@@ -63,8 +63,8 @@ function getModels(cat: string) {
   return []
 }
 
-export default function MaintenanceForm() {
-  const [open, setOpen] = useState(false)
+export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [previews, setPreviews] = useState<string[]>([])
@@ -181,13 +181,13 @@ export default function MaintenanceForm() {
 
   return (
     <section id="maintenance" className="w-full" dir="rtl">
-      <h2 className="text-2xl font-black text-white text-center mb-6 cursor-pointer select-none flex items-center justify-center gap-3 group" onClick={() => setOpen(!open)}>
-        <Wrench size={24} className="text-amber-400 transition-transform group-hover:rotate-[20deg] group-active:rotate-45 icon-interactive" style={{ animation: 'floatSoft 3s infinite ease-in-out' }} />
+      <button type="button" className="w-full text-2xl font-black text-white text-center mb-6 select-none flex items-center justify-center gap-3 group bg-transparent border-0 cursor-pointer" aria-expanded={open} aria-controls="maintenance-form-content" onClick={() => setOpen(!open)}>
+        <Wrench size={24} className="text-amber-400 transition-transform group-hover:rotate-[20deg] group-active:rotate-45 icon-interactive" />
         <span>طلب صيانة</span>
         <ChevronDown size={22} className="text-amber-400 transition-transform" style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)' }} />
-      </h2>
+      </button>
 
-      <div style={{ overflow: 'hidden', maxHeight: open ? '6000px' : '0', transition: 'max-height 0.6s ease, opacity 0.4s ease', opacity: open ? 1 : 0 }}>
+      <div id="maintenance-form-content" style={{ overflow: 'hidden', maxHeight: open ? '6000px' : '0', transition: 'max-height 0.6s ease, opacity 0.4s ease', opacity: open ? 1 : 0 }}>
         {!success ? (
           <div className="rounded-[24px] border border-white/5 bg-[#0a0f18]/80 p-6 md:p-8 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] space-y-5">
 
