@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { useRef } from 'react'
 
 const image = '/images/iphone-official/iphone-18-pro-max-burgundy-finish.png'
@@ -27,8 +27,8 @@ export default function MaintenanceExplodedPhone() {
   const coreOpacity = useTransform(scrollYProgress, [0, 0.4, 0.52, 0.75], [0, 0, 1, 1])
   const coreY = useTransform(scrollYProgress, [0, 0.4, 0.52, 0.75], [24, 24, -12, -12])
 
-  const motionValue = (value: number | ReturnType<typeof useTransform>) => prefersReducedMotion ? 0 : value
-  const staticOpacity = (value: ReturnType<typeof useTransform>) => prefersReducedMotion ? 1 : value
+  const motionValue = (value: MotionValue<number>): number | MotionValue<number> => prefersReducedMotion ? 0 : value
+  const staticOpacity = (value: MotionValue<number>): number | MotionValue<number> => prefersReducedMotion ? 1 : value
 
   return (
     <div
