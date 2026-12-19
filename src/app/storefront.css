@@ -202,3 +202,60 @@ main { min-height: 60vh; }
 #contact .contact-link-card:hover, #contact .social-media-card:hover { transform: translateY(-3px); }
 #contact .contact-info span, #contact .social-media-meta small { color: var(--store-muted); }
 @media (max-width: 680px) { #contact { width: min(100% - 28px, 1360px); padding-block: 24px 80px; } }
+
+
+/* Product-stage motion: two layers, pointer-driven only on fine pointers. */
+.boox-hero-product { perspective: 1200px; transform-style: preserve-3d; }
+.boox-hero-disc {
+  transform: translateZ(-52px) scale(.9);
+  background: radial-gradient(circle at 50% 46%, #34353a 0, #1b1c20 54%, transparent 72%);
+}
+
+.boox-hero-image {
+  width: min(88%, 560px);
+  position: relative;
+  z-index: 2;
+  transform: translateZ(48px);
+  filter: drop-shadow(0 32px 52px rgb(0 0 0 / 32%));
+}
+.boox-hero-orbit {
+  position: absolute;
+  z-index: 1;
+  inset: 8% 7%;
+  border: 1px solid rgb(245 245 247 / 24%);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: rotateX(66deg) rotateZ(-24deg);
+  opacity: .52;
+  animation: boox-orbit-turn 28s linear 1.1s infinite;
+}
+.boox-hero-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1px solid rgb(245 245 247 / 9%);
+  border-radius: 50%;
+  transform: rotateZ(40deg);
+}
+.boox-hero-orbit-dot {
+  position: absolute;
+  inset-block-start: 12%;
+  inset-inline-start: 18%;
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--store-white);
+  box-shadow: 0 0 16px rgb(245 245 247 / 70%);
+}
+@keyframes boox-orbit-turn {
+  from { transform: rotateX(66deg) rotateZ(-24deg); }
+  to { transform: rotateX(66deg) rotateZ(336deg); }
+}
+@media (max-width: 680px) {
+  .boox-hero-orbit { inset: 12% 4%; }
+  .boox-hero-disc { transform: translateZ(-28px) scale(.86); }
+  .boox-hero-image { transform: translateZ(24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boox-hero-orbit { animation: none !important; }
+}

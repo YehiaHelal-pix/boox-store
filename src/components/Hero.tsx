@@ -30,7 +30,7 @@ export default function Hero() {
         const rect = tiltNode.getBoundingClientRect()
         const x = (pointerX - rect.left) / rect.width - 0.5
         const y = (pointerY - rect.top) / rect.height - 0.5
-        tiltNode.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`
+        tiltNode.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`
       })
     }
     const resetTilt = () => { tiltNode.style.transform = '' }
@@ -68,23 +68,24 @@ export default function Hero() {
   return (
     <section id="home" className="boox-hero" dir={en ? 'ltr' : 'rtl'} aria-labelledby="home-title">
       <div className="boox-hero-copy">
-        <p className="boox-hero-brand">{en ? 'BOOX STORE · APPLE EXPERIENCE' : 'بوكس ستور · عالم Apple'}</p>
+        <p className="boox-hero-brand">{en ? 'BOOX STORE · APPLE EXPERIENCE' : 'بوكس ستور · اختار براحتك'}</p>
         <h1 id="home-title">
-          {en ? <>Your next device,<br /><span className="boox-hero-highlight">chosen with care.</span></> : <>جهازك القادم،<br /><span className="boox-hero-highlight">اختيار على راحتك.</span></>}
+          {en ? <>Your next device,<br /><span className="boox-hero-highlight">chosen with care.</span></> : <>الآيفون اللي نفسك فيه،<br /><span className="boox-hero-highlight">اختاره على مزاجك.</span></>}
         </h1>
         <p className="boox-hero-description">
-          {en ? 'Explore available Apple devices, compare your options, or send us a repair request.' : 'استكشف أجهزة Apple المتاحة، قارن اختياراتك، أو أرسل طلب صيانة لجهازك.'}
+          {en ? 'Explore available Apple devices, compare your options, or send us a repair request.' : 'لفّ على الأجهزة المتاحة وقارن براحتك. محتاج صيانة؟ ابعتلنا تفاصيل جهازك من هنا.'}
         </p>
         <div className="boox-hero-actions">
           <Link ref={primaryAction} href="/products" className="boox-primary-action">
-            {en ? 'Browse devices' : 'تسوّق الأجهزة'} <ArrowLeft size={18} aria-hidden="true" />
+            {en ? 'Browse devices' : 'شوف الأجهزة'} <ArrowLeft size={18} aria-hidden="true" />
           </Link>
           <Link href="/maintenance" className="boox-secondary-action">
-            <Wrench size={17} aria-hidden="true" /> {en ? 'Request repair' : 'اطلب صيانة'}
+            <Wrench size={17} aria-hidden="true" /> {en ? 'Request repair' : 'عايز صيانة؟'}
           </Link>
         </div>
       </div>
       <div ref={heroProduct} className="boox-hero-product" aria-label={en ? 'iPhone 18 Pro in burgundy' : 'iPhone 18 Pro باللون البرغندي'}>
+        <div className="boox-hero-orbit" aria-hidden="true"><span className="boox-hero-orbit-dot" /></div>
         <div className="boox-hero-disc" />
         <Image
           src="/images/iphone-official/iphone-18-pro-hero-burgundy.jpg"
