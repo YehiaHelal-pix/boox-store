@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://booxstore.dev/sitemap.xml
-
-Disallow: /admin
-Disallow: /api
