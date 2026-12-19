@@ -67,6 +67,7 @@ main { min-height: 60vh; }
 .boox-product-grid { gap: 16px; }
 .boox-product-card { padding: 10px; border-color: var(--store-line); border-radius: var(--store-radius); background: var(--store-surface); box-shadow: none; transition: transform 220ms ease; }
 .boox-product-card:hover { transform: translateY(-4px); }
+.boox-product-card:hover .boox-product-image { transform: scale(1.035); }
 .boox-product-image-wrap { height: clamp(210px, 23vw, 310px); background: var(--store-surface-raised); }
 .boox-product-copy h3 { color: var(--store-white); }
 .boox-product-specs span { background: var(--store-surface-raised); color: var(--store-muted); }
@@ -145,11 +146,16 @@ main { min-height: 60vh; }
 }
 @media (max-width: 680px) {
  .boox-header-inner { min-height: 62px; grid-template-columns: auto minmax(0,1fr) auto; }
- .boox-header-link, .boox-search { display: none; }
+ .boox-header-link { display: none; }
+ .boox-search { display: block; width: 100%; }
+ .boox-brand > span { display: none; }
+ .boox-brand { width: 34px; overflow: hidden; }
+ .boox-header-inner { grid-template-columns: 34px minmax(80px,1fr) auto; gap: 10px; }
+ .boox-search-pill { min-height: 38px; gap: 7px; padding-inline: 9px; font-size: 12px; }
  .boox-brand { font-size: 14px; }
  .boox-brand-logo { width: 32px; height: 32px; }
  .boox-header-icon, .boox-language-mark { width: 34px; height: 34px; }
- .boox-hero, .boox-service-section { width: min(100% - 28px, 1360px); }
+ .boox-hero, .boox-service-section, #contact { width: min(100% - 28px, 1360px); }
  .boox-hero { min-height: auto; padding-block: 28px 54px; grid-template-columns: 1fr; gap: 0; }
  .boox-hero-product { order: -1; min-height: 310px; margin-block-end: 8px; }
  .boox-hero-disc { width: min(88%, 320px); }
@@ -182,7 +188,17 @@ main { min-height: 60vh; }
  .boox-mobile-nav { display: flex; }
  body { padding-block-end: 82px; }
 }
+@media (max-width: 380px) { .boox-language-mark { display: none; } }
 @media (prefers-reduced-motion: reduce) {
  .boox-hero-copy, .boox-hero-product, .boox-maintenance-copy, .boox-maintenance-visual { animation: none !important; }
  .boox-product-card, .product-card, .boox-service-tile, .boox-primary-action, .boox-secondary-action { transition: none !important; }
 }
+.boox-announcement-bar { position: relative; z-index: 80; padding: 9px 16px; border-block-end: 1px solid var(--store-line); text-align: center; font-size: 12px; font-weight: 600; line-height: 1.5; }
+#contact { width: min(100% - 48px, 1360px); margin-inline: auto; padding-block: 40px 100px; }
+#contact .section-title-lg { margin-block-end: 24px; color: var(--store-white); font: 800 clamp(32px, 4.5vw, 52px)/1.2 var(--font-headline), sans-serif; text-align: start; }
+#contact .neon-underline { background: none; color: inherit; -webkit-text-fill-color: currentColor; text-shadow: none; }
+#contact .contact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 12px; }
+#contact .contact-link-card, #contact .social-media-card { min-height: 110px; border: 1px solid var(--store-line); border-radius: 20px; background: var(--store-surface); color: var(--store-white); transition: transform 180ms ease; }
+#contact .contact-link-card:hover, #contact .social-media-card:hover { transform: translateY(-3px); }
+#contact .contact-info span, #contact .social-media-meta small { color: var(--store-muted); }
+@media (max-width: 680px) { #contact { width: min(100% - 28px, 1360px); padding-block: 24px 80px; } }
