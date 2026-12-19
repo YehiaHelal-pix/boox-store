@@ -11,7 +11,7 @@ export default function MaintenanceExplodedPhone() {
   const prefersReducedMotion = useReducedMotion()
   const { scrollYProgress } = useScroll({
     target: sceneRef,
-    offset: ['start 84%', 'end 16%'],
+    offset: ['start start', 'end start'],
   })
 
   const baseOpacity = useTransform(scrollYProgress, [0, 0.03, 0.16, 0.3], [1, 1, 0.18, 0.08])
