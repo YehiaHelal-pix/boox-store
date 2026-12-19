@@ -12,40 +12,72 @@ import type { SupportLanguage } from '@/types/database'
 
 type Lang = SupportLanguage
 
+function variantIndex(seed: string, count: number): number {
+  let hash = 2166136261
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0) % count
+}
+
+function naturalChoice(lang: Lang, seed: string, ar: readonly string[], en: readonly string[]): string {
+  const options = lang === 'ar' ? ar : en
+  return options[variantIndex(seed, options.length)] ?? options[0] ?? ''
+}
+
 /** Picks the Arabic or English copy for the customer's language. */
 export function pick(lang: Lang, ar: string, en: string): string {
   return lang === 'ar' ? ar : en
 }
 
-export function greetingReply(lang: Lang): string {
-  return pick(
+export function greetingReply(lang: Lang, seed = ''): string {
+  return naturalChoice(
     lang,
-    'أهلاً بيك في بوكس ستور، أقدر أساعدك إزاي؟ اسألني عن سعر جهاز، توفره، حالة طلبك، أو أي خدمة من خدماتنا.',
-    'Welcome to Boox Store. How can I help? You can ask me about a device price, availability of a color and storage, your order status, or repair, installments and delivery.',
+    seed,
+    [
+      'أهلاً بيك في بوكس ستور. قولّي محتاج تعرف إيه؟',
+      'يا أهلاً وسهلاً بيك. بتدور على جهاز معين ولا عندك استفسار عن طلب؟',
+      'أهلاً بيك، تحت أمرك. اسألني عن الأجهزة أو أي خدمة في المتجر.',
+    ],
+    [
+      'Welcome to Boox Store. What can I help you with?',
+      'Hello, good to have you here. Are you looking for a device or asking about an order?',
+      'Welcome. Ask me about our devices, availability or store services.',
+    ],
   )
 }
 
-export function thanksReply(lang: Lang): string {
-  return pick(
+export function thanksReply(lang: Lang, seed = ''): string {
+  return naturalChoice(
     lang,
-    'العفو، تحت أمرك. لو حابب تسأل عن حاجة تانية أنا معاك.',
-    "You're welcome. If you need anything else, I'm here.",
+    seed,
+    [
+      'العفو، تحت أمرك. في حاجة تانية أساعدك فيها؟',
+      'ولا يهمك، أنا معاك لو محتاج أي تفاصيل تانية.',
+      'تسلم، وأي استفسار تاني ابعتهولي.',
+    ],
+    [
+      "You're welcome. Is there anything else I can help with?",
+      "No problem. Send me another question whenever you need.",
+      "Glad to help. Let me know if you need any other details.",
+    ],
   )
 }
 
 export function askPhoneReply(lang: Lang): string {
   return pick(
     lang,
-    'علشان أتابع طلبك، ابعتلي رقم التليفون اللي سجلت بيه الطلب ورقم الطلب اللي بيبدأ بـ BX- لو معاك.',
-    'To check your order, please send the phone number you used for the order.',
+    'علشان أراجع الطلب الصح، ابعتلي رقم الموبايل اللي سجلت بيه ورقم الطلب اللي بيبدأ بـ BX-.',
+    'To find the right order, send the phone number used at checkout and the order reference starting with BX-.',
   )
 }
 
 export function askModelReply(lang: Lang): string {
   return pick(
     lang,
-    'بتسأل عن أنهي موديل؟ اكتب اسمه، ولو محدد مساحة أو لون قولي عليهم كمان.',
-    'Which model are you asking about? Write it like "iPhone 18 Pro Max", with storage and color if you like.',
+    'تمام، تقصد أنهي جهاز أو موديل؟ اكتبلي اسمه، ولو محدد السعة أو اللون قولّي عليهم كمان.',
+    'Which device or model do you mean? Send its name, and include the storage or colour if you have one in mind.',
   )
 }
 
@@ -98,16 +130,24 @@ export function noOrdersReply(lang: Lang): string {
 export function noPriceReply(lang: Lang): string {
   return pick(
     lang,
-    'السعر مش ظاهر عندي دلوقتي، فحوّلت سؤالك لفريق المتجر علشان يراجعوا السعر المسجل ويردوا عليك.',
-    'The price of this device is set by the store team. I have passed your request to them, and they will send you the price shortly.',
+    'السعر مش متاح للعرض من هنا، فحوّلت سؤالك لفريق المتجر علشان يراجعوا طلبك.',
+    'The store controls whether this price can be shown. I have passed your request to the store team for review.',
+  )
+}
+
+export function clarificationReply(lang: Lang): string {
+  return pick(
+    lang,
+    'معلش، عايز أتأكد إني فاهمك صح. تقصد تسأل عن سعر جهاز، ولا توفره، ولا طلب أو صيانة؟',
+    "I want to make sure I understood you correctly. Are you asking about a device price, availability, an order, or a repair?",
   )
 }
 
 export function unknownReply(lang: Lang): string {
   return pick(
     lang,
-    'معلش، مش قادر أحدد الإجابة من المعلومات المتاحة. وصلت المحادثة لفريق المتجر بكل اللي اتقال علشان يراجعوها ويردوا عليك.',
-    "Sorry, I didn't quite understand your question. I have handed your conversation to the store team, and someone will reply shortly.",
+    'لسه مش قادر أحدد قصدك بدقة، فحوّلت المحادثة لفريق المتجر علشان يتابع معاك. كل التفاصيل اللي كتبتها ظاهرة لهم.',
+    "I still can't identify your request accurately, so I've handed the conversation to the store team. They can see the details you've shared.",
   )
 }
 
@@ -118,24 +158,32 @@ export function shopHoursReply(hours: string, lang: Lang): string {
 export function installmentsHandoffReply(lang: Lang): string {
   return pick(
     lang,
-    'تفاصيل التقسيط بتختلف حسب الجهاز، وفريق المتجر هو اللي بيأكدها. وصلت طلبك ليهم مع تفاصيل المحادثة علشان يراجعوه ويردوا عليك.',
-    'Installments are arranged by the store team — they set the bank, down payment, duration and monthly amount per device. I have passed your request to them, and they will send you the details shortly.',
+    'التقسيط محتاج تأكيد من المتجر حسب الجهاز والجهة الممولة. وصلت سؤالك للإدارة بكل تفاصيله، وهيكملوا معاك هنا.',
+    'Installment terms need confirmation from the store for the device and finance provider. Your request is with the store team, and they can continue here.',
+  )
+}
+
+export function priceNegotiationHandoffReply(lang: Lang): string {
+  return pick(
+    lang,
+    'السعر النهائي أو أي خصم محتاج موافقة المتجر. وصلت طلبك للإدارة علشان تراجع إمكانية الخصم على النسخة اللي بتسأل عنها.',
+    'The final price or any discount needs the store team’s approval. I have passed your request to them to review the configuration you asked about.',
   )
 }
 
 export function repairHandoffReply(lang: Lang): string {
   return pick(
     lang,
-    'تمام، وصلت طلب الصيانة لفريق المتجر مع تفاصيل المشكلة. هيحددوا التكلفة والميعاد بعد ما يراجعوا الطلب.',
-    'Done — I have recorded your repair request and passed it to the store team. They will reply with the cost and timing after inspection.',
+    'تمام، سجلت تفاصيل العطل وحولتها لفريق الصيانة. هيحتاجوا يراجعوا حالة الجهاز قبل تحديد التكلفة أو الميعاد.',
+    'I have recorded the issue and passed it to the repair team. They need to review the device condition before confirming cost or timing.',
   )
 }
 
 export function tradeHandoffReply(lang: Lang): string {
   return pick(
     lang,
-    'تمام، وصلت طلب الاستبدال لفريق المتجر. هيحتاجوا يعاينوا الجهاز قبل ما يقدروا يحددوا تقييمه.',
-    'Done — I have recorded your trade-in request. The final valuation happens after a physical inspection of the device, and the store team will reply with the offer.',
+    'تمام، وصلت تفاصيل جهازك لفريق الاستبدال. التقييم النهائي بيتحدد بعد معاينة الجهاز.',
+    'I have passed your device details to the trade-in team. The final valuation is determined after the device is inspected.',
   )
 }
 

@@ -216,14 +216,16 @@ export async function getOrderWithProduct(id: string) {
 export async function submitOrderPaymentProof(
   orderNumber: string,
   customerPhone: string,
+  paymentMethod: 'vodafone_cash' | 'instapay',
   transactionReference: string,
   receiptUrl: string,
 ): Promise<OrderRow | null> {
   return queryOne<OrderRow>(`
     UPDATE public.orders
     SET payment_status = 'waiting_confirmation',
-        payment_transaction_reference = $3,
-        payment_receipt_url = $4,
+        payment_method = $3,
+        payment_transaction_reference = $4,
+        payment_receipt_url = $5,
         payment_rejection_reason = NULL,
         payment_verified_by = NULL,
         payment_verified_at = NULL,
@@ -232,7 +234,7 @@ export async function submitOrderPaymentProof(
       AND customer_phone = $2
       AND payment_status IN ('not_submitted', 'rejected')
     RETURNING *
-  `, [orderNumber, customerPhone, transactionReference, receiptUrl]);
+  `, [orderNumber, customerPhone, paymentMethod, transactionReference, receiptUrl]);
 }
 
 export async function reviewOrderPayment(
@@ -242,23 +244,47 @@ export async function reviewOrderPayment(
   rejectionReason: string | null,
 ): Promise<OrderRow | null> {
   return queryOne<OrderRow>(`
-    UPDATE public.orders
-    SET payment_status = $2,
-        payment_rejection_reason = $4,
-        payment_verified_by = CASE WHEN $2 = 'verified' THEN $3 ELSE NULL END,
-        payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
-        status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
-        updated_at = now()
-    WHERE id = $1 AND payment_status = 'waiting_confirmation'
-    RETURNING *
+    WITH updated AS (
+      UPDATE public.orders
+      SET payment_status = $2,
+          payment_rejection_reason = $4,
+          payment_verified_by = CASE WHEN $2 = 'verified' THEN $3 ELSE NULL END,
+          payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
+          status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
+          updated_at = now()
+      WHERE id = $1 AND payment_status = 'waiting_confirmation'
+      RETURNING *
+    ), audit AS (
+      INSERT INTO public.admin_activity_log (action, entity_type, entity_id, new_data)
+      SELECT
+        CASE WHEN $2 = 'verified' THEN 'verify_order_payment' ELSE 'reject_order_payment' END,
+        'order',
+        updated.id::text,
+        to_jsonb(updated)
+      FROM updated
+      RETURNING entity_id
+    )
+    SELECT updated.*
+    FROM updated
+    INNER JOIN audit ON audit.entity_id = updated.id::text
   `, [orderId, decision, adminUserId, rejectionReason]);
 }
 
 export async function getCustomerPaymentTracking(orderNumber: string, customerPhone: string): Promise<CustomerPaymentTracking | null> {
   return queryOne<CustomerPaymentTracking>(`
-    SELECT order_number, status, payment_status, payment_rejection_reason, created_at, updated_at
-    FROM public.orders
-    WHERE order_number = $1 AND customer_phone = $2
+    SELECT
+      o.order_number,
+      o.status,
+      o.payment_status,
+      o.payment_rejection_reason,
+      o.created_at,
+      o.updated_at,
+      o.total_price,
+      o.quantity,
+      p.name AS product_name
+    FROM public.orders o
+    LEFT JOIN public.products p ON p.id = o.product_id
+    WHERE o.order_number = $1 AND o.customer_phone = $2
   `, [orderNumber, customerPhone]);
 }
 

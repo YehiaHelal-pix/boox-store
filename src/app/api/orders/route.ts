@@ -50,7 +50,10 @@ export async function POST(request: NextRequest) {
       return jsonError('رقم الهاتف غير صحيح', 400)
     }
 
-    const quantity = Math.max(1, Number(body.quantity ?? 1))
+    const quantity = body.quantity ?? 1
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 2_147_483_647) {
+      return jsonError('الكمية غير صحيحة', 400)
+    }
 
     // SECURITY: the total is computed server-side from the product's real
     // price — the client's total_price is never trusted (price tampering).
@@ -58,8 +61,14 @@ export async function POST(request: NextRequest) {
     // the amount manually before marking the order paid.
     let totalPrice: number | null = null
     if (body.product_id) {
-      const product = await queryOne<{ price: number | string | null; price_on_inquiry: boolean | null }>(
-        `SELECT price, price_on_inquiry FROM public.products WHERE id = $1`,
+      const product = await queryOne<{
+        price: number | string | null
+        price_on_inquiry: boolean | null
+        is_available: boolean | null
+        is_visible: boolean | null
+      }>(
+        `SELECT price, price_on_inquiry, is_available, is_visible
+         FROM public.products WHERE id = $1`,
         [body.product_id],
       )
 
@@ -67,8 +76,19 @@ export async function POST(request: NextRequest) {
         return jsonError('المنتج غير موجود', 400)
       }
 
+      if (!product.is_available || !product.is_visible) {
+        return jsonError('المنتج غير متاح للطلب حاليًا', 409)
+      }
+
       if (!product.price_on_inquiry) {
-        totalPrice = (toNumber(product.price) ?? 0) * quantity
+        const price = toNumber(product.price)
+        if (price === null || !Number.isFinite(price) || price < 0) {
+          return jsonError('سعر المنتج غير صالح للطلب', 409)
+        }
+        totalPrice = price * quantity
+        if (!Number.isFinite(totalPrice) || totalPrice > 9_999_999_999.99) {
+          return jsonError('قيمة الطلب تتجاوز الحد المسموح', 400)
+        }
       }
     }
 

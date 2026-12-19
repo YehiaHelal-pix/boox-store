@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:support": "node scripts/test-support-engine.cjs"
   },
   "dependencies": {
     "@neondatabase/auth": "^0.7.0-beta",

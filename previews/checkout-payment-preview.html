@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boox Store — Checkout Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#11141b;--panel2:#171b24;--line:#282e39;--text:#f5f6f8;--muted:#929baa;--accent:#f5f6f8;--good:#35c98a;--shadow:0 24px 70px #0008}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#29324766,transparent 36%),var(--bg);color:var(--text);font-family:Arial,"IBM Plex Sans Arabic",sans-serif;min-height:100vh;transition:.25s}
+body.light{color-scheme:light;--bg:#f3f4f6;--panel:#fff;--panel2:#f7f8fa;--line:#e4e7ec;--text:#15171b;--muted:#687180;--accent:#111827;--shadow:0 24px 70px #29344718;background:radial-gradient(ellipse at 78% 0%,#dbe6f866,transparent 36%),var(--bg)}
+button,input{font:inherit}button{cursor:pointer}.top{max-width:1160px;margin:auto;padding:26px 24px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--panel)}.brand b{font-size:21px;letter-spacing:-.6px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.tools{display:flex;gap:8px}.tool{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 13px;border-radius:13px}
+main{max-width:1160px;margin:26px auto 80px;padding:0 24px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.8px;text-transform:uppercase}.heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:26px}.heading h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.5px;margin:9px 0}.heading p{color:var(--muted);margin:0}.secure{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.secure svg{width:17px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);gap:22px;align-items:start}.stack{display:grid;gap:16px}.card{border:1px solid var(--line);background:var(--panel);border-radius:23px;padding:24px;box-shadow:var(--shadow)}.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.cardhead h2{font-size:17px;margin:0}.step{color:var(--muted);font-size:12px}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}.method{border:1px solid var(--line);border-radius:18px;padding:17px;background:var(--panel2);color:var(--text);text-align:right;min-height:116px;transition:.2s}.method.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.methodtop{display:flex;justify-content:space-between;align-items:center}.brandlogo{font-weight:800;font-size:15px;letter-spacing:-.3px}.brandlogo.voda{color:#e33b4b}.brandlogo.insta{color:#6f8cff}.radio{width:17px;height:17px;border:1px solid var(--muted);border-radius:50%;display:grid;place-items:center}.active .radio:after{content:"";width:9px;height:9px;background:var(--accent);border-radius:50%}.method p{font-size:12px;color:var(--muted);margin:14px 0 0}
+.numberbox{margin-top:18px;border:1px solid var(--line);background:var(--panel2);border-radius:18px;padding:18px}.numberlabel{font-size:12px;color:var(--muted);margin-bottom:9px}.numberrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.number{font-size:clamp(21px,3vw,29px);font-weight:800;letter-spacing:1.2px;direction:ltr}.copy{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:12px;font-size:12px;white-space:nowrap}.hint{font-size:12px;color:var(--muted);line-height:1.8;margin:13px 0 0}
+.formgrid{display:grid;gap:15px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}.field input{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:14px;outline:none}.field input:focus{border-color:var(--muted)}.upload{border:1px dashed var(--line);border-radius:16px;padding:20px;text-align:center;background:var(--panel2);color:var(--muted)}.upload strong{display:block;color:var(--text);font-size:13px;margin:8px}.upload input{max-width:100%;font-size:12px}.note{border-radius:14px;background:#35c98a12;border:1px solid #35c98a38;padding:13px;color:var(--muted);font-size:12px;line-height:1.8}
+.summary{position:sticky;top:20px}.product{display:flex;align-items:center;gap:13px;padding-bottom:18px;border-bottom:1px solid var(--line)}.device{width:66px;height:76px;border-radius:15px;background:linear-gradient(145deg,#7771a7,#24223d 55%,#08090d);display:grid;place-items:center;font-size:26px}.product b{font-size:14px}.product small{display:block;color:var(--muted);margin-top:6px}.rows{display:grid;gap:14px;margin:20px 0}.row{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}.row strong{color:var(--text)}.total{padding-top:17px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.total strong{font-size:24px;letter-spacing:-.5px}.confirm{margin-top:18px;width:100%;padding:16px;border:0;border-radius:15px;background:#f5f6f8;color:#08090d;font-weight:800;font-size:14px;transition:.2s}.light .confirm{background:#111827;color:white}.confirm:hover{transform:translateY(-2px)}.foot{font-size:11px;color:var(--muted);text-align:center;line-height:1.8;margin-top:14px}.demo{position:fixed;bottom:15px;left:15px;padding:9px 13px;border:1px solid #e7b75a66;background:#e7b75a16;color:#d5a74d;border-radius:12px;font-size:11px;backdrop-filter:blur(12px)}
+.toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-20px);opacity:0;background:var(--panel);border:1px solid var(--line);padding:12px 18px;border-radius:13px;transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:780px){.top{padding:18px}.brand b{font-size:18px}main{margin:16px auto 50px;padding:0 15px}.heading{align-items:start;gap:10px;flex-direction:column}.layout{grid-template-columns:1fr}.summary{position:static;grid-row:1}.card{padding:19px;border-radius:19px}.methods{gap:9px}.method{padding:14px;min-height:105px}.numberrow{align-items:start;flex-direction:column}.copy{width:100%}.secure{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><div class="mark"></div><div><b>Boox Store</b><small>PREMIUM APPLE EXPERIENCE</small></div></div>
+ <div class="tools"><button class="tool" id="theme">الوضع الفاتح</button><button class="tool" id="lang">EN</button></div>
+</header>
+<main>
+ <div class="heading"><div><div class="eyebrow">SECURE CHECKOUT · BOOX STORE</div><h1 id="title">إتمام الدفع</h1><p id="subtitle">خطوة أخيرة وتكون طلباتك عندنا.</p></div><div class="secure">◈ <span id="secure">بياناتك محمية أثناء الإرسال</span></div></div>
+ <div class="layout">
+  <div class="stack">
+   <section class="card">
+    <div class="cardhead"><h2 id="choose">اختار طريقة التحويل</h2><span class="step">01 / 02</span></div>
+    <div class="methods">
+     <button class="method active" data-method="vodafone"><div class="methodtop"><span class="brandlogo voda">vodafone cash</span><span class="radio"></span></div><p id="vdesc">تحويل مباشر من محفظة فودافون كاش</p></button>
+     <button class="method" data-method="instapay"><div class="methodtop"><span class="brandlogo insta">instaPay</span><span class="radio"></span></div><p id="idesc">تحويل لحظي من تطبيق إنستا باي</p></button>
+    </div>
+    <div class="numberbox"><div class="numberlabel" id="sendto">حوّل المبلغ إلى الرقم التالي</div><div class="numberrow"><div class="number" id="number">01113614021</div><button class="copy" id="copy">نسخ الرقم</button></div><p class="hint" id="hint">تأكد من اسم المستلم داخل تطبيق الدفع قبل تأكيد التحويل. لا ترسل أي مبلغ قبل مراجعة بيانات المستلم.</p></div>
+   </section>
+   <section class="card">
+    <div class="cardhead"><h2 id="proof">إثبات التحويل</h2><span class="step">02 / 02</span></div>
+    <div class="formgrid">
+     <div class="field"><label id="refLabel" for="reference">رقم العملية / المرجع</label><input id="reference" placeholder="أدخل رقم العملية كما يظهر في التطبيق" maxlength="160"></div>
+     <div class="field"><label id="phoneLabel" for="phone">رقم الهاتف المسجل بالطلب</label><input id="phone" type="tel" placeholder="01xxxxxxxxx" dir="ltr"></div>
+     <label class="upload"><span>↥</span><strong id="uploadTitle">ارفع صورة إيصال التحويل</strong><span id="uploadSub">PNG أو JPG أو WEBP · حتى 4MB</span><br><input id="receipt" type="file" accept="image/png,image/jpeg,image/webp"></label>
+     <div class="note" id="pending">بعد إرسال الإثبات، سيظل الطلب «بانتظار تأكيد الدفع من المتجر». لن يتم اعتباره مدفوعًا إلا بعد مراجعة الإدارة.</div>
+    </div>
+   </section>
+  </div>
+  <aside class="card summary">
+   <div class="cardhead"><h2 id="summaryTitle">ملخص الطلب</h2><span class="step">BX-1048 · DEMO</span></div>
+   <div class="product"><div class="device">▯</div><div><b id="product">iPhone Pro Max</b><small id="variant">256GB · Burgundy</small></div></div>
+   <div class="rows"><div class="row"><span id="subtotal">قيمة المنتجات</span><strong>84,999 ج.م</strong></div><div class="row"><span id="delivery">التوصيل</span><strong id="deliveryVal">يحدد لاحقًا</strong></div><div class="row"><span id="discount">الخصم</span><strong>—</strong></div></div>
+   <div class="total"><span id="totalLabel">الإجمالي المستحق</span><strong>84,999 <small style="font-size:12px">EGP</small></strong></div>
+   <button class="confirm" id="submit">تأكيد إرسال إثبات الدفع</button>
+   <p class="foot" id="foot">هذه معاينة تفاعلية فقط. لا يتم إرسال بيانات أو إنشاء طلب حقيقي.</p>
+  </aside>
+ </div>
+</main>
+<div class="demo">DEMO PREVIEW · بيانات تجريبية</div><div class="toast" id="toast">تم نسخ الرقم</div>
+<script>
+const $=id=>document.getElementById(id);let method='vodafone',en=false;
+document.querySelectorAll('.method').forEach(b=>b.addEventListener('click',()=>{method=b.dataset.method;document.querySelectorAll('.method').forEach(x=>x.classList.toggle('active',x===b));}));
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('number').textContent);$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1600)}catch{$('toast').textContent='انسخ الرقم يدويًا: '+$('number').textContent;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}};
+$('theme').onclick=()=>{document.body.classList.toggle('light');$('theme').textContent=document.body.classList.contains('light')?'الوضع الداكن':'الوضع الفاتح'};
+$('lang').onclick=()=>{en=!en;document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';$('lang').textContent=en?'ع':'EN';$('title').textContent=en?'Complete payment':'إتمام الدفع';$('subtitle').textContent=en?'One final step and your order is ready.':'خطوة أخيرة وتكون طلباتك عندنا.';$('choose').textContent=en?'Choose transfer method':'اختار طريقة التحويل';$('vdesc').textContent=en?'Transfer from Vodafone Cash wallet':'تحويل مباشر من محفظة فودافون كاش';$('idesc').textContent=en?'Instant transfer using InstaPay':'تحويل لحظي من تطبيق إنستا باي';$('sendto').textContent=en?'Transfer the amount to this number':'حوّل المبلغ إلى الرقم التالي';$('copy').textContent=en?'Copy number':'نسخ الرقم';$('hint').textContent=en?'Verify the recipient name in your payment app before sending.':'تأكد من اسم المستلم داخل تطبيق الدفع قبل تأكيد التحويل.';$('proof').textContent=en?'Transfer proof':'إثبات التحويل';$('refLabel').textContent=en?'Transaction reference':'رقم العملية / المرجع';$('phoneLabel').textContent=en?'Order phone number':'رقم الهاتف المسجل بالطلب';$('uploadTitle').textContent=en?'Upload transfer receipt':'ارفع صورة إيصال التحويل';$('uploadSub').textContent=en?'PNG, JPG or WEBP · up to 4MB':'PNG أو JPG أو WEBP · حتى 4MB';$('pending').textContent=en?'After submission, the order remains pending store confirmation. It is not marked paid until the team reviews it.':'بعد إرسال الإثبات، سيظل الطلب «بانتظار تأكيد الدفع من المتجر». لن يتم اعتباره مدفوعًا إلا بعد مراجعة الإدارة.';$('summaryTitle').textContent=en?'Order summary':'ملخص الطلب';$('subtotal').textContent=en?'Items subtotal':'قيمة المنتجات';$('delivery').textContent=en?'Delivery':'التوصيل';$('deliveryVal').textContent=en?'To be confirmed':'يحدد لاحقًا';$('discount').textContent=en?'Discount':'الخصم';$('totalLabel').textContent=en?'Total due':'الإجمالي المستحق';$('submit').textContent=en?'Submit payment proof':'تأكيد إرسال إثبات الدفع';$('foot').textContent=en?'Interactive demo only. No data is sent and no real order is created.':'هذه معاينة تفاعلية فقط. لا يتم إرسال بيانات أو إنشاء طلب حقيقي.'};
+$('submit').onclick=()=>{const msg=en?'Demo only — the live payment flow is not connected in this preview.':'هذه معاينة فقط — لم يتم إرسال بيانات أو إثبات دفع حقيقي.';$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)};
+</script>
+</body></html>
