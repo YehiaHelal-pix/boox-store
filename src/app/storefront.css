@@ -259,3 +259,8 @@ main { min-height: 60vh; }
 @media (prefers-reduced-motion: reduce) {
   .boox-hero-orbit { animation: none !important; }
 }
+
+.boox-hero h1 { max-width: 13ch; font-size: clamp(44px, 5.2vw, 72px); line-height: 1.12; }
+@media (max-width: 680px) {
+  .boox-hero h1 { max-width: none; font-size: clamp(40px, 10.5vw, 56px); }
+}
