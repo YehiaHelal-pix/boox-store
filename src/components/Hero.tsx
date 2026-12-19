@@ -70,7 +70,7 @@ export default function Hero() {
       <div className="boox-hero-copy">
         <p className="boox-hero-brand">{en ? 'BOOX STORE · APPLE EXPERIENCE' : 'بوكس ستور · اختار براحتك'}</p>
         <h1 id="home-title">
-          {en ? <>Your next device,<br /><span className="boox-hero-highlight">chosen with care.</span></> : <>آيفونك،<br /><span className="boox-hero-highlight">اختاره على مزاجك.</span></>}
+          {en ? <>Your next device,<br /><span className="boox-hero-highlight">chosen with care.</span></> : <>آيفونك الجاي،<br /><span className="boox-hero-highlight">على مزاجك.</span></>}
         </h1>
         <p className="boox-hero-description">
           {en ? 'Explore available Apple devices, compare your options, or send us a repair request.' : 'لفّ على الأجهزة المتاحة وقارن براحتك. محتاج صيانة؟ ابعتلنا تفاصيل جهازك من هنا.'}
