@@ -264,3 +264,13 @@ main { min-height: 60vh; }
 @media (max-width: 680px) {
   .boox-hero h1 { max-width: none; font-size: clamp(40px, 10.5vw, 56px); }
 }
+
+/* Let the full product silhouette read clearly inside the orbit. */
+.boox-hero-product { min-height: clamp(460px, 44vw, 620px); }
+.boox-hero-image { width: min(72%, 500px); aspect-ratio: auto; }
+.boox-hero-orbit { inset: 4% 2%; border-color: rgb(245 245 247 / 32%); animation-duration: 20s; }
+@media (max-width: 680px) {
+  .boox-hero-product { min-height: clamp(300px, 92vw, 390px); }
+  .boox-hero-image { width: min(70%, 320px); }
+  .boox-hero-orbit { inset: 6% 1%; }
+}

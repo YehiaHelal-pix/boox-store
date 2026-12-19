@@ -88,8 +88,8 @@ export default function Hero() {
         <div className="boox-hero-orbit" aria-hidden="true"><span className="boox-hero-orbit-dot" /></div>
         <div className="boox-hero-disc" />
         <Image
-          src="/images/iphone-official/iphone-18-pro-hero-burgundy.jpg"
-          alt={en ? 'iPhone 18 Pro in burgundy' : 'الجزء الخلفي من iPhone 18 Pro بلون برغندي'}
+          src="/images/iphone-official/iphone-18-pro-hero-2up.jpg"
+          alt={en ? 'iPhone 18 Pro from the front and back, in burgundy' : 'iPhone 18 Pro من الأمام والخلف بلون برغندي'}
           width={768}
           height={512}
           priority
