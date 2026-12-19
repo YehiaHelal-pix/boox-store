@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { get } from '@vercel/blob'
-import { logAdminActivity } from '@/lib/admin-activity'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { getOrderWithProduct, reviewOrderPayment } from '@/lib/supabase/queries'
@@ -67,12 +66,6 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       body.decision === 'rejected' ? rejectionReason : null,
     )
     if (!updated) return jsonError('الطلب غير موجود أو لا ينتظر مراجعة إثبات الدفع', 409)
-    await logAdminActivity({
-      action: body.decision === 'verified' ? 'verify_order_payment' : 'reject_order_payment',
-      entityType: 'order',
-      entityId: id,
-      newData: updated as unknown as Record<string, unknown>,
-    })
     return NextResponse.json(updated)
   } catch (error) {
     return fail(error)

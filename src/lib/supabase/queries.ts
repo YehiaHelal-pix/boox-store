@@ -244,15 +244,29 @@ export async function reviewOrderPayment(
   rejectionReason: string | null,
 ): Promise<OrderRow | null> {
   return queryOne<OrderRow>(`
-    UPDATE public.orders
-    SET payment_status = $2,
-        payment_rejection_reason = $4,
-        payment_verified_by = CASE WHEN $2 = 'verified' THEN $3 ELSE NULL END,
-        payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
-        status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
-        updated_at = now()
-    WHERE id = $1 AND payment_status = 'waiting_confirmation'
-    RETURNING *
+    WITH updated AS (
+      UPDATE public.orders
+      SET payment_status = $2,
+          payment_rejection_reason = $4,
+          payment_verified_by = CASE WHEN $2 = 'verified' THEN $3 ELSE NULL END,
+          payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
+          status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
+          updated_at = now()
+      WHERE id = $1 AND payment_status = 'waiting_confirmation'
+      RETURNING *
+    ), audit AS (
+      INSERT INTO public.admin_activity_log (action, entity_type, entity_id, new_data)
+      SELECT
+        CASE WHEN $2 = 'verified' THEN 'verify_order_payment' ELSE 'reject_order_payment' END,
+        'order',
+        updated.id::text,
+        to_jsonb(updated)
+      FROM updated
+      RETURNING entity_id
+    )
+    SELECT updated.*
+    FROM updated
+    INNER JOIN audit ON audit.entity_id = updated.id::text
   `, [orderId, decision, adminUserId, rejectionReason]);
 }
 
