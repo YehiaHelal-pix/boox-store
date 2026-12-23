@@ -1,16 +1,21 @@
 'use client'
 
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { useRef } from 'react'
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
+import { useRef, useState } from 'react'
 
 export default function MaintenanceExplodedPhone() {
   const sceneRef = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
+  const [phase, setPhase] = useState(0)
   const { scrollYProgress } = useScroll({
     target: sceneRef,
     offset: ['start end', 'end start'],
   })
 
+  useMotionValueEvent(scrollYProgress, 'change', value => {
+    const next = value < 0.11 ? 0 : value < 0.23 ? 1 : value < 0.36 ? 2 : value < 0.47 ? 3 : 4
+    setPhase(previous => previous === next ? previous : next)
+  })
   const cameraX = useTransform(scrollYProgress, [0, 0.025, 0.105, 0.62], [0, 0, -76, -76])
   const cameraY = useTransform(scrollYProgress, [0, 0.025, 0.105, 0.62], [0, 0, -82, -82])
   const cameraR = useTransform(scrollYProgress, [0, 0.025, 0.105, 0.62], [0, 0, -14, -14])
@@ -153,6 +158,10 @@ export default function MaintenanceExplodedPhone() {
         </svg>
       </div>
       <div className="boox-explode-product-label">
+        <div className="boox-explode-progress" aria-label="مراحل التفكيك">
+          {[0, 1, 2, 3, 4].map(step => <span key={step} data-active={reduceMotion || step <= phase} />)}
+        </div>
+        <span className="boox-explode-phase" aria-live="off">{['الجهاز مغلق', 'فصل الكاميرا', 'فصل الشاشة', 'فصل الغطاء', 'كشف المكونات الداخلية'][phase]}</span>
         <span>iPhone 18 Pro Max · تفكيك هندسي</span>
         <span className="boox-explode-scroll-hint">{reduceMotion ? 'عرض تقني ثابت للجهاز' : 'اسحب الصفحة وشوف كل طبقة بتطلع لوحدها'}</span>
       </div>
