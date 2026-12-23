@@ -192,6 +192,7 @@ export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOp
           <div className="repair-panel">
 
             {/* Customer Info */}
+            <div className="repair-intro"><span className="repair-index">01</span><div><h3>بيانات التواصل</h3><p>خلّينا نعرف نتواصل معاك بخصوص طلبك.</p></div></div>
             <div className="repair-fields grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label className={lc}>الاسم الكامل *</label><input className={fc} placeholder="اسمك الكريم" value={name} onChange={e => setName(e.target.value)} /></div>
               <div><label className={lc}>رقم الهاتف *</label><input type="tel" className={fc} placeholder="01xxxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)} /></div>
@@ -201,7 +202,7 @@ export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOp
             {/* Device Section */}
             <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <Smartphone size={18} className="text-amber-400 animate-pulse" />
+                <span className="repair-index">02</span><Smartphone size={18} className="text-amber-400" />
                 <h3 className="text-base font-black text-white">بيانات الجهاز</h3>
               </div>
 
@@ -235,7 +236,7 @@ export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOp
             {/* Problem Section */}
             <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <AlertTriangle size={18} className="text-rose-400 icon-interactive"  />
+                <span className="repair-index">03</span><AlertTriangle size={18} className="text-rose-400" />
                 <h3 className="text-base font-black text-white">ما المشكلة؟</h3>
               </div>
 
@@ -252,7 +253,7 @@ export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOp
             {/* Repair Details */}
             <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <Wrench size={18} className="text-cyan-400 icon-interactive"  />
+                <span className="repair-index">04</span><Wrench size={18} className="text-cyan-400" />
                 <h3 className="text-base font-black text-white">تفاصيل الصيانة</h3>
               </div>
 
