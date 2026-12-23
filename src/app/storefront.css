@@ -625,3 +625,14 @@ main { min-height: 60vh; }
   .boox-maintenance-form #maintenance-form-content [class~="grid-cols-3"] > button { min-height: 72px; }
   .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] > button { min-height: 76px; }
 }
+
+@media (min-width: 681px) {
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-2"] { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-6"] { grid-template-columns: repeat(6,minmax(0,1fr)) !important; }
+}
+@media (max-width: 680px) {
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-2"],
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] { grid-template-columns: 1fr !important; }
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-6"] { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+}
