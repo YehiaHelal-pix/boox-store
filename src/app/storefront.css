@@ -535,3 +535,93 @@ main { min-height: 60vh; }
 .boox-explode-screen { clip-path: polygon(54% 15%,82% 15%,84% 17%,86% 20%,86% 77%,84% 80%,82% 83%,55% 83%,53% 81%,52% 78%,52% 20%,53% 17%); }
 .boox-explode-camera { clip-path: polygon(19% 16%,47% 16%,50% 18%,51% 21%,51% 34%,49% 36%,20% 36%,17% 34%,16% 21%,17% 18%); }
 @media (max-width: 900px) { .boox-maintenance-hero { min-height: 0; } }
+
+/* Repair form controls */
+.boox-maintenance-form #maintenance-form-content > div:first-child {
+  border-color: var(--store-line) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(145deg,#111318,#0c0d10) !important;
+}
+.boox-maintenance-form #maintenance-form-content [class~="grid-cols-3"] > button {
+  min-height: 78px;
+  padding: 12px 8px !important;
+  border: 1px solid var(--store-line) !important;
+  border-radius: 15px !important;
+  background: #14161b !important;
+  color: #b7b8c1 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease, transform 180ms ease !important;
+}
+.boox-maintenance-form #maintenance-form-content [class~="grid-cols-3"] > button:hover {
+  border-color: rgb(245 245 247 / 25%) !important;
+  background: #1a1c22 !important;
+  color: #f5f5f7 !important;
+  transform: translateY(-2px) !important;
+}
+.boox-maintenance-form #maintenance-form-content [class~="grid-cols-3"] > button[class*="border-amber-400/40"] {
+  border-color: rgb(255 188 70 / 58%) !important;
+  background: rgb(255 188 70 / 10%) !important;
+  color: #ffd27a !important;
+  box-shadow: inset 0 0 0 1px rgb(255 188 70 / 12%), 0 10px 28px rgb(255 188 70 / 7%) !important;
+}
+.boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] > button {
+  min-height: 88px;
+  border: 1px solid var(--store-line) !important;
+  border-radius: 16px !important;
+  background: #14161b !important;
+  color: #d1d1d8 !important;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease !important;
+}
+.boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] > button:hover { transform: translateY(-2px) !important; border-color: rgb(245 245 247 / 26%) !important; }
+.boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] > button[class*="border-cyan-400/40"] {
+  border-color: rgb(100 225 244 / 52%) !important;
+  background: rgb(60 196 222 / 9%) !important;
+  box-shadow: inset 0 0 0 1px rgb(100 225 244 / 10%) !important;
+}
+.boox-maintenance-form #maintenance-form-content input,
+.boox-maintenance-form #maintenance-form-content select,
+.boox-maintenance-form #maintenance-form-content textarea {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid rgb(245 245 247 / 12%) !important;
+  border-radius: 13px !important;
+  background: #17191e !important;
+  color: var(--store-white) !important;
+  font: 500 14px/1.5 var(--font-body),sans-serif !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%) !important;
+}
+.boox-maintenance-form #maintenance-form-content textarea { min-height: 88px; resize: vertical; }
+.boox-maintenance-form #maintenance-form-content input:focus,
+.boox-maintenance-form #maintenance-form-content select:focus,
+.boox-maintenance-form #maintenance-form-content textarea:focus {
+  outline: none;
+  border-color: rgb(143 220 255 / 58%) !important;
+  box-shadow: 0 0 0 3px rgb(143 220 255 / 9%) !important;
+}
+.boox-maintenance-form #maintenance-form-content select option { background: #17191e; color: #f5f5f7; }
+.boox-maintenance-form #maintenance-form-content label[for="maint-gallery"],
+.boox-maintenance-form #maintenance-form-content label[for="maint-camera"] {
+  min-height: 54px;
+  border-color: rgb(245 245 247 / 20%) !important;
+  border-radius: 15px !important;
+  background: rgb(255 255 255 / 2%) !important;
+  color: #b9bbc5 !important;
+}
+.boox-maintenance-form #maintenance-form-content button[class*="bg-gradient-to-l"] {
+  min-height: 58px;
+  border: 0 !important;
+  border-radius: 17px !important;
+  background: linear-gradient(105deg,#d8f2fb,#f5f5f7 52%,#b9d9e9) !important;
+  color: #111318 !important;
+  box-shadow: 0 14px 36px rgb(143 220 255 / 13%) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease !important;
+}
+.boox-maintenance-form #maintenance-form-content button[class*="bg-gradient-to-l"]:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 18px 44px rgb(143 220 255 / 20%) !important;
+}
+@media (max-width: 680px) {
+  .boox-maintenance-form #maintenance-form-content [class~="grid-cols-3"] > button { min-height: 72px; }
+  .boox-maintenance-form #maintenance-form-content [class~="sm:grid-cols-3"] > button { min-height: 76px; }
+}
