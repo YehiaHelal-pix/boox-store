@@ -902,3 +902,14 @@ body > .boox-search .boox-island .boox-search-open { min-height:46px; }
  body > .boox-search .boox-island { min-height:42px; }
  body > .boox-search .boox-search-open { min-height:40px; }
 }
+
+/* Reserve a separate row for the floating search on every viewport. */
+.boox-header { padding-block-start:calc(62px + env(safe-area-inset-top, 0px)); }
+body > .boox-search { top:calc(8px + env(safe-area-inset-top, 0px)) !important; }
+@supports (padding: max(0px)) {
+ body > .boox-search { width:min(330px, calc(100vw - 32px)) !important; }
+ body > .boox-search:focus-within { width:min(480px, calc(100vw - 24px)) !important; }
+}
+@media(max-width:680px) {
+ .boox-header { padding-block-start:calc(54px + env(safe-area-inset-top, 0px)); }
+}
