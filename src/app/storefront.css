@@ -1064,3 +1064,10 @@ html[data-theme='light'] .boox-hero { color:var(--store-white); }
 .boox-product-page .product-stage-image.is-zoomed img { transform:scale(1.45); }
 .boox-product-page .product-stage-thumbs button:focus-visible,.boox-product-page .product-stage button:focus-visible { outline:2px solid #648ef2; outline-offset:2px; }
 @media(prefers-reduced-motion:reduce) { .boox-product-page .product-stage-image img { animation:none; transition:none; } }
+
+.boox-explode-progress { display:flex; gap:5px; justify-content:center; }
+.boox-explode-progress span { width:20px; height:3px; border-radius:4px; background:#8994a644; transition:background .2s,width .2s; }
+.boox-explode-progress span[data-active=true] { background:#80cce6; width:27px; }
+.boox-explode-phase { font-size:12px; font-weight:700; color:var(--store-muted); }
+.boox-maintenance-visual .boox-explode-product-label { gap:8px; }
+@media(prefers-reduced-motion:reduce) { .boox-explode-progress span { transition:none; } }
