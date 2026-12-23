@@ -21,7 +21,6 @@ export default function ProductPage() {
   const router = useRouter()
   const identifier = params.id
   const [product, setProduct] = useState<Product | null>(null)
-  const [activeImage, setActiveImage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'specs' | 'trade'>('specs')
@@ -113,14 +112,6 @@ export default function ProductPage() {
   }, [identifier])
 
   const productImages = useMemo(() => (product?.images ?? []).filter(Boolean), [product])
-
-  const nextImage = () => {
-    setActiveImage((prev) => (prev + 1) % productImages.length)
-  }
-
-  const prevImage = () => {
-    setActiveImage((prev) => (prev - 1 + productImages.length) % productImages.length)
-  }
 
   if (loading) {
     return (
@@ -387,12 +378,12 @@ export default function ProductPage() {
                 <div className="text-2xl font-black text-[var(--neon-cyan)]">{english ? "Request a quote" : "اسأل على السعر"}</div>
               ) : (
                 <div className="flex items-end gap-3">
-                  <div className="text-4xl font-black text-[var(--neon-cyan)]">{product.price.toLocaleString('ar-EG')} جنيه</div>
+                  <div className="text-4xl font-black text-[var(--neon-cyan)]">{product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'جنيه'}</div>
                   {product.original_price ? <div className="pb-1 text-lg text-gray-500 line-through">{product.original_price.toLocaleString('ar-EG')} جنيه</div> : null}
                 </div>
               )}
               <div className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-bold ${product.in_stock ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                {product.in_stock ? 'متاح الآن' : 'غير متاح حاليًا'}
+                {product.in_stock ? (english ? 'Available now' : 'متاح الآن') : (english ? 'Currently unavailable' : 'غير متاح حاليًا')}
               </div>
             </div>
 
