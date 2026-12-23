@@ -820,8 +820,8 @@ html[data-theme='light'] .catalog-page :is(.ppc-empty-text,.ppc-empty-icon,.cata
 
 /* Centered interactive search island */
 .boox-header-inner { position:relative; grid-template-columns:auto minmax(0,1fr) auto; }
-.boox-header-inner .boox-search { position:absolute; left:50%; transform:translateX(-50%); width:clamp(150px,23vw,330px); z-index:120; }
-.boox-header-inner .boox-search:focus-within { width:clamp(260px,34vw,480px); }
+.boox-search { position:absolute; left:50%; transform:translateX(-50%); width:clamp(150px,23vw,330px); z-index:120; }
+.boox-search:focus-within { width:clamp(260px,34vw,480px); }
 .boox-island { min-height:44px; padding:0 16px; border:1px solid #ffffff26; border-radius:28px; background:#08090d; color:#f5f5f7; box-shadow:inset 0 1px 1px #ffffff20,0 5px 18px #0003; transition:box-shadow .25s ease, border-color .25s ease; }
 .boox-island .boox-search-open { flex:1; min-height:44px; color:#d0d2da; text-align:start; }
 .boox-island .island-search-icon { color:#b5c9f9; flex-shrink:0; }
@@ -832,12 +832,12 @@ html[data-theme='light'] .catalog-page :is(.ppc-empty-text,.ppc-empty-icon,.cata
 .boox-search .boox-search-results { border-radius:22px; background:var(--store-surface); box-shadow:0 18px 48px #0003; }
 html[data-theme='light'] .boox-island { background:#171921; }
 @media(max-width:1100px) {
- .boox-header-inner .boox-search { width:clamp(130px,19vw,220px); }
- .boox-header-inner .boox-search:focus-within { width:min(420px,48vw); }
+ .boox-search { width:clamp(130px,19vw,220px); }
+ .boox-search:focus-within { width:min(420px,48vw); }
 }
 @media(max-width:680px) {
- .boox-header-inner .boox-search { width:min(42vw,210px); }
- .boox-header-inner .boox-search:focus-within { width:calc(100vw - 32px); }
+ .boox-search { width:min(42vw,210px); }
+ .boox-search:focus-within { width:calc(100vw - 32px); }
  .boox-island { min-height:38px; padding:0 10px; gap:6px; font-size:12px; }
  .boox-island .boox-search-open,.boox-island input { min-height:38px; }
 }
@@ -846,12 +846,12 @@ html[data-theme='light'] .boox-island { background:#171921; }
 
 /* Floating search island */
 .boox-header { z-index:100; }
-.boox-header-inner .boox-search {
+.boox-search {
  position:fixed; top:max(15px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
  width:clamp(190px,22vw,330px); z-index:130; transition:width .32s cubic-bezier(.2,.8,.2,1);
 }
-.boox-header-inner .boox-search:focus-within { width:min(480px,46vw); }
-.boox-header-inner .boox-island {
+.boox-search:focus-within { width:min(480px,46vw); }
+.boox-island {
  position:relative; min-height:46px; border-radius:999px; background:#090a0e;
  border:1px solid #ffffff26; color:#f5f5f7;
  box-shadow:0 8px 22px #0003, inset 0 1px 1px #ffffff24,0 0 0 4px #0000000b;
@@ -867,16 +867,16 @@ html[data-theme='light'] .boox-island { background:#171921; }
 .boox-island button:focus-visible,.boox-island input:focus-visible { outline:2px solid #8caaff; outline-offset:2px; }
 @media(max-width:1100px) {
  .boox-header { padding-block-start:58px; }
- .boox-header-inner .boox-search,.boox-header-inner .boox-search:focus-within { top:max(7px,env(safe-area-inset-top)); width:min(300px,70vw); }
- .boox-header-inner .boox-search:focus-within { width:min(480px,calc(100vw - 28px)); }
+ .boox-search,.boox-search:focus-within { top:max(7px,env(safe-area-inset-top)); width:min(300px,70vw); }
+ .boox-search:focus-within { width:min(480px,calc(100vw - 28px)); }
  .boox-header-inner { min-height:60px; }
 }
 @media(max-width:680px) {
  .boox-header { padding-block-start:54px; }
- .boox-header-inner .boox-search { width:min(270px,72vw); }
- .boox-header-inner .boox-island { min-height:42px; font-size:14px; padding-inline:14px; }
+ .boox-search { width:min(270px,72vw); }
+ .boox-island { min-height:42px; font-size:14px; padding-inline:14px; }
  .boox-island .boox-search-open,.boox-island input { min-height:40px; }
  .boox-header-inner { min-height:54px; }
  .boox-search-result { min-height:48px; }
 }
-@media(prefers-reduced-motion:reduce) { .boox-header-inner .boox-search { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .boox-search { transition:none; } }
