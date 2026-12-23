@@ -1000,3 +1000,21 @@ html[data-theme='light'] #contact .contact-icon-wrap {
  #contact :is(.social-media-card,.contact-link-card) { transition:none; }
  #contact .contact-icon-wrap { animation:none !important; }
 }
+
+
+/* Checkout presentation */
+.boox-payment { --pay-surface:#171a22; --pay-field:#202530; --pay-text:#f2f4f8; --pay-muted:#b7bfce; --pay-line:#394151; color:var(--pay-text); padding-inline:16px; }
+html[data-theme='light'] .boox-payment { --pay-surface:#fff; --pay-field:#f3f5f9; --pay-text:#18202d; --pay-muted:#505c6e; --pay-line:#d3dae5; }
+.boox-payment .payment-panel { background:var(--pay-surface) !important; color:var(--pay-text); border:1px solid var(--pay-line); border-radius:26px; }
+.boox-payment .payment-heading { background:linear-gradient(125deg,color-mix(in srgb,#6985df 12%,var(--pay-surface)),var(--pay-surface)); border-color:var(--pay-line); }
+.boox-payment .payment-heading h1 { font-family:var(--font-headline),sans-serif; letter-spacing:-.03em; }
+.boox-payment .payment-eyebrow { color:#728de0; }
+.boox-payment :is(.payment-body,.payment-heading) :is(.text-\\[var\\(--text-muted\\)\\],.text-\\[var\\(--text-primary\\)\\]) { color:var(--pay-muted); }
+.boox-payment .payment-methods button { min-height:88px; background:var(--pay-field); border-color:var(--pay-line); color:var(--pay-text); }
+.boox-payment .payment-methods button[aria-pressed=true] { border-color:#788fe0; box-shadow:0 0 0 2px #788fe033; }
+.boox-payment .payment-proof :is(input:not([type=file]),label > span) { background:var(--pay-field); color:var(--pay-text); border-color:var(--pay-line); min-height:52px; }
+.boox-payment .payment-proof input:focus-visible { outline:2px solid #718ce3; outline-offset:2px; }
+.boox-payment .payment-proof label { color:var(--pay-text); }
+.boox-payment .payment-body > div { border-color:var(--pay-line); }
+.boox-payment .payment-body .text-\\[var\\(--text-muted\\)\\] { color:var(--pay-muted); }
+@media(max-width:600px) { .boox-payment .payment-panel { border-radius:20px; } .boox-payment .payment-body { padding:18px; gap:20px; } }
