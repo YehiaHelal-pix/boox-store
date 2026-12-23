@@ -816,3 +816,29 @@ html[data-theme='light'] .catalog-page :is(.ppc-empty-title,.catalog-filter-head
 html[data-theme='light'] .catalog-page :is(.ppc-empty-text,.ppc-empty-icon,.catalog-check-label span,.catalog-filter-chevron) { color:#454b58 !important; -webkit-text-fill-color:currentColor; opacity:1; }
 .catalog-load-error { padding:32px; text-align:center; color:var(--store-white); }
 .catalog-load-error button { margin-top:12px; padding:8px 18px; border:1px solid var(--store-line); border-radius:12px; }
+
+
+/* Centered interactive search island */
+.boox-header-inner { position:relative; grid-template-columns:auto minmax(0,1fr) auto; }
+.boox-header-inner .boox-search { position:absolute; left:50%; transform:translateX(-50%); width:clamp(150px,23vw,330px); z-index:120; }
+.boox-header-inner .boox-search:focus-within { width:clamp(260px,34vw,480px); }
+.boox-island { min-height:44px; padding:0 16px; border:1px solid #ffffff26; border-radius:28px; background:#08090d; color:#f5f5f7; box-shadow:inset 0 1px 1px #ffffff20,0 5px 18px #0003; transition:box-shadow .25s ease, border-color .25s ease; }
+.boox-island .boox-search-open { flex:1; min-height:44px; color:#d0d2da; text-align:start; }
+.boox-island .island-search-icon { color:#b5c9f9; flex-shrink:0; }
+.boox-island.is-expanded { border-color:#738edc; box-shadow:0 0 0 3px #718df329,0 12px 32px #0004; }
+.boox-island input { min-width:0; min-height:44px; color:#fff; }
+.boox-island input::placeholder { color:#b9bdcb; opacity:1; }
+.boox-island .boox-search-clear { width:30px; height:30px; color:#fff; border-color:#ffffff30; flex-shrink:0; }
+.boox-search .boox-search-results { border-radius:22px; background:var(--store-surface); box-shadow:0 18px 48px #0003; }
+html[data-theme='light'] .boox-island { background:#171921; }
+@media(max-width:1100px) {
+ .boox-header-inner .boox-search { width:clamp(130px,19vw,220px); }
+ .boox-header-inner .boox-search:focus-within { width:min(420px,48vw); }
+}
+@media(max-width:680px) {
+ .boox-header-inner .boox-search { width:min(42vw,210px); }
+ .boox-header-inner .boox-search:focus-within { width:calc(100vw - 32px); }
+ .boox-island { min-height:38px; padding:0 10px; gap:6px; font-size:12px; }
+ .boox-island .boox-search-open,.boox-island input { min-height:38px; }
+}
+@media(prefers-reduced-motion:reduce) { .boox-island { transition:none; } }
