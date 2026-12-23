@@ -14,7 +14,6 @@ export default function MaintenanceExplodedPhone() {
     offset: ['start start', 'end start'],
   })
 
-  const baseOpacity = useTransform(scrollYProgress, [0, 0.03, 0.16, 0.3], [1, 1, 0.18, 0.08])
   const cameraX = useTransform(scrollYProgress, [0, 0.06, 0.16, 0.75], [0, 0, -72, -72])
   const cameraY = useTransform(scrollYProgress, [0, 0.06, 0.16, 0.75], [0, 0, -74, -74])
   const cameraRotation = useTransform(scrollYProgress, [0, 0.06, 0.16, 0.75], [0, 0, -13, -13])
@@ -28,7 +27,6 @@ export default function MaintenanceExplodedPhone() {
   const coreY = useTransform(scrollYProgress, [0, 0.4, 0.52, 0.75], [24, 24, -12, -12])
 
   const motionValue = (value: MotionValue<number>): number | MotionValue<number> => prefersReducedMotion ? 0 : value
-  const staticOpacity = (value: MotionValue<number>): number | MotionValue<number> => prefersReducedMotion ? 1 : value
 
   return (
     <div
@@ -39,11 +37,8 @@ export default function MaintenanceExplodedPhone() {
     >
       <div className="boox-explode-halo" aria-hidden="true" />
       <div className="boox-explode-stage" aria-hidden="true">
-        <motion.div className="boox-explode-base" style={{ opacity: staticOpacity(baseOpacity) }}>
-          <Image src={image} alt="" fill priority sizes="(max-width: 680px) 72vw, 34vw" className="boox-explode-image" />
-        </motion.div>
         <motion.div className="boox-explode-piece boox-explode-back" style={{ x: motionValue(shellX), y: motionValue(shellY), rotateY: motionValue(shellRotation) }}>
-          <Image src={image} alt="" fill sizes="(max-width: 680px) 72vw, 34vw" className="boox-explode-image" />
+          <Image src={image} alt="" fill priority sizes="(max-width: 680px) 72vw, 34vw" className="boox-explode-image" />
         </motion.div>
         <motion.div className="boox-explode-piece boox-explode-screen" style={{ x: motionValue(screenX), y: motionValue(screenY), rotateY: motionValue(screenRotation) }}>
           <Image src={image} alt="" fill sizes="(max-width: 680px) 72vw, 34vw" className="boox-explode-image" />

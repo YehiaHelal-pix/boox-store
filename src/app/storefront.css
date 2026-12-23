@@ -499,3 +499,21 @@ main { min-height: 60vh; }
 @media (prefers-reduced-motion: reduce) {
   .boox-explode-halo, .boox-maintenance-step { animation: none; }
 }
+
+/* Keep the device itself as the visual, without the rectangular product board. */
+.boox-maintenance-hero { min-height: min(560px, calc(100svh - 210px)); }
+.boox-maintenance-page { padding-block-start: clamp(24px, 3vw, 38px); }
+.boox-explode-base { display: none; }
+.boox-explode-piece {
+  border: 0;
+  border-radius: 0;
+  background: #e7e6e2;
+  box-shadow: none;
+  filter: drop-shadow(0 24px 38px rgb(0 0 0 / 34%));
+}
+.boox-explode-back { clip-path: polygon(19% 12%, 49% 12%, 55% 15%, 57% 20%, 57% 78%, 54% 83%, 50% 86%, 19% 86%, 15% 83%, 13% 78%, 13% 20%, 16% 15%); }
+.boox-explode-screen { clip-path: polygon(55% 12%, 82% 12%, 86% 15%, 89% 20%, 89% 78%, 86% 84%, 82% 87%, 56% 87%, 52% 84%, 50% 78%, 50% 20%, 52% 15%); }
+.boox-explode-camera { clip-path: polygon(19% 14%, 50% 14%, 55% 17%, 56% 23%, 56% 34%, 53% 37%, 20% 37%, 16% 34%, 15% 19%); }
+@media (max-width: 900px) {
+  .boox-maintenance-hero { min-height: 0; }
+}
