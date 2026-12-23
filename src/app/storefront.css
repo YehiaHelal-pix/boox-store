@@ -964,3 +964,39 @@ html[data-theme='light'] .boox-maintenance-form #maintenance-form-content select
 .boox-brand-logo { filter:none; width:40px; height:40px; border-radius:13px; }
 .boox-brand { gap:11px; letter-spacing:-.025em; }
 @media(max-width:680px) { .boox-brand-logo { width:34px; height:34px; } }
+
+
+/* Social icons with adaptive glass surfaces */
+#contact .social-media-icon, #contact .contact-icon-wrap {
+ display:grid; place-items:center; width:52px; height:52px; flex:0 0 52px;
+ border-radius:17px; border:1px solid #ffffff2b;
+ background:linear-gradient(155deg,#ffffff25,#ffffff08);
+ color:#f5f7ff; box-shadow:inset 0 1px 1px #ffffff35,0 6px 16px #0003;
+}
+#contact .social-card-facebook { --social-tint:#4386f5; }
+#contact .social-card-tiktok { --social-tint:#ed547e; }
+#contact .social-card-instagram { --social-tint:#bb65dd; }
+#contact .social-media-icon {
+ background:linear-gradient(150deg,color-mix(in srgb,var(--social-tint) 76%,white),var(--social-tint) 60%,color-mix(in srgb,var(--social-tint) 60%,#101525));
+ color:white;
+}
+#contact .social-media-icon svg { width:26px; height:26px; filter:none; }
+#contact .social-media-card, #contact .contact-link-card {
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#contact .social-media-card:hover, #contact .contact-link-card:hover {
+ transform:translateY(-3px); box-shadow:0 12px 26px #0002;
+}
+html[data-theme='light'] #contact :is(.social-media-card,.contact-link-card) {
+ background:#fff; color:#202838; border-color:#d4dbe6;
+}
+html[data-theme='light'] #contact :is(.social-media-meta small,.contact-info span) { color:#505b6d; }
+html[data-theme='light'] #contact .contact-icon-wrap {
+ background:linear-gradient(150deg,#f7faff,#dbe6f7); color:#245e9e; border-color:#c5d3e6; box-shadow:inset 0 1px 1px #fff,0 4px 12px #253d6020;
+}
+.boox-brand-logo, .boox-footer-brand img, .site-footer-brand-logo img { filter:none !important; object-fit:contain; }
+.site-footer-brand-logo img { width:48px; height:48px; }
+@media(prefers-reduced-motion:reduce) {
+ #contact :is(.social-media-card,.contact-link-card) { transition:none; }
+ #contact .contact-icon-wrap { animation:none !important; }
+}
