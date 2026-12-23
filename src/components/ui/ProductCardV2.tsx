@@ -33,9 +33,10 @@ export default function ProductCardV2({ product }: { product: Product }) {
   const imgSrc = product.image_url || '/placeholder-phone.png'
 
   return (
-    <Link href={`/products/${product.slug}`}>
+    <div>
       <div className="product-card group relative rounded-3xl overflow-hidden flex flex-col cursor-pointer">
 
+        <Link href={`/products/${product.slug}`} className="v3-card-link" aria-label={product.name}>
         {/* Image area */}
         <div className="relative h-52 sm:h-60 md:h-64 flex items-center justify-center overflow-hidden bg-[#f5f5f7] rounded-[22px] m-3 border border-white/[0.08] shadow-[inset_0_2px_8px_rgba(0,0,0,0.06)]">
           {/* Subtle Stage Lighting */}
@@ -62,12 +63,13 @@ export default function ProductCardV2({ product }: { product: Product }) {
         </div>
 
 
+        </Link>
         {/* Content */}
         <div className="px-6 pb-6 pt-2 flex flex-col gap-4 relative z-10">
           <div>
-            <h3 className="text-xl font-bold text-white tracking-tight product-title-glow line-clamp-1">
+            <Link href={`/products/${product.slug}`}><h3 className="text-xl font-bold text-white tracking-tight product-title-glow line-clamp-1">
               {product.name}
-            </h3>
+            </h3></Link>
             {/* Specs */}
             <div className="mt-3 flex items-center gap-2 flex-wrap">
               {product.storage_size && (
@@ -86,7 +88,7 @@ export default function ProductCardV2({ product }: { product: Product }) {
           </div>
 
           <div className="flex items-baseline gap-3">
-            {product.price !== null && product.price !== undefined ? (
+            {product.price !== null && product.price !== undefined && !product.price_hidden && !product.price_on_inquiry ? (
               <>
                 <span className="text-2xl font-extrabold price-neon tracking-tight">
                   {formatPrice(product.price)}{' '}
@@ -119,6 +121,6 @@ export default function ProductCardV2({ product }: { product: Product }) {
           </button>
         </div>
       </div>
-    </Link>
+    </div>
   )
 }
