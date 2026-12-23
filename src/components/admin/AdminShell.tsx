@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import './admin-studio.css'
 import Sidebar from '@/components/admin/Sidebar'
 import Topbar from '@/components/admin/Topbar'
 import MobileSidebar from '@/components/admin/MobileSidebar'
@@ -12,7 +13,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen bg-[#06090f] text-white overflow-x-hidden" dir="rtl">
+    <div className="admin-studio flex min-h-screen overflow-x-hidden" dir="rtl">
       <Sidebar />
       <MobileSidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0">

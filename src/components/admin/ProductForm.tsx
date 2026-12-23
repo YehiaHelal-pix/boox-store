@@ -119,6 +119,18 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
     }
   }
 
+  const moveImage = (index: number, direction: number) => {
+    setImages(previous => {
+      const target = index + direction
+      if (target < 0 || target >= previous.length) return previous
+      // The upload endpoint receives existing URLs and new files separately.
+      if (Boolean(previous[index].file) !== Boolean(previous[target].file)) return previous
+      const next = [...previous]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+  }
+
   const removeImage = (id: string) => {
     setImages(prev => {
       const itemToRemove = prev.find(item => item.id === id)
@@ -297,7 +309,9 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
                     {images.map((item, i) => (
                       <div key={item.id} className="relative group aspect-square rounded-2xl overflow-hidden border border-white/5 bg-white/5">
                         <img src={item.url} alt={`Preview ${i}`} className="w-full h-full object-contain p-2" />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <div className="absolute inset-x-0 bottom-0 bg-black/65 flex items-center justify-center gap-1 p-1">
+                           <button type="button" aria-label="تقديم الصورة" disabled={i === 0 || Boolean(images[i - 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, -1)} className="px-2 py-1 text-white disabled:opacity-30">→</button>
+                           <button type="button" aria-label="تأخير الصورة" disabled={i === images.length - 1 || Boolean(images[i + 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, 1)} className="px-2 py-1 text-white disabled:opacity-30">←</button>
                            <button type="button" onClick={() => removeImage(item.id)} className="p-2 rounded-xl bg-rose-500 text-white hover:bg-rose-600 transition-colors">
                               <IoTrashOutline />
                            </button>

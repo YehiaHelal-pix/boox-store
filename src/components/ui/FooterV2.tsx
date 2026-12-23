@@ -5,8 +5,9 @@ import Link from 'next/link'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 
 const links = [
-  { href: '/products', label: 'المنتجات' },
-  { href: '/services', label: 'الخدمات' },
+  { href: '/products', label: 'الأجهزة' },
+  { href: '/maintenance', label: 'الصيانة' },
+  { href: '/services', label: 'الاستبدال' },
   { href: '/support', label: 'الدعم' },
 ]
 
@@ -20,7 +21,7 @@ export default function FooterV2() {
           <span>Boox Store</span>
         </Link>
         <nav className="boox-footer-links" aria-label={en ? 'Store links' : 'روابط المتجر'}>
-          {links.map((link) => <Link key={link.href} href={link.href}>{en ? ({ '/products': 'Products', '/services': 'Services', '/support': 'Support' }[link.href]) : link.label}</Link>)}
+          {links.map((link) => <Link key={link.href} href={link.href}>{en ? ({ '/products': 'Devices', '/maintenance': 'Repair', '/services': 'Trade-in', '/support': 'Support' }[link.href]) : link.label}</Link>)}
         </nav>
       </div>
     </footer>

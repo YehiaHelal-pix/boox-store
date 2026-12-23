@@ -63,8 +63,8 @@ function getModels(cat: string) {
   return []
 }
 
-export default function MaintenanceForm() {
-  const [open, setOpen] = useState(false)
+export default function MaintenanceForm({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [previews, setPreviews] = useState<string[]>([])
@@ -174,46 +174,47 @@ export default function MaintenanceForm() {
     if (camRef.current) camRef.current.value = ''
   }
 
-  const fc = "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-500 outline-none transition-all focus:border-amber-400 focus:bg-amber-400/5 text-sm"
-  const lc = "text-sm font-bold text-gray-400 mb-1.5 block"
+  const fc = "repair-input"
+  const lc = "repair-label"
   const models = getModels(deviceCat)
   const needsManual = ['watch', 'airpods', 'other'].includes(deviceCat)
 
   return (
-    <section id="maintenance" className="w-full" dir="rtl">
-      <h2 className="text-2xl font-black text-white text-center mb-6 cursor-pointer select-none flex items-center justify-center gap-3 group" onClick={() => setOpen(!open)}>
-        <Wrench size={24} className="text-amber-400 transition-transform group-hover:rotate-[20deg] group-active:rotate-45 icon-interactive" style={{ animation: 'floatSoft 3s infinite ease-in-out' }} />
+    <section id="maintenance" className="repair-request w-full" dir="rtl">
+      <button type="button" className="repair-toggle" aria-expanded={open} aria-controls="maintenance-form-content" onClick={() => setOpen(!open)}>
+        <Wrench size={24} className="text-amber-400 transition-transform group-hover:rotate-[20deg] group-active:rotate-45 icon-interactive" />
         <span>طلب صيانة</span>
         <ChevronDown size={22} className="text-amber-400 transition-transform" style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)' }} />
-      </h2>
+      </button>
 
-      <div style={{ overflow: 'hidden', maxHeight: open ? '6000px' : '0', transition: 'max-height 0.6s ease, opacity 0.4s ease', opacity: open ? 1 : 0 }}>
+      <div id="maintenance-form-content" style={{ overflow: 'hidden', maxHeight: open ? '6000px' : '0', transition: 'max-height 0.6s ease, opacity 0.4s ease', opacity: open ? 1 : 0 }}>
         {!success ? (
-          <div className="rounded-[24px] border border-white/5 bg-[#0a0f18]/80 p-6 md:p-8 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] space-y-5">
+          <div className="repair-panel">
 
             {/* Customer Info */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="repair-intro"><span className="repair-index">01</span><div><h3>بيانات التواصل</h3><p>خلّينا نعرف نتواصل معاك بخصوص طلبك.</p></div></div>
+            <div className="repair-fields grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label className={lc}>الاسم الكامل *</label><input className={fc} placeholder="اسمك الكريم" value={name} onChange={e => setName(e.target.value)} /></div>
               <div><label className={lc}>رقم الهاتف *</label><input type="tel" className={fc} placeholder="01xxxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)} /></div>
             </div>
             <div><label className={lc}><MapPin size={14} className="inline ml-1 text-amber-400" />العنوان</label><input className={fc} placeholder="المحافظة - المنطقة - الشارع" value={address} onChange={e => setAddress(e.target.value)} /></div>
 
             {/* Device Section */}
-            <div className="pt-4 border-t border-white/5">
+            <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <Smartphone size={18} className="text-amber-400 animate-pulse" />
+                <span className="repair-index">02</span><Smartphone size={18} className="text-amber-400" />
                 <h3 className="text-base font-black text-white">بيانات الجهاز</h3>
               </div>
 
               <label className={lc}>نوع الجهاز *</label>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
-                {DEVICE_CATEGORIES.map((c, i) => (
+              <div className="repair-device-grid grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
+                {DEVICE_CATEGORIES.map((c) => (
                   <button key={c.value} type="button" onClick={() => { setDeviceCat(c.value); setModel('') }}
                     className={`py-3 rounded-xl text-xs font-bold transition-all border flex flex-col items-center gap-1 ${deviceCat === c.value
                       ? 'bg-amber-400/10 border-amber-400/40 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.15)] scale-105'
                       : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10 hover:scale-[1.02]'}`}
-                    style={{ animation: `fadeInScale 0.3s ease ${i * 0.05}s both` }}>
-                    <span className="text-lg transition-transform hover:scale-125" style={{ animation: 'floatSoft 3s infinite ease-in-out' }}>{c.icon}</span>
+                    aria-pressed={deviceCat === c.value}>
+                    <span className="text-lg transition-transform hover:scale-125" >{c.icon}</span>
                     <span>{c.label}</span>
                   </button>
                 ))}
@@ -233,9 +234,9 @@ export default function MaintenanceForm() {
             </div>
 
             {/* Problem Section */}
-            <div className="pt-4 border-t border-white/5">
+            <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <AlertTriangle size={18} className="text-rose-400 icon-interactive" style={{ animation: 'floatSoft 2s infinite ease-in-out' }} />
+                <span className="repair-index">03</span><AlertTriangle size={18} className="text-rose-400" />
                 <h3 className="text-base font-black text-white">ما المشكلة؟</h3>
               </div>
 
@@ -250,9 +251,9 @@ export default function MaintenanceForm() {
             </div>
 
             {/* Repair Details */}
-            <div className="pt-4 border-t border-white/5">
+            <div className="repair-section">
               <div className="flex items-center gap-2 mb-4">
-                <Wrench size={18} className="text-cyan-400 icon-interactive" style={{ animation: 'floatSoft 3s infinite ease-in-out 0.5s' }} />
+                <span className="repair-index">04</span><Wrench size={18} className="text-cyan-400" />
                 <h3 className="text-base font-black text-white">تفاصيل الصيانة</h3>
               </div>
 
@@ -291,7 +292,7 @@ export default function MaintenanceForm() {
             </div>
 
             {/* Photos */}
-            <div className="pt-4 border-t border-white/5">
+            <div className="repair-section">
               <label className={lc}>📸 صور الجهاز / المشكلة</label>
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <label htmlFor="maint-gallery" className="flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-white/20 bg-white/[0.02] cursor-pointer hover:bg-white/5 hover:border-amber-400/30 transition text-sm font-bold text-gray-400 active:scale-95">
