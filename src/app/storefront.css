@@ -728,3 +728,15 @@ main { min-height: 60vh; }
 @media (prefers-reduced-motion:reduce) {
   .boox-maintenance-step { transition:none; }
 }
+
+
+/* Maintenance panels stay dark in light mode, so keep their copy readable. */
+.boox-maintenance-steps-heading h2,
+.boox-maintenance-step h3 { color: #f5f5f7; }
+.boox-maintenance-steps-heading p { color: #a9e6f7; }
+.boox-maintenance-step p { color: #b8bbc5; }
+.boox-maintenance-step-number { color: rgb(245 245 247 / 16%); }
+.boox-maintenance-form #maintenance-form-content label,
+.boox-maintenance-form #maintenance-form-content [class*="text-muted"] { color: #c2c5cf; }
+.boox-maintenance-form #maintenance-form-content input::placeholder,
+.boox-maintenance-form #maintenance-form-content textarea::placeholder { color: #8e929e; opacity: 1; }
