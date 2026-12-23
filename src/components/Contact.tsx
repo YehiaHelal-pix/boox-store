@@ -75,7 +75,7 @@ export default function Contact() {
 
         {siteConfig.maps_url && <a href={siteConfig.maps_url} target="_blank" rel="noopener noreferrer" className="contact-link-card" style={{ '--hover-color': '#4285f4', animation: 'fadeInUp 0.5s ease 0.2s both' } as CSSProperties}>
           <div className="contact-icon-wrap" style={{ animation: 'floatSoft 3s infinite ease-in-out 0.5s' }}>
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="#9A9AA3" style={{ filter: 'drop-shadow(0 0 4px rgba(96,165,250,0.5))' }}>
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style={{ filter: 'drop-shadow(0 0 4px rgba(96,165,250,0.5))' }}>
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
             </svg>
           </div>
@@ -90,22 +90,22 @@ export default function Contact() {
         <p className="social-wall-title" style={{ animation: 'fadeInDown 0.5s ease both' }}>{en ? 'Follow us' : 'تابعنا على منصات التواصل'}</p>
         <div className="social-media-grid">
           {siteConfig.facebook_url && <SocialCard href={siteConfig.facebook_url} label="Facebook" handle="Boox Store" className="social-card-facebook">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="#9A9AA3">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
               <path d="M13.6 21v-7.4h2.5l.4-3h-2.9V8.7c0-.9.2-1.5 1.5-1.5h1.6V4.5c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3.1z" />
             </svg>
           </SocialCard>}
 
           {siteConfig.tiktok_url && <SocialCard href={siteConfig.tiktok_url} label="TikTok" handle="Boox Store" className="social-card-tiktok">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="#ffffff">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
               <path d="M15.5 3c.4 1.9 1.5 3.2 3.5 3.7V10c-1.6-.1-2.9-.7-4-1.7v6.3a5.6 5.6 0 1 1-5.1-5.6v2.8a2.8 2.8 0 1 0 2.3 2.8V3h3.3z" />
             </svg>
           </SocialCard>}
 
           {siteConfig.instagram_url && <SocialCard href={siteConfig.instagram_url} label="Instagram" handle="Boox Store" className="social-card-instagram">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#9A9AA3" strokeWidth="1.9">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.9">
               <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
               <circle cx="12" cy="12" r="4.25" />
-              <circle cx="17.4" cy="6.6" r="1" fill="#9A9AA3" stroke="none" />
+              <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
             </svg>
           </SocialCard>}
         </div>
@@ -115,7 +115,7 @@ export default function Contact() {
         <div className="site-footer-brandmark">
           <span className="site-footer-brand-wordmark">Boox Store</span>
           <span className="site-footer-brand-logo">
-            <Image src="/assets/boox-logo-outline.png" alt="Boox Store Logo" width={356} height={400} />
+            <Image src="/assets/boox-mark.svg" alt="Boox Store Logo" width={64} height={64} />
           </span>
         </div>
         <p className="site-footer-brand-copy">{en ? 'Your destination for Apple devices and services in Egypt, with responsive service and clear options.' : 'وجهتك لأجهزة وخدمات أبل في مصر، بخدمة سريعة وخيارات واضحة.'}</p>
