@@ -22,12 +22,16 @@ function SocialCard({
   className,
   children,
 }: {
-  href: string
+  href?: string
   label: string
   handle: string
   className: string
   children: ReactNode
 }) {
+  if (!href) return <div className={`social-media-card ${className} is-unavailable`} aria-disabled="true">
+    <span className="social-media-icon">{children}</span>
+    <span className="social-media-meta"><strong>{label}</strong><small>Boox Store</small></span>
+  </div>
   return (
     <a href={href} className={`social-media-card ${className}`} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
       <span className="social-media-icon">{children}</span>
@@ -86,30 +90,30 @@ export default function Contact() {
         </a>}
       </div>
 
-      {(siteConfig.facebook_url || siteConfig.tiktok_url || siteConfig.instagram_url) && <div className="social-wall anim-reveal">
+      <div className="social-wall">
         <p className="social-wall-title" style={{ animation: 'fadeInDown 0.5s ease both' }}>{en ? 'Follow us' : 'تابعنا على منصات التواصل'}</p>
         <div className="social-media-grid">
-          {siteConfig.facebook_url && <SocialCard href={siteConfig.facebook_url} label="Facebook" handle="Boox Store" className="social-card-facebook">
+          <SocialCard href={siteConfig.facebook_url} label="Facebook" handle="Boox Store" className="social-card-facebook">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
               <path d="M13.6 21v-7.4h2.5l.4-3h-2.9V8.7c0-.9.2-1.5 1.5-1.5h1.6V4.5c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3.1z" />
             </svg>
-          </SocialCard>}
+          </SocialCard>
 
-          {siteConfig.tiktok_url && <SocialCard href={siteConfig.tiktok_url} label="TikTok" handle="Boox Store" className="social-card-tiktok">
+          <SocialCard href={siteConfig.tiktok_url} label="TikTok" handle="Boox Store" className="social-card-tiktok">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
               <path d="M15.5 3c.4 1.9 1.5 3.2 3.5 3.7V10c-1.6-.1-2.9-.7-4-1.7v6.3a5.6 5.6 0 1 1-5.1-5.6v2.8a2.8 2.8 0 1 0 2.3 2.8V3h3.3z" />
             </svg>
-          </SocialCard>}
+          </SocialCard>
 
-          {siteConfig.instagram_url && <SocialCard href={siteConfig.instagram_url} label="Instagram" handle="Boox Store" className="social-card-instagram">
+          <SocialCard href={siteConfig.instagram_url} label="Instagram" handle="Boox Store" className="social-card-instagram">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.9">
               <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
               <circle cx="12" cy="12" r="4.25" />
               <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
             </svg>
-          </SocialCard>}
+          </SocialCard>
         </div>
-      </div>}
+      </div>
 
       <div className="site-footer-brand anim-reveal">
         <div className="site-footer-brandmark">
