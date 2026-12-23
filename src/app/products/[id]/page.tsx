@@ -161,12 +161,12 @@ export default function ProductPage() {
             <p className="mt-3 text-gray-400">{product.description || (english ? 'No additional description available.' : 'لا يوجد وصف إضافي للمنتج.')}</p>
 
             {/* Variants Selector */}
-            {product.category === 'iphone' && (() => {
+            {product.model && (() => {
               const variants = allProducts.filter(
                 (p) => 
                   p.is_visible && 
                   p.is_available && 
-                  p.model === product.model
+                  p.category === product.category && p.model === product.model
               );
               
               if (variants.length <= 1) return null;
