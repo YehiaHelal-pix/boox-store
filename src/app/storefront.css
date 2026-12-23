@@ -1047,3 +1047,12 @@ html[data-theme='light'] .boox-hero { color:var(--store-white); }
 @media(max-width:680px) {
  .boox-hero h1 { font-size:clamp(38px,10vw,56px); }
 }
+
+/* Keep product photography in its original colors. */
+.boox-hero .boox-hero-product { background:transparent !important; isolation:isolate; }
+.boox-hero .boox-hero-image {
+ background:transparent !important; mix-blend-mode:normal !important;
+ filter:none !important; border:0 !important; border-radius:0 !important;
+ box-shadow:none !important; object-fit:contain; width:min(100%,560px); height:auto;
+}
+.boox-hero .boox-hero-product::before,.boox-hero .boox-hero-product::after { display:none !important; }
