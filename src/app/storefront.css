@@ -784,3 +784,11 @@ html[data-theme='dark'] .product-stage { background:radial-gradient(ellipse at 5
 .product-stage-thumbs button { background:#ffffff12; transition:transform .2s ease,border-color .2s ease; }
 .product-stage-thumbs button:hover { transform:translateY(-3px); }
 @media(prefers-reduced-motion:reduce) { .product-stage-image img,.product-stage-thumbs button { transition:none; } }
+
+
+/* Readable secondary copy on light product pages */
+html[data-theme='light'] .boox-product-page .boox-product-info :is(.text-gray-400,.text-gray-500,.text-gray-300,.text-white\/70,.text-white\/60,.text-\[var\(--text-muted\)\]) { color:#515560 !important; }
+html[data-theme='light'] .boox-product-page .boox-product-info :is(.text-white,.text-white\/90) { color:#20232b !important; }
+html[data-theme='light'] .boox-product-page .boox-product-info :is(.bg-white\/5,.bg-white\/\[0\.02\],.bg-white\/\[0\.01\]) { background:#f0f1f5 !important; border-color:#d8dbe3 !important; }
+html[data-theme='light'] .boox-product-page .product-stage-top { color:#454b59; opacity:1; }
+html[data-theme='light'] .boox-product-page :is(button,a):focus-visible { outline:2px solid #315fc1; outline-offset:3px; }
