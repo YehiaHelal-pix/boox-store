@@ -85,11 +85,11 @@ export default function Navbar() {
   }
 
   useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node) && !searchValue.trim()) setExpanded(false)
+    function handleOutsideClick(event: PointerEvent) {
+      if (!wrapperRef.current?.contains(event.target as Node)) setExpanded(false)
     }
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('pointerdown', handleOutsideClick)
+    return () => document.removeEventListener('pointerdown', handleOutsideClick)
   }, [searchValue])
 
   return (
@@ -109,10 +109,10 @@ export default function Navbar() {
           </Link>
 
           <div className="boox-search" ref={wrapperRef}>
-            <div className={`boox-search-pill${expanded ? ' is-expanded' : ''}`}>
-              <Search size={18} aria-hidden="true" />
+            <div className={`boox-search-pill boox-island${expanded ? ' is-expanded' : ''}`}>
+              <Search size={18} aria-hidden="true" className="island-search-icon" />
               {!expanded ? (
-                <button type="button" className="boox-search-open" onClick={openSearch}>{language === 'ar' ? 'ابحث عن جهاز' : 'Search devices'}</button>
+                <button type="button" className="boox-search-open" onClick={openSearch} aria-expanded={expanded}>{language === 'ar' ? 'ابحث عن جهاز' : 'Search devices'}</button>
               ) : (
                 <input
                   ref={inputRef}
