@@ -960,3 +960,7 @@ html[data-theme='light'] .boox-maintenance-form #maintenance-form-content select
 .boox-maintenance-form .repair-device-grid > button { transition:border-color .18s,transform .18s !important; }
 .boox-maintenance-form .repair-device-grid > button:hover { border-color:var(--repair-accent) !important; }
 .boox-maintenance-form .repair-device-grid > button[aria-pressed=true] { color:var(--repair-accent) !important; }
+
+.boox-brand-logo { filter:none; width:40px; height:40px; border-radius:13px; }
+.boox-brand { gap:11px; letter-spacing:-.025em; }
+@media(max-width:680px) { .boox-brand-logo { width:34px; height:34px; } }
