@@ -6,7 +6,7 @@ no screenshots/UI/lock screens; no watermark; no cropping. Folder per model, sub
 (`multi` = several colors in one photo, `uncertain` = color not confirmed).
 
 **Status: PARTIAL.** Gallery pass planned 240, downloaded 119, kept 88,
-removed after download 31 net (removal entries incl. documented cross-model moves), HTTP 404 121.
+removed after download 31 net (33 removal entries incl. 2 documented cross-model moves kept elsewhere), HTTP 404 121.
 Many browser-reported URLs 404 at origin — exact gallery hrefs need browser re-extraction to complete.
 iPhone 7 Plus: zero photos, Mobizil logo baked into every gallery photo. iPhone 7 and 6 downloads
 were likewise watermarked and removed. Cross-model moves documented in manifest (18 Pro Max +1,
@@ -67,3 +67,14 @@ Arabic-named source files saved with clean ASCII names; original URL recorded in
 SE specs URLs follow the site pattern and are unverified. iPhone 16 Plus uses corrected verified paths.
 Mobizil photos are aggregated from external sources (Apple renders / review hands-on shots);
 commercial-use rights are not guaranteed — owner decision.
+
+## Audit 2026-12-23 (independent critic PASS)
+Kept 88 verified: real images only, sha256/dimensions match manifest, zero hash duplicates
+vs iphone-official/156 and iphone-images-apple/126, zero gate violations on contact sheets.
+Arithmetic exact: 240 planned = 88 kept + 31 removed-net + 121 HTTP 404.
+Removals: watermark 7, people/face 5, screenshot/UI 7, blur/tiny 5, duplicate/near-duplicate 7, moves 2.
+The 121 missing are HTTP 404 on browser-reported URLs (whole models: 17e, 17, Air, 17 Pro/Max,
+16e, 16 Pro/Max, 13 Pro Max/Pro/13/Mini, 12 Pro Max/Mini, XS, XS Max = 16 models zero by 404;
+7 Plus/7/6 zero by watermark). CDN proxy redirects to the same origin 404. Completion requires
+live-browser re-extraction of exact gallery hrefs for the 27 models with failures listed in
+manifest.json download_failures — do not guess URLs.
