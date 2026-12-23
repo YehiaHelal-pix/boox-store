@@ -429,3 +429,73 @@ main { min-height: 60vh; }
   #service-scenes .service-scene { position: relative; inset: auto; opacity: 1 !important; visibility: visible !important; transform: none !important; }
   .service-scene-link { transition: none; }
 }
+
+
+/* Maintenance page art direction */
+.boox-maintenance-page { padding-block: clamp(30px, 5vw, 68px) 110px; }
+.boox-maintenance-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 74px);
+  min-height: min(690px, calc(100svh - 120px));
+}
+.boox-maintenance-copy { position: relative; z-index: 2; max-width: 560px; }
+.boox-maintenance-kicker { width: fit-content; display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid var(--store-line); border-radius: 999px; background: var(--store-surface); color: #b9bbc5; font-size: 12px; font-weight: 700; }
+.boox-maintenance-kicker svg { color: #8fdcff; }
+.boox-maintenance-title { max-width: 13ch; margin: 24px 0 18px; font-size: clamp(44px, 6.1vw, 78px); line-height: 1.1; letter-spacing: -.055em; }
+.boox-maintenance-title span { display: inline-block; color: transparent; background: linear-gradient(110deg,#c8c8d1 10%,#fff 50%,#a7a7b3 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.boox-maintenance-description { max-width: 39ch; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.9; }
+.boox-maintenance-copy .boox-primary-action { min-height: 54px; margin-top: 20px; box-shadow: 0 14px 40px rgb(245 245 247 / 10%); }
+.boox-maintenance-devices { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.boox-maintenance-devices span { padding: 8px 12px; border: 1px solid var(--store-line); border-radius: 999px; background: rgb(255 255 255 / 2%); color: #a4a5ae; font-size: 11px; transition: border-color 180ms ease, color 180ms ease, transform 180ms ease; }
+.boox-maintenance-devices span:hover { transform: translateY(-2px); border-color: rgb(143 220 255 / 35%); color: var(--store-white); }
+.boox-maintenance-visual.boox-exploded-scene { min-height: clamp(430px, 45vw, 590px); }
+.boox-explode-halo { width: min(94%, 570px); border-color: rgb(143 220 255 / 16%); background: radial-gradient(circle, rgb(82 113 171 / 16%), transparent 69%); animation: maintenance-halo 22s linear infinite; }
+.boox-explode-stage { min-height: inherit; }
+.boox-explode-base, .boox-explode-piece { width: min(72%, 365px); border: 1px solid rgb(255 255 255 / 40%); border-radius: 34px; background: linear-gradient(145deg,#e9e8e3,#d3d2cd); box-shadow: 0 30px 80px rgb(0 0 0 / 34%); }
+.boox-explode-image { object-fit: contain; }
+.boox-explode-product-label { inset-block-end: 18px; gap: 7px; }
+.boox-explode-product-label > span:first-child { padding: 7px 11px; border: 1px solid var(--store-line); border-radius: 999px; background: rgb(16 17 20 / 82%); font-size: 11px; letter-spacing: .04em; backdrop-filter: blur(10px); }
+.boox-explode-scroll-hint { font-size: 10px; }
+.boox-maintenance-steps { margin: 10px 0 54px; padding: clamp(22px, 4vw, 38px); border: 1px solid var(--store-line); border-radius: 28px; background: linear-gradient(135deg,rgb(255 255 255 / 4%),rgb(255 255 255 / 1%)); }
+.boox-maintenance-steps-heading { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 24px; }
+.boox-maintenance-steps-heading p { margin: 0 0 5px; color: #8fdcff; font-size: 11px; font-weight: 700; }
+.boox-maintenance-steps-heading h2 { margin: 0; color: var(--store-white); font: 800 clamp(22px, 3vw, 34px)/1.25 var(--font-headline),sans-serif; }
+.boox-maintenance-step-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.boox-maintenance-step { position: relative; min-height: 150px; padding: 20px; overflow: hidden; border: 1px solid var(--store-line); border-radius: 20px; background: var(--store-surface); animation: maintenance-step-enter .6s cubic-bezier(.2,.75,.3,1) both; }
+.boox-maintenance-step:nth-child(2) { animation-delay: 90ms; }
+.boox-maintenance-step:nth-child(3) { animation-delay: 180ms; }
+.boox-maintenance-step > svg { color: #8fdcff; }
+.boox-maintenance-step-number { position: absolute; inset-block-start: 15px; inset-inline-start: 17px; color: rgb(245 245 247 / 20%); font: 700 13px/1 var(--font-headline),sans-serif; }
+.boox-maintenance-step h3 { margin: 13px 0 6px; color: var(--store-white); font-size: 15px; font-weight: 800; }
+.boox-maintenance-step p { margin: 0; color: var(--store-muted); font-size: 12px; line-height: 1.8; }
+.boox-maintenance-form { max-width: 1040px; margin-inline: auto; padding: clamp(18px, 3vw, 34px); box-shadow: 0 30px 90px rgb(0 0 0 / 18%); }
+.boox-maintenance-form #maintenance > button { width: 100%; min-height: 64px; margin-bottom: 18px; border-bottom: 1px solid var(--store-line); font-size: clamp(20px, 3vw, 27px); }
+.boox-maintenance-form input, .boox-maintenance-form select, .boox-maintenance-form textarea { border-width: 1px !important; }
+@keyframes maintenance-halo { to { transform: rotate(360deg); } }
+@keyframes maintenance-step-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 900px) {
+  .boox-maintenance-hero { min-height: 0; gap: 16px; }
+  .boox-maintenance-title { font-size: clamp(40px, 6vw, 58px); }
+  .boox-maintenance-visual.boox-exploded-scene { min-height: clamp(370px, 60vw, 490px); }
+}
+@media (max-width: 680px) {
+  .boox-maintenance-page { width: min(100% - 28px, 1280px); padding-block-start: 24px; }
+  .boox-maintenance-hero { grid-template-columns: 1fr; gap: 0; }
+  .boox-maintenance-copy { order: 1; }
+  .boox-maintenance-visual.boox-exploded-scene { order: 2; min-height: clamp(360px, 105vw, 450px); }
+  .boox-maintenance-title { max-width: 12ch; margin-top: 18px; font-size: clamp(43px, 11vw, 58px); }
+  .boox-maintenance-description { max-width: 36ch; font-size: 15px; }
+  .boox-maintenance-devices { gap: 6px; }
+  .boox-maintenance-devices span { padding: 7px 10px; font-size: 10px; }
+  .boox-maintenance-steps { margin-bottom: 36px; padding: 17px; border-radius: 22px; }
+  .boox-maintenance-steps-heading { display: block; }
+  .boox-maintenance-step-grid { grid-template-columns: 1fr; }
+  .boox-maintenance-step { min-height: 125px; padding: 16px; }
+  .boox-maintenance-form { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boox-explode-halo, .boox-maintenance-step { animation: none; }
+}
