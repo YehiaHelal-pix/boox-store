@@ -7,8 +7,16 @@ import type { Product } from '@/types/database'
 import { motion } from 'framer-motion'
 import { useProducts } from '@/hooks/useProducts'
 import ProductCard from '@/components/ProductCard'
+import ProductStage from '@/components/products/ProductStage'
 
 export default function ProductPage() {
+  const [english, setEnglish] = useState(false)
+  useEffect(() => {
+    const sync = () => setEnglish(window.localStorage.getItem('boox-language') === 'en')
+    sync()
+    window.addEventListener('boox-language-change', sync)
+    return () => window.removeEventListener('boox-language-change', sync)
+  }, [])
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const identifier = params.id
@@ -52,7 +60,7 @@ export default function ProductPage() {
     const phone = process.env.NEXT_PUBLIC_WHATSAPP || '201113614021'
     const targetProductPrice = product && (product.price_on_inquiry || product.price === null || product.price === 0)
       ? 'اسأل على السعر' 
-      : product && product.price !== null ? `${product.price.toLocaleString('ar-EG')} جنيه` : '—'
+      : product && product.price !== null ? `${product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} جنيه` : '—'
 
     const conditionText = conditionOptions.find(o => o.value === oldCondition)?.label || oldCondition
 
@@ -139,7 +147,7 @@ export default function ProductPage() {
   }
 
   return (
-    <div className="boox-product-page" dir="rtl">
+    <div className="boox-product-page" dir={english ? "ltr" : "rtl"}>
       <div className="boox-product-detail">
         <button
           onClick={() => router.back()}
@@ -149,100 +157,7 @@ export default function ProductPage() {
         </button>
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_minmax(0,0.9fr)]">
-          <section className="boox-product-gallery rounded-[32px] border border-white/10 bg-[#0d1117] p-3 sm:p-4 shadow-[0_0_40px_rgba(0,0,0,0.35)] flex flex-col gap-4">
-            {/* Main Stage Gallery */}
-            <div className="relative h-80 sm:h-[450px] w-full bg-[#f5f5f7] rounded-[24px] border border-white/[0.08] overflow-hidden flex items-center justify-center shadow-[inset_0_2px_10px_rgba(0,0,0,0.06)] group">
-              {/* Subtle lighting overlay */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/40 to-transparent pointer-events-none" />
-
-              {/* Product Image */}
-              {productImages[activeImage] ? (
-                <motion.img
-                  key={activeImage}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  src={productImages[activeImage]}
-                  alt={product.name}
-                  className="max-h-[85%] max-w-[85%] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.12)] select-none transition-transform duration-500 hover:scale-105"
-                  style={{ mixBlendMode: 'multiply' }}
-                  draggable={false}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-gray-500 font-bold">لا توجد صور للمنتج</div>
-              )}
-
-              {/* Side Navigation Chevrons */}
-              {productImages.length > 1 && (
-                <>
-                  {/* Right chevron (points right, goes prev in RTL visually) */}
-                  <button
-                    onClick={prevImage}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-white/75 hover:bg-white backdrop-blur-md rounded-full border border-black/10 flex items-center justify-center transition-all duration-300 shadow-md hover:scale-105 active:scale-95 group/btn"
-                    aria-label="الصورة السابقة"
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-black/60 group-hover/btn:text-black">
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </button>
-
-                  {/* Left chevron (points left, goes next in RTL visually) */}
-                  <button
-                    onClick={nextImage}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-white/75 hover:bg-white backdrop-blur-md rounded-full border border-black/10 flex items-center justify-center transition-all duration-300 shadow-md hover:scale-105 active:scale-95 group/btn"
-                    aria-label="الصورة التالية"
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-black/60 group-hover/btn:text-black">
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-
-              {/* Active Dot Indicators */}
-              {productImages.length > 1 && (
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-20 bg-black/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/5">
-                  {productImages.map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setActiveImage(idx)}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === activeImage ? 'w-5 bg-orange-500' : 'w-2 bg-black/25 hover:bg-black/40'
-                      }`}
-                      aria-label={`الذهاب للصورة ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Thumbnails list below */}
-            {productImages.length > 1 ? (
-              <div className="flex flex-wrap gap-2.5 sm:gap-3">
-                {productImages.map((image, index) => (
-                  <button
-                    key={`${image}-${index}`}
-                    onClick={() => setActiveImage(index)}
-                    className={`h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[16px] border transition-all duration-300 flex items-center justify-center p-2 bg-[#f5f5f7] ${
-                      index === activeImage
-                        ? 'border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.25)] scale-102 ring-1 ring-orange-500/30'
-                        : 'border-white/10 opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={image}
-                      alt=""
-                      className="max-h-full max-w-full object-contain"
-                      style={{ mixBlendMode: 'multiply' }}
-                      draggable={false}
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </section>
-
-
+          <section className="boox-product-gallery"><ProductStage key={product.id} images={productImages} name={product.name} english={english} /></section>
           <section className="boox-product-info rounded-[28px] border border-white/10 bg-[#090d13] p-6 shadow-[0_0_40px_rgba(0,0,0,0.35)]">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-[var(--neon-cyan)]">
@@ -252,7 +167,7 @@ export default function ProductPage() {
             </div>
 
             <h1 className="text-3xl font-black leading-tight md:text-5xl">{product.name}</h1>
-            <p className="mt-3 text-gray-400">{product.description || 'لا يوجد وصف إضافي للمنتج.'}</p>
+            <p className="mt-3 text-gray-400">{product.description || (english ? 'No additional description available.' : 'لا يوجد وصف إضافي للمنتج.')}</p>
 
             {/* Variants Selector */}
             {product.category === 'iphone' && (() => {
@@ -323,33 +238,33 @@ export default function ProductPage() {
               {product.category !== 'iphone' || activeTab === 'specs' ? (
                 <div className="grid gap-3 sm:grid-cols-2 text-sm bg-white/[0.02] rounded-3xl p-5 border border-white/5">
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الموديل:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Model:" : "الموديل:"}</span>
                     <span className="text-white font-bold">{product.device_model || product.model || '—'}</span>
                   </div>
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">السعة:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Storage:" : "السعة:"}</span>
                     <span className="text-white font-bold">{product.storage_size || product.storage || '—'}</span>
                   </div>
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">اللون:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Color:" : "اللون:"}</span>
                     <span className="text-white font-bold">{product.color || '—'}</span>
                   </div>
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الحالة:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Condition:" : "الحالة:"}</span>
                     <span className="text-white font-bold">{getConditionLabel(product.condition)}</span>
                   </div>
                   {typeof product.battery_health === 'number' && product.battery_health > 0 ? (
                     <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                      <span className="text-gray-400 font-semibold w-24">صحة البطارية:</span>
+                      <span className="text-gray-400 font-semibold w-24">{english ? "Battery health:" : "صحة البطارية:"}</span>
                       <span className="text-emerald-400 font-bold">{product.battery_health}%</span>
                     </div>
                   ) : null}
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الشبكة:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Network:" : "الشبكة:"}</span>
                     <span className="text-white font-bold">{product.network === 'unlocked' ? 'مفتوح على كل الشبكات' : product.network || '—'}</span>
                   </div>
                   <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الضمان:</span>
+                    <span className="text-gray-400 font-semibold w-24">{english ? "Warranty:" : "الضمان:"}</span>
                     <span className="text-white font-bold">{product.warranty_days ? `${product.warranty_days} يوم` : '—'}</span>
                   </div>
                 </div>
@@ -469,7 +384,7 @@ export default function ProductPage() {
 
             <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
               {product.price_on_inquiry || product.price === null ? (
-                <div className="text-2xl font-black text-[var(--neon-cyan)]">اسأل على السعر</div>
+                <div className="text-2xl font-black text-[var(--neon-cyan)]">{english ? "Request a quote" : "اسأل على السعر"}</div>
               ) : (
                 <div className="flex items-end gap-3">
                   <div className="text-4xl font-black text-[var(--neon-cyan)]">{product.price.toLocaleString('ar-EG')} جنيه</div>
