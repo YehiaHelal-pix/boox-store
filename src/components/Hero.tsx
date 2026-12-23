@@ -85,13 +85,13 @@ export default function Hero() {
         </div>
       </div>
       <div ref={heroProduct} className="boox-hero-product" aria-label={en ? 'iPhone 18 Pro in burgundy' : 'iPhone 18 Pro باللون البرغندي'}>
-        <div className="boox-hero-orbit" aria-hidden="true"><span className="boox-hero-orbit-dot" /></div>
-        <div className="boox-hero-disc" />
+        
+        
         <Image
-          src="/images/iphone-official/iphone-18-pro-hero-2up.jpg"
-          alt={en ? 'iPhone 18 Pro from the front and back, in burgundy' : 'iPhone 18 Pro من الأمام والخلف بلون برغندي'}
-          width={768}
-          height={512}
+          src="/images/iphone-official/iphone-18-pro-burgundy-finish.png"
+          alt={en ? 'iPhone 18 Pro in burgundy' : 'iPhone 18 Pro من الأمام والخلف بلون برغندي'}
+          width={600}
+          height={600}
           priority
           sizes="(max-width: 760px) 90vw, 48vw"
           className="boox-hero-image"
