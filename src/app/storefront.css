@@ -528,3 +528,10 @@ main { min-height: 60vh; }
 .boox-explode-camera {
   clip-path: polygon(19% 15%,47% 15%,50% 17%,52% 20%,52% 34%,50% 37%,20% 37%,17% 34%,15% 20%,17% 17%);
 }
+
+/* Final hero spacing and phone-edge alignment. */
+.boox-maintenance-hero { min-height: min(500px, calc(100svh - 250px)); }
+.boox-explode-back { clip-path: polygon(19% 15%,47% 15%,50% 16%,52% 19%,52% 77%,50% 80%,48% 83%,19% 83%,17% 81%,15% 78%,15% 20%,17% 17%); }
+.boox-explode-screen { clip-path: polygon(54% 15%,82% 15%,84% 17%,86% 20%,86% 77%,84% 80%,82% 83%,55% 83%,53% 81%,52% 78%,52% 20%,53% 17%); }
+.boox-explode-camera { clip-path: polygon(19% 16%,47% 16%,50% 18%,51% 21%,51% 34%,49% 36%,20% 36%,17% 34%,16% 21%,17% 18%); }
+@media (max-width: 900px) { .boox-maintenance-hero { min-height: 0; } }
