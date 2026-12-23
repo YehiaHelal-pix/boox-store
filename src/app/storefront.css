@@ -1018,3 +1018,20 @@ html[data-theme='light'] .boox-payment { --pay-surface:#fff; --pay-field:#f3f5f9
 .boox-payment .payment-body > div { border-color:var(--pay-line); }
 .boox-payment .payment-body .text-\\[var\\(--text-muted\\)\\] { color:var(--pay-muted); }
 @media(max-width:600px) { .boox-payment .payment-panel { border-radius:20px; } .boox-payment .payment-body { padding:18px; gap:20px; } }
+
+
+/* Boox v3 editorial storefront */
+.boox-product-page .boox-product-info h1,.catalog-page .catalog-hero-title,.boox-maintenance-title {
+ font-family:var(--font-headline),sans-serif; font-weight:500; letter-spacing:-.035em;
+}
+.boox-product-page .product-stage { --studio-bg:#f5f5f7; background:var(--studio-bg); }
+html[data-theme='dark'] .boox-product-page .product-stage { --studio-bg:#171b26; background:radial-gradient(ellipse at 50% 25%,#293247,#111621 75%); }
+.boox-product-page .product-stage-light { opacity:.28; }
+.boox-product-page :is(.studio-orbit,.studio-floor) { display:none; }
+.boox-product-page .product-stage-image { width:94%; height:94%; }
+.boox-product-page .product-stage-image img { filter:drop-shadow(0 20px 22px #0002); }
+.boox-product-page .boox-product-info { border-radius:26px !important; }
+.boox-product-page .boox-product-info a[href^='https://wa.me'] { background:#25d366 !important; color:#082a16 !important; box-shadow:none; }
+.boox-product-page .boox-product-info :is(button,a) { transition:transform .18s ease; }
+@media(hover:hover) { .boox-product-page .boox-product-info :is(button,a):hover { transform:translateY(-2px); } }
+@media(prefers-reduced-motion:reduce) { .boox-product-page .boox-product-info :is(button,a) { transition:none; } }
