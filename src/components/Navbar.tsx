@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -18,6 +19,8 @@ function visiblePrice(product: Product): number | null {
 }
 
 export default function Navbar() {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
   const [expanded, setExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [products, setProducts] = useState<Product[]>([])
@@ -108,7 +111,25 @@ export default function Navbar() {
             <span>بوكس ستور</span>
           </Link>
 
-          <div className="boox-search" ref={wrapperRef}>
+          <nav className="boox-header-actions" aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
+            <Link href="/products" className="boox-header-link">{language === 'ar' ? 'الأجهزة' : 'Devices'}</Link>
+            <Link href="/maintenance" className="boox-header-link">{language === 'ar' ? 'الصيانة' : 'Repair'}</Link>
+            <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الاستبدال' : 'Trade-in'}</Link>
+            <Link href="/support" className="boox-header-link">{language === 'ar' ? 'الدعم' : 'Support'}</Link>
+            <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
+            <button
+              type="button"
+              className="boox-header-icon"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'فعّل المظهر الفاتح' : 'فعّل المظهر الداكن'}
+            >
+              {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+            </button>
+            <CartButton onClick={() => setCartOpen(true)} />
+          </nav>
+        </div>
+      </header>
+      {mounted && createPortal(<div className="boox-search" ref={wrapperRef}>
             <div className={`boox-search-pill boox-island${expanded ? ' is-expanded' : ''}`}>
               <Search size={18} aria-hidden="true" className="island-search-icon" />
               {!expanded ? (
@@ -183,26 +204,7 @@ export default function Navbar() {
                 })}
               </div>
             )}
-          </div>
-
-          <nav className="boox-header-actions" aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
-            <Link href="/products" className="boox-header-link">{language === 'ar' ? 'الأجهزة' : 'Devices'}</Link>
-            <Link href="/maintenance" className="boox-header-link">{language === 'ar' ? 'الصيانة' : 'Repair'}</Link>
-            <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الاستبدال' : 'Trade-in'}</Link>
-            <Link href="/support" className="boox-header-link">{language === 'ar' ? 'الدعم' : 'Support'}</Link>
-            <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
-            <button
-              type="button"
-              className="boox-header-icon"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'فعّل المظهر الفاتح' : 'فعّل المظهر الداكن'}
-            >
-              {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-            </button>
-            <CartButton onClick={() => setCartOpen(true)} />
-          </nav>
-        </div>
-      </header>
+          </div>, document.body)}
       {cartOpen && <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />}
     </>
   )
