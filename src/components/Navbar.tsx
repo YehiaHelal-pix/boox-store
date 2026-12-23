@@ -101,7 +101,7 @@ export default function Navbar() {
         <div className="boox-header-inner">
           <Link href="/" className="boox-brand" aria-label="بوكس ستور، الرئيسية">
             <Image
-              src="/assets/boox-store-logo-neon.png"
+              src="/assets/boox-mark.svg"
               alt="بوكس ستور"
               width={48}
               height={48}
