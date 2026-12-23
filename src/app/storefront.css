@@ -811,3 +811,8 @@ html[data-theme='light'] .catalog-page :is(.catalog-chip.active,.catalog-view-bt
 html[data-theme='light'] .catalog-page :is(.catalog-filter-section,.catalog-sidebar-header,.catalog-toolbar) { border-color:var(--catalog-border) !important; }
 html[data-theme='light'] .catalog-page .catalog-search-input::placeholder { color:#626877 !important; opacity:1; }
 html[data-theme='light'] .catalog-page :is(button,input,select,a):focus-visible { outline:2px solid #315fc1; outline-offset:2px; }
+
+html[data-theme='light'] .catalog-page :is(.ppc-empty-title,.catalog-filter-header span,.catalog-sidebar-header span) { color:#171a22 !important; -webkit-text-fill-color:#171a22; opacity:1; }
+html[data-theme='light'] .catalog-page :is(.ppc-empty-text,.ppc-empty-icon,.catalog-check-label span,.catalog-filter-chevron) { color:#454b58 !important; -webkit-text-fill-color:currentColor; opacity:1; }
+.catalog-load-error { padding:32px; text-align:center; color:var(--store-white); }
+.catalog-load-error button { margin-top:12px; padding:8px 18px; border:1px solid var(--store-line); border-radius:12px; }
