@@ -517,3 +517,14 @@ main { min-height: 60vh; }
 @media (max-width: 900px) {
   .boox-maintenance-hero { min-height: 0; }
 }
+
+/* Tight silhouettes keep the exploded layers on the phone hardware. */
+.boox-explode-back {
+  clip-path: polygon(19% 13%,47% 13%,50% 14%,52% 17%,53% 20%,53% 78%,52% 81%,50% 84%,47% 86%,20% 86%,17% 84%,15% 81%,14% 78%,14% 20%,15% 17%,17% 14%);
+}
+.boox-explode-screen {
+  clip-path: polygon(55% 13%,82% 13%,85% 15%,87% 18%,88% 21%,88% 78%,87% 81%,85% 84%,82% 86%,56% 86%,53% 84%,51% 81%,50% 78%,50% 21%,51% 18%,53% 15%);
+}
+.boox-explode-camera {
+  clip-path: polygon(19% 15%,47% 15%,50% 17%,52% 20%,52% 34%,50% 37%,20% 37%,17% 34%,15% 20%,17% 17%);
+}
