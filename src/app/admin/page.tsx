@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Package, Layers, MessagesSquare, Activity, ArrowUpLeft, Wallet, ImagePlus, Settings2, RefreshCw } from 'lucide-react'
 
-type Stats = { total_products: number; active_leads: number; total_categories: number; recent_leads: number }
+type Stats = { total_products: number; active_products: number; pending_orders: number; total_orders: number; completed_orders: number }
 const metrics = [
   { key: 'total_products', label: 'إجمالي المنتجات', icon: Package },
-  { key: 'active_leads', label: 'طلبات التواصل النشطة', icon: MessagesSquare },
-  { key: 'total_categories', label: 'التصنيفات', icon: Layers },
-  { key: 'recent_leads', label: 'الاستفسارات الأخيرة', icon: Activity },
+  { key: 'pending_orders', label: 'طلبات بانتظار الإجراء', icon: MessagesSquare },
+  { key: 'total_orders', label: 'إجمالي الطلبات', icon: Layers },
+  { key: 'completed_orders', label: 'الطلبات المكتملة', icon: Activity },
 ] as const
 const actions = [
   { href: '/admin/products/new', title: 'إضافة منتج', detail: 'أدخل تفاصيل الجهاز وصوره', icon: ImagePlus },
@@ -25,7 +25,7 @@ export default function DashboardPage() {
     const controller = new AbortController()
     fetch('/api/dashboard/stats', { cache: 'no-store', signal: controller.signal })
       .then(async r => { if (!r.ok) throw new Error('load'); return r.json() as Promise<Stats> })
-      .then(setStats)
+      .then(data => { if (!controller.signal.aborted) setStats(data) })
       .catch(() => { if (!controller.signal.aborted) setError(true) })
     return () => controller.abort()
   }, [revision])
