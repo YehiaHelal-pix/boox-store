@@ -2,7 +2,7 @@
  "source": "Mobizil (mobizil.com) Apple section — all 3 pages, 47 models",
  "collected": "2026-12-23",
  "rules": "Distinctive+attractive only; held-in-hand with background wanted; no people/faces incl. inside screen wallpapers (hand alone OK); no screenshots/UI; no watermark; no cropping. Folder per model, subfolder per color (multi = multiple colors in one photo, uncertain = color not confirmed).",
- "status": "PARTIAL: 121 of 240 browser-reported URLs returned HTTP 404 at origin; exact gallery hrefs need browser re-extraction to complete missing models/photos. iPhone 7 Plus zero (watermark).",
+ "status": "COMPLETE 2026-12-23: all 47 models done. Kept 164 photos (4611720 bytes). Re-extraction batches A+B+C: A 9 models/41 URLs/29 kept; B 9 models/41 URLs/29 kept, 10 exact duplicates, 2 near-duplicate rejections, 0 failures; C 9 models/34 URLs/22 kept, 10 exact duplicates, 2 near-duplicate rejections, 0 failures. Final independent critic + security review PASS; post-review fixes: 1 mixed-model photo removed (13 Mini comparison), 3 same-render crop duplicates removed (15/15 Pro Max/15 Pro), iPhone 12 speaker photo moved red->white (red was background). Zero-photo models: iPhone 7 Plus, iPhone 7, iPhone 6 (Mobizil watermark). Kept may exceed gallery_pass where original-pass photos were retained.",
  "models": [
   {
    "name": "iPhone Duo",
@@ -36,8 +36,8 @@
    "slug": "iphone-18-pro",
    "specs_url": "https://mobizil.com/iphone-18-pro-specs/",
    "gallery_total": 12,
-   "gallery_pass": 8,
-   "gallery_rejected": 4,
+   "gallery_pass": 9,
+   "gallery_rejected": 3,
    "colors": {
     "multi": [
      {
@@ -62,26 +62,17 @@
       "bytes": 25103,
       "sha256": "309e3fad6d3efec9b4a0760eacac1cd67a86d98407260b1a59bb65756e301156",
       "source_url": "https://mobizil.com/wp-content/uploads/2026/09/18promax-2.jpg"
+     },
+     {
+      "file": "18pro-camera-800x800.jpg",
+      "dimensions": "800x800",
+      "bytes": 59379,
+      "sha256": "4869d49e65f20ab47c86c86fd02c783a1b69a94a077453bc7656bcb1d26659c6",
+      "source_url": "https://mobizil.com/wp-content/uploads/2026/09/18pro-camera-800x800.jpg"
      }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/09/18pro-cameralens.jpg",
-     "http": "404",
-     "color": "burgundy"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/09/18promax-design-1.jpg",
-     "http": "404",
-     "color": "burgundy"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/09/18promax-camera.jpg",
-     "http": "404",
-     "color": "burgundy"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-18-pro/multi/18-7.jpg",
@@ -90,9 +81,51 @@
     {
      "file": "iphone-18-pro/burgundy/18promax-design.jpg",
      "reason": "moved to iphone-18-pro-max: near-duplicate pair; larger copy kept under 18 Pro Max per filename (critic review)"
+    },
+    {
+     "file": "iphone-18-pro/multi/18-7.jpg",
+     "reason": "near-duplicate of existing iphone-official/iphone-18-pro-max-color-lineup.jpg (1960x1400); official larger copy already held (prior critic decision, re-confirmed batch A)",
+     "source_url": "https://mobizil.com/wp-content/uploads/2026/09/18-7.jpg"
+    },
+    {
+     "file": "iphone-18-pro/multi/18-colors-800x667.jpg",
+     "reason": "near-duplicate (smaller 800x667) of existing iphone-18-pro/multi/18-colors.jpg (1171x667); larger copy kept",
+     "source_url": "https://mobizil.com/wp-content/uploads/2026/09/18-colors-800x667.jpg"
+    },
+    {
+     "file": "iphone-18-pro/burgundy/18promax-design-800x800.jpg",
+     "reason": "near-duplicate (smaller 800x800) of existing iphone-18-pro-max/burgundy/18promax-design.jpg (1048x1065); larger copy kept",
+     "source_url": "https://mobizil.com/wp-content/uploads/2026/09/18promax-design-800x800.jpg"
     }
    ],
-   "kept": 3
+   "kept": 4,
+   "duplicates": [
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2026/09/18-design-800x717.jpg",
+     "color": "burgundy",
+     "duplicate_of": "iphone-extra: public/images/iphone-extra/iphone-18-pro/burgundy/18-design-800x717.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2026/09/18promax-2.jpg",
+     "color": "burgundy",
+     "duplicate_of": "iphone-extra: public/images/iphone-extra/iphone-18-pro/burgundy/18promax-2.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2026/09/18-blue2.jpg",
+     "color": "sky-blue",
+     "duplicate_of": "iphone-extra: public/images/iphone-extra/iphone-18-pro-max/sky-blue/18-blue2.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2026/09/18-blue3.jpg",
+     "color": "blue",
+     "duplicate_of": "iphone-extra: public/images/iphone-extra/iphone-18-pro-max/sky-blue/18-blue3.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2026/09/18pro-design-800x800.jpg",
+     "color": "burgundy",
+     "duplicate_of": "iphone-extra: public/images/iphone-extra/iphone-18-pro-max/burgundy/18pro-design-800x800.jpg"
+    }
+   ]
   },
   {
    "name": "iPhone 18 Pro Max",
@@ -166,283 +199,295 @@
    "slug": "iphone-17e",
    "specs_url": "https://mobizil.com/iphone-17e-specs/",
    "gallery_total": 9,
-   "gallery_pass": 9,
-   "gallery_rejected": 0,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-Unboxing.jpg",
-     "http": "404",
-     "color": "black"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-BackDes.jpg",
-     "http": "404",
-     "color": "black"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-Desgin.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-display2.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-BackCamera.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-display.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-BackCam.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2026/03/iphone17e-magsafe.jpg",
-     "http": "404",
-     "color": "multi"
-    }
-   ],
+   "gallery_pass": 4,
+   "gallery_rejected": 5,
+   "colors": {
+    "multi": [
+     {
+      "file": "Apple-iPhone-17e-Colors.jpg",
+      "dimensions": "544x396",
+      "bytes": 12056,
+      "sha256": "c7d4007a7c4a05e086760994f2127a5dc3b42f8b12e455e32941a0bef9c785c5",
+      "source_url": "https://mobizil.com/wp-content/uploads/2026/03/Apple-iPhone-17e-Colors.jpg"
+     }
+    ],
+    "white": [
+     {
+      "file": "Apple-iPhone-17e-BackDes.jpg",
+      "dimensions": "544x396",
+      "bytes": 18097,
+      "sha256": "1fd6fb6923e15449d1254bbf3c82079bf5554272298881e5890f9fdecf2e708d",
+      "source_url": "https://mobizil.com/wp-content/uploads/2026/03/Apple-iPhone-17e-BackDes.jpg"
+     },
+     {
+      "file": "Apple-iPhone-17e-BackCam.jpg",
+      "dimensions": "544x396",
+      "bytes": 13459,
+      "sha256": "931aa51e008781209c3cdcf28f50b6d46621a8ce63603b63931b8c3529f222d5",
+      "source_url": "https://mobizil.com/wp-content/uploads/2026/03/Apple-iPhone-17e-BackCam.jpg"
+     }
+    ],
+    "black": [
+     {
+      "file": "Apple-iPhone-17e-BackCamera.jpg",
+      "dimensions": "544x396",
+      "bytes": 5640,
+      "sha256": "09bfdb45c90aef684e7e5454e92c127078527a489aa2ab6bdf85f7481e64cfd3",
+      "source_url": "https://mobizil.com/wp-content/uploads/2026/03/Apple-iPhone-17e-BackCamera.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 4,
+   "duplicates": []
   },
   {
    "name": "iPhone 17",
    "slug": "iphone-17",
    "specs_url": "https://mobizil.com/iphone-17-specs/",
    "gallery_total": 8,
-   "gallery_pass": 5,
-   "gallery_rejected": 3,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17-colors-800x662.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17-colors2-800x617.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17-design2.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17-camera-800x667.jpg",
-     "http": "404",
-     "color": "lavender"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17-camera2.jpg",
-     "http": "404",
-     "color": "sage"
-    }
-   ],
+   "gallery_pass": 4,
+   "gallery_rejected": 4,
+   "colors": {
+    "multi": [
+     {
+      "file": "17-colors2-800x617.jpg",
+      "dimensions": "800x617",
+      "bytes": 41339,
+      "sha256": "e3c7eab6088128a04111f1fd7dd828cd63c4744c6ceabd8a40aef2745b6e3e8b",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17-colors2-800x617.jpg"
+     },
+     {
+      "file": "17-design2.jpg",
+      "dimensions": "526x447",
+      "bytes": 20914,
+      "sha256": "81cdde9ed983d111c8f3eeaa2dd0b929e1f84685637d2d3dcbdaeeb7fa5f5bd4",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17-design2.jpg"
+     }
+    ],
+    "lavender": [
+     {
+      "file": "17-camera-800x667.jpg",
+      "dimensions": "800x667",
+      "bytes": 38895,
+      "sha256": "9ab11c68f4715b8d6077d4d1efafd753d4862122f92ce3c973db50ec260ee3cb",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17-camera-800x667.jpg"
+     }
+    ],
+    "sage": [
+     {
+      "file": "17-camera2.jpg",
+      "dimensions": "656x540",
+      "bytes": 18829,
+      "sha256": "7f43f499875d866d7ac6df6174b01ef36facf57f22b2ca4401eecd7a292ff74e",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17-camera2.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 4,
+   "duplicates": []
   },
   {
    "name": "iPhone Air",
    "slug": "iphone-air",
    "specs_url": "https://mobizil.com/iphone-17-air-specs/",
    "gallery_total": 10,
-   "gallery_pass": 8,
-   "gallery_rejected": 2,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-camera.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-thickness.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-protection.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-design3.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-camera2.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-design2.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone-air-thimchness2.jpg",
-     "http": "404",
-     "color": "uncertain"
-    }
-   ],
+   "gallery_pass": 5,
+   "gallery_rejected": 5,
+   "colors": {
+    "multi": [
+     {
+      "file": "17air-colors-800x576.jpg",
+      "dimensions": "800x576",
+      "bytes": 48231,
+      "sha256": "80794f57ae9b299a35decf755da43bc7119f645d744383b95b20907313c83028",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17air-colors-800x576.jpg"
+     }
+    ],
+    "blue": [
+     {
+      "file": "17air-camera-800x662.jpg",
+      "dimensions": "800x662",
+      "bytes": 54256,
+      "sha256": "514312eea9a35c1a0e44d905f6922c214017e98182f7fc625a6efb364f040808",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17air-camera-800x662.jpg"
+     }
+    ],
+    "white": [
+     {
+      "file": "17air-design3.jpg",
+      "dimensions": "627x517",
+      "bytes": 22762,
+      "sha256": "d8ac08c0f222a9af25a6b8ff144e4823481caefad3e2ab0cc59fbfba344bb826",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17air-design3.jpg"
+     },
+     {
+      "file": "17air-camera2.jpg",
+      "dimensions": "636x490",
+      "bytes": 21762,
+      "sha256": "4571a0b8e09dab3e7c3d28ecb2af3e224b5c08d82f5b08f4d229554799807d67",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17air-camera2.jpg"
+     }
+    ],
+    "uncertain": [
+     {
+      "file": "17air-design2-800x442.jpg",
+      "dimensions": "800x442",
+      "bytes": 24158,
+      "sha256": "9b07dd592c2debb71a6c979a474e098e3c888d58ad00794580c0b2dd012c7b0d",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17air-design2-800x442.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 5,
+   "duplicates": []
   },
   {
    "name": "iPhone 17 Pro",
    "slug": "iphone-17-pro",
    "specs_url": "https://mobizil.com/iphone-17-pro-specs/",
    "gallery_total": 7,
-   "gallery_pass": 6,
-   "gallery_rejected": 1,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-cases-1.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-camera2.jpg",
-     "http": "404",
-     "color": "cosmic-orange"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-camera2-1.jpg",
-     "http": "404",
-     "color": "cosmic-orange"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-camera.jpg",
-     "http": "404",
-     "color": "silver"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17pro-design2.jpg",
-     "http": "404",
-     "color": "silver"
-    }
-   ],
+   "gallery_pass": 5,
+   "gallery_rejected": 2,
+   "colors": {
+    "multi": [
+     {
+      "file": "17pro-colors.jpg",
+      "dimensions": "582x513",
+      "bytes": 30307,
+      "sha256": "22298709f2aa1db97313d82b8ce797efe012ec97571bc66b0d91cdb6e8533651",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17pro-colors.jpg"
+     }
+    ],
+    "cosmic-orange": [
+     {
+      "file": "17pro-camera2-800x677.jpg",
+      "dimensions": "800x677",
+      "bytes": 78790,
+      "sha256": "ce11a840c63c803eaa5c87de836ee0b7f7c161394936a0a151f1e856321c7106",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17pro-camera2-800x677.jpg"
+     },
+     {
+      "file": "17pro-camera2-1.jpg",
+      "dimensions": "587x455",
+      "bytes": 20416,
+      "sha256": "c21504e44b8761512d68403eee9fc7aa204aa93a8caa9f74d33765db5ec9df73",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17pro-camera2-1.jpg"
+     }
+    ],
+    "grey": [
+     {
+      "file": "17pro-camera-800x687.jpg",
+      "dimensions": "800x687",
+      "bytes": 53242,
+      "sha256": "87155be6d5a6e2e83bfe6f0c21d3e1d075dda79a82fc8eff88fc124348f5334e",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17pro-camera-800x687.jpg"
+     }
+    ],
+    "silver": [
+     {
+      "file": "17pro-design2.jpg",
+      "dimensions": "556x528",
+      "bytes": 29842,
+      "sha256": "dfc72187d4df648162aa77c3c37f36c8c5ead830101a43eaff3b7be4f3cad8bb",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17pro-design2.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 5,
+   "duplicates": []
   },
   {
    "name": "iPhone 17 Pro Max",
    "slug": "iphone-17-pro-max",
    "specs_url": "https://mobizil.com/iphone-17-pro-max-specs/",
    "gallery_total": 7,
-   "gallery_pass": 5,
-   "gallery_rejected": 2,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17promax-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17promax-cases.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17promax-camera2-800.jpg",
-     "http": "404",
-     "color": "cosmic-orange"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17promax-camera2-1.jpg",
-     "http": "404",
-     "color": "cosmic-orange"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/09/iphone17promax-camera-800.jpg",
-     "http": "404",
-     "color": "silver"
-    }
-   ],
+   "gallery_pass": 4,
+   "gallery_rejected": 3,
+   "colors": {
+    "cosmic-orange": [
+     {
+      "file": "17promax-camera2-1.jpg",
+      "dimensions": "687x517",
+      "bytes": 26923,
+      "sha256": "a57ec969f4c937d72914cab4b26ab674d7698ff392d45810995b55192e68f004",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/09/17promax-camera2-1.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 1,
+   "duplicates": [
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2025/09/17promax-colors.jpg",
+     "color": "multi",
+     "duplicate_of": "batch A earlier: iphone-17-pro/multi/17pro-colors.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2025/09/17promax-camera2-800x677.jpg",
+     "color": "cosmic-orange",
+     "duplicate_of": "batch A earlier: iphone-17-pro/cosmic-orange/17pro-camera2-800x677.jpg"
+    },
+    {
+     "url": "https://mobizil.com/wp-content/uploads/2025/09/17promax-camera-800x687.jpg",
+     "color": "grey",
+     "duplicate_of": "batch A earlier: iphone-17-pro/grey/17pro-camera-800x687.jpg"
+    }
+   ]
   },
   {
    "name": "iPhone 16e",
    "slug": "iphone-16e",
    "specs_url": "https://mobizil.com/iphone-16e-specs/",
    "gallery_total": 9,
-   "gallery_pass": 8,
-   "gallery_rejected": 1,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Unboxing.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Notch.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Desgin.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Charging.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Camera.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Cam.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-BackCamera.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2025/02/iphone16e-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    }
-   ],
+   "gallery_pass": 4,
+   "gallery_rejected": 5,
+   "colors": {
+    "multi": [
+     {
+      "file": "Apple-iPhone-16e-Colors.jpg",
+      "dimensions": "544x396",
+      "bytes": 8776,
+      "sha256": "c1b68ffa9d9ee3f2bae4dfc5739dd49cc9195fd0c3fa308b389bd41a8065631c",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/02/Apple-iPhone-16e-Colors.jpg"
+     }
+    ],
+    "white": [
+     {
+      "file": "Apple-iPhone-16e-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 11578,
+      "sha256": "ddc66149f905d7f85176d8ce9a12165a5dc55cd0da7e92223f40c3a2aad6a28b",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/02/Apple-iPhone-16e-Camera.jpg"
+     },
+     {
+      "file": "Apple-iPhone-16e-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 9590,
+      "sha256": "c96ff8468bde71d4e5dccccaa2b27bd3517e5e0b4aee9d03dbdc9273729c1448",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/02/Apple-iPhone-16e-Cam.jpg"
+     },
+     {
+      "file": "Apple-iPhone-16e-BackCamera.jpg",
+      "dimensions": "544x396",
+      "bytes": 14981,
+      "sha256": "1a5cc37c8f6b549a51a24872613461f74bb8c981161ff7fcbdab99c87737db11",
+      "source_url": "https://mobizil.com/wp-content/uploads/2025/02/Apple-iPhone-16e-BackCamera.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 4,
+   "duplicates": []
   },
   {
    "name": "iPhone 16 Pro Max",
@@ -451,67 +496,81 @@
    "gallery_total": 8,
    "gallery_pass": 4,
    "gallery_rejected": 4,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16promax-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16promax-camera-1.jpg",
-     "http": "404",
-     "color": "desert-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16promax-cameracontrol-1.jpg",
-     "http": "404",
-     "color": "desert-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16promax-design.jpg",
-     "http": "404",
-     "color": "desert-titanium"
-    }
-   ],
+   "colors": {
+    "multi": [
+     {
+      "file": "16promax-colors.jpg",
+      "dimensions": "771x671",
+      "bytes": 30018,
+      "sha256": "1bab8883fe0150ef5e4a4cd8afe8a8d8a15ad2feee32323cd87b44ff1840854e",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16promax-colors.jpg"
+     }
+    ],
+    "desert-titanium": [
+     {
+      "file": "16promax-camera-1-800x800.jpg",
+      "dimensions": "800x800",
+      "bytes": 31399,
+      "sha256": "437eea6ce7f049a293766c5d86d28e43dde97f2b95b5bdc21d19dbcd7aa46efe",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16promax-camera-1-800x800.jpg"
+     },
+     {
+      "file": "16promax-cameracontrol-1-800x740.jpg",
+      "dimensions": "800x740",
+      "bytes": 35801,
+      "sha256": "e32e0eeda6904107872e943d534a726c80704c376e3cfc4a98533b69fbafa669",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16promax-cameracontrol-1-800x740.jpg"
+     },
+     {
+      "file": "16promax-design.jpg",
+      "dimensions": "665x707",
+      "bytes": 13180,
+      "sha256": "f52dfa90ea1dcc2add58daf297072058ab169eb62825987f0db13eef8154d862",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16promax-design.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 4,
+   "duplicates": []
   },
   {
    "name": "iPhone 16 Pro",
    "slug": "iphone-16-pro",
    "specs_url": "https://mobizil.com/iphone-16-pro-specs/",
    "gallery_total": 6,
-   "gallery_pass": 3,
-   "gallery_rejected": 3,
-   "colors": {},
-   "download_failures": [
+   "gallery_pass": 2,
+   "gallery_rejected": 4,
+   "colors": {
+    "desert-titanium": [
+     {
+      "file": "16pro-camera.jpg",
+      "dimensions": "771x671",
+      "bytes": 27048,
+      "sha256": "5128d55861b0822376b677e0c40b1ebb1b9025a50a615e55dd89dedb621335a6",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16pro-camera.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
+   "removed_after_download": [
     {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16pro-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16pro-cameracontrol.jpg",
-     "http": "404",
-     "color": "desert-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16pro-camera.jpg",
-     "http": "404",
-     "color": "desert-titanium"
+     "file": "iphone-16-pro/multi/16pro-colors.jpg",
+     "reason": "near-duplicate of iphone-16-pro-max/multi/16promax-colors.jpg (same lineup photo in both galleries); kept once under 16 Pro Max",
+     "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16pro-colors.jpg"
     }
    ],
-   "removed_after_download": [],
-   "kept": 0
+   "kept": 1,
+   "duplicates": []
   },
   {
    "name": "iPhone 16",
    "slug": "iphone-16",
    "specs_url": "https://mobizil.com/iphone-16-specs/",
    "gallery_total": 9,
-   "gallery_pass": 6,
-   "gallery_rejected": 3,
+   "gallery_pass": 5,
+   "gallery_rejected": 4,
    "colors": {
     "ultramarine": [
      {
@@ -542,22 +601,51 @@
       "sha256": "175c30795cb9abd664c36797858dc875acaf803936fb57bdde6fe29fa8ead53a",
       "source_url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-cameracontroll2.jpg"
      }
+    ],
+    "multi": [
+     {
+      "file": "16-colors.jpg",
+      "dimensions": "771x671",
+      "bytes": 30629,
+      "sha256": "063fe2cd04ead76de7082311417ec69e4db633ab2fb748053c2b8f7c384c095d",
+      "source_url": "https://mobizil.com/wp-content/uploads/2024/09/16-colors.jpg"
+     }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-16/ultramarine/iphone16-cameracontroll.jpg",
      "reason": "camera viewfinder UI on screen (screenshot-like)"
+    },
+    {
+     "file": "iphone-16/ultramarine/iphone16-camera-800x759.jpg",
+     "reason": "near-duplicate (smaller 800x759) of existing iphone-16/ultramarine/iphone16-camera.jpg (854x759); larger copy kept",
+     "source_url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-camera-800x759.jpg",
+     "batch": "B"
     }
    ],
-   "kept": 4
+   "kept": 5,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-design.jpg",
+     "color": "ultramarine",
+     "duplicate_of": "public/images/iphone-extra/iphone-16/ultramarine/iphone16-design.jpg",
+     "batch": "B"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-design2.jpg",
+     "color": "ultramarine",
+     "duplicate_of": "public/images/iphone-extra/iphone-16/ultramarine/iphone16-design2.jpg",
+     "batch": "B"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2024/09/iphone16-cameracontroll2.jpg",
+     "color": "ultramarine",
+     "duplicate_of": "public/images/iphone-extra/iphone-16/ultramarine/iphone16-cameracontroll2.jpg",
+     "batch": "B"
+    }
+   ]
   },
   {
    "name": "iPhone 15 Pro Max",
@@ -583,6 +671,27 @@
       "bytes": 22426,
       "sha256": "93ad4ad40a15a364b684d72bd76042daa8766ce45f6aee3ef664ff0ab77407fe",
       "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-design2.jpg"
+     },
+     {
+      "file": "15promax-typec.jpg",
+      "dimensions": "781x507",
+      "bytes": 20095,
+      "sha256": "9a0dc274f9e40c7a0c38348eab7e95f7367f630f7e065c36587a804b9c9e2e1f",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15promax-typec.jpg"
+     },
+     {
+      "file": "15promax-design.jpg",
+      "dimensions": "383x489",
+      "bytes": 33136,
+      "sha256": "f080a663519384cb3fc641726cd37c3debd4ea99cd45338fa3e84105bb98e323",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15promax-design.jpg"
+     },
+     {
+      "file": "15promax-camera-800x586.jpg",
+      "dimensions": "800x586",
+      "bytes": 48479,
+      "sha256": "731534be6871be35d48f97e511bcd26a1f8495d1b83376f4da69b651b69c7630",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15promax-camera-800x586.jpg"
      }
     ],
     "multi": [
@@ -595,33 +704,37 @@
      }
     ]
    },
-   "download_failures": [
+   "download_failures": [],
+   "removed_after_download": [
     {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-typec.jpg",
-     "http": "404",
-     "color": "blue-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-design.jpg",
-     "http": "404",
-     "color": "blue-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-camera-800.jpg",
-     "http": "404",
-     "color": "blue-titanium"
+     "file": "iphone-15-pro-max/multi/iphone15promax-colors-800x687.jpg",
+     "reason": "near-duplicate crop of iphone15promax-colors.jpg same render (final critic LOW)",
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-colors-800x687.jpg"
     }
    ],
-   "removed_after_download": [],
-   "kept": 3
+   "kept": 6,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-camera.jpg",
+     "color": "natural-titanium",
+     "duplicate_of": "public/images/iphone-extra/iphone-15-pro-max/natural-titanium/iphone15promax-camera.jpg",
+     "batch": "B"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15promax-design2.jpg",
+     "color": "blue-titanium",
+     "duplicate_of": "public/images/iphone-extra/iphone-15-pro-max/blue-titanium/iphone15promax-design2.jpg",
+     "batch": "B"
+    }
+   ]
   },
   {
    "name": "iPhone 15 Pro",
    "slug": "iphone-15-pro",
    "specs_url": "https://mobizil.com/iphone-15-pro-specs/",
    "gallery_total": 11,
-   "gallery_pass": 7,
-   "gallery_rejected": 4,
+   "gallery_pass": 6,
+   "gallery_rejected": 5,
    "colors": {
     "uncertain": [
      {
@@ -641,37 +754,62 @@
       "sha256": "060677c86e48b6ad1e509ae03491c5dca7061fa1aaf1bec912d0e87646103abf",
       "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-camera2.jpg"
      }
+    ],
+    "black-titanium": [
+     {
+      "file": "15pro-design.jpg",
+      "dimensions": "366x589",
+      "bytes": 14305,
+      "sha256": "c99c5fae395b9b772d29f421ee0f6de2395503e3bbe08f23fe57896986ccc7ef",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15pro-design.jpg"
+     },
+     {
+      "file": "15pro-design3.jpg",
+      "dimensions": "445x628",
+      "bytes": 17215,
+      "sha256": "40e07d3e82d5f6d7162184ce957189578bb59474c947653099ea628a6b705371",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15pro-design3.jpg"
+     }
+    ],
+    "white-titanium": [
+     {
+      "file": "15pro-design2.jpg",
+      "dimensions": "633x598",
+      "bytes": 32427,
+      "sha256": "ac03ddc739183be6b7abe6d4ec015a8f72018901150f7a94b1b35c245c256722",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15pro-design2.jpg"
+     }
+    ],
+    "multi": [
+     {
+      "file": "15pro-design4.jpg",
+      "dimensions": "771x579",
+      "bytes": 37368,
+      "sha256": "f617c8f4e14f62b35e3159bb76a63e8fda8c00ac61df7e72acf1a6e4afeb0561",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15pro-design4.jpg"
+     }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-design2.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-design3.jpg",
-     "http": "404",
-     "color": "blue-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-design4.jpg",
-     "http": "404",
-     "color": "blue-titanium"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-design.jpg",
-     "http": "404",
-     "color": "white-titanium"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-15-pro/multi/iphone15pro-colors.jpg",
      "reason": "near-duplicate of iphone-15-pro-max/multi/iphone15promax-colors.jpg; larger kept under 15 Pro Max (critic review)"
+    },
+    {
+     "file": "iphone-15-pro/multi/iphone15pro-colors-800x677.jpg",
+     "reason": "near-duplicate (800x677) of batch-B iphone-15-pro-max/multi/iphone15promax-colors-800x687.jpg (800x687), same color-lineup image; larger copy kept under 15 Pro Max",
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-colors-800x677.jpg",
+     "batch": "B"
+    },
+    {
+     "file": "iphone-15-pro/natural-titanium/iphone15pro-camera2-800x773.jpg",
+     "reason": "near-duplicate crop of iphone15pro-camera2.jpg same photo (final critic LOW)",
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15pro-camera2-800x773.jpg"
     }
    ],
-   "kept": 2
+   "kept": 6,
+   "duplicates": []
   },
   {
    "name": "iPhone 15 Plus",
@@ -783,8 +921,8 @@
    "slug": "iphone-15",
    "specs_url": "https://mobizil.com/iphone-15-specs/",
    "gallery_total": 7,
-   "gallery_pass": 5,
-   "gallery_rejected": 2,
+   "gallery_pass": 3,
+   "gallery_rejected": 4,
    "colors": {
     "green": [
      {
@@ -811,22 +949,34 @@
       "sha256": "7f6d869368856224654155deeda637a0337b5f233b068b34c25e00d885a943c4",
       "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15-colors.jpg"
      }
+    ],
+    "pink": [
+     {
+      "file": "15-design.jpg",
+      "dimensions": "457x604",
+      "bytes": 13457,
+      "sha256": "f10bfc216198aaf67754b6628312e72b73563c7565017ff9ce340b2492476ba8",
+      "source_url": "https://mobizil.com/wp-content/uploads/2023/09/15-design.jpg"
+     }
     ]
    },
-   "download_failures": [
+   "download_failures": [],
+   "removed_after_download": [
     {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15-typec.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15-design.jpg",
-     "http": "404",
-     "color": "pink"
+     "file": "iphone-15/multi/iphone15-colors-800x689.jpg",
+     "reason": "near-duplicate crop of iphone15-colors.jpg same render (final critic LOW)",
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15-colors-800x689.jpg"
     }
    ],
-   "removed_after_download": [],
-   "kept": 3
+   "kept": 4,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2023/09/iphone15-design3.jpg",
+     "color": "green",
+     "duplicate_of": "public/images/iphone-extra/iphone-15/green/iphone15-design3.jpg",
+     "batch": "B"
+    }
+   ]
   },
   {
    "name": "iPhone 14 Pro Max",
@@ -871,8 +1021,8 @@
    "slug": "iphone-14-pro",
    "specs_url": "https://mobizil.com/iphone-14-pro-specs/",
    "gallery_total": 13,
-   "gallery_pass": 6,
-   "gallery_rejected": 6,
+   "gallery_pass": 5,
+   "gallery_rejected": 8,
    "colors": {
     "deep-purple": [
      {
@@ -896,28 +1046,49 @@
       "sha256": "23fca30272d296867dd3afa78b662740b81b360977a7b611e6ac933cd29bbfac",
       "source_url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Pro-Camera.jpg"
      }
+    ],
+    "gold": [
+     {
+      "file": "iphone-14-pro-design.jpg",
+      "dimensions": "736x709",
+      "bytes": 28236,
+      "sha256": "b85445520e322821dc95f80e8e0dcc4dbb699d9be377a2154fec07af78f04e56",
+      "source_url": "https://mobizil.com/wp-content/uploads/2022/09/iphone-14-pro-design.jpg"
+     }
+    ],
+    "silver": [
+     {
+      "file": "iphone-14-pro-camera-800x786.jpg",
+      "dimensions": "800x786",
+      "bytes": 51823,
+      "sha256": "0361dd069b5f84f96178daee55fd2e9d86658f2c19c4924f77eb218c8f0bb90a",
+      "source_url": "https://mobizil.com/wp-content/uploads/2022/09/iphone-14-pro-camera-800x786.jpg"
+     }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2022/09/iphone14pro-design.jpg",
-     "http": "404",
-     "color": "gold"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2022/09/iphone14pro-camera-800.jpg",
-     "http": "404",
-     "color": "silver"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-14-pro/deep-purple/Apple-iPhone-14-Pro-Desgin.jpg",
      "reason": "home-screen app icons visible on screen (UI/screenshot-like)"
     }
    ],
-   "kept": 3,
-   "note": "Gallery total 13 = 6 pass (unique) + 6 rejected + 1 duplicate item in gallery (browser count)."
+   "kept": 5,
+   "note": "Gallery 13 = 5 pass + 8 rejected (re-extraction count; earlier browser count differed by 1 duplicate gallery item).",
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Pro-Back-Camera.jpg",
+     "color": "deep-purple",
+     "duplicate_of": "public/images/iphone-extra/iphone-14-pro/deep-purple/Apple-iPhone-14-Pro-Back-Camera.jpg",
+     "batch": "B"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Pro-Camera.jpg",
+     "color": "deep-purple",
+     "duplicate_of": "public/images/iphone-extra/iphone-14-pro/deep-purple/Apple-iPhone-14-Pro-Camera.jpg",
+     "batch": "B"
+    }
+   ]
   },
   {
    "name": "iPhone 14 Plus",
@@ -982,8 +1153,8 @@
    "slug": "iphone-14",
    "specs_url": "https://mobizil.com/iphone-14-specs/",
    "gallery_total": 6,
-   "gallery_pass": 5,
-   "gallery_rejected": 1,
+   "gallery_pass": 2,
+   "gallery_rejected": 4,
    "colors": {
     "uncertain": [
      {
@@ -1014,20 +1185,28 @@
      }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Back-Camera.jpg",
-     "http": "404",
-     "color": "starlight"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-14/starlight/Apple-iPhone-14-Cam.jpg",
      "reason": "heavily blurred, below quality gate (final critic MEDIUM)"
     }
    ],
-   "kept": 3
+   "kept": 3,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "public/images/iphone-extra/iphone-14/multi/Apple-iPhone-14-Colors.jpg",
+     "batch": "B"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2022/09/Apple-iPhone-14-Camera.jpg",
+     "color": "purple",
+     "duplicate_of": "public/images/iphone-extra/iphone-14/purple/Apple-iPhone-14-Camera.jpg",
+     "batch": "B"
+    }
+   ]
   },
   {
    "name": "iPhone SE 2022",
@@ -1091,200 +1270,222 @@
    "slug": "iphone-13-pro-max",
    "specs_url": "https://mobizil.com/iphone-13-pro-max-specs/",
    "gallery_total": 7,
-   "gallery_pass": 7,
-   "gallery_rejected": 0,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Unboxing.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Came.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Cam.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Desgin.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Display.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Max-Camera.jpg",
-     "http": "404",
-     "color": "silver"
-    }
-   ],
+   "gallery_pass": 5,
+   "gallery_rejected": 2,
+   "colors": {
+    "multi": [
+     {
+      "file": "iPhone-13-Pro-Max-Desgin.jpg",
+      "dimensions": "544x396",
+      "bytes": 26423,
+      "sha256": "e0d6da5bedbbea565ad833b599ebfc7ae9f279b24e54499f2e79c8d4f52190b1",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Max%E2%80%8F-Desgin.jpg"
+     },
+     {
+      "file": "iphone-13-pro-max-colors.jpg",
+      "dimensions": "793x537",
+      "bytes": 29600,
+      "sha256": "c68552eaa1b658e07615ef90bcab839a8dca1a587104e64638d5ab78f6de4e2c",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iphone-13-pro-max-colors.jpg"
+     }
+    ],
+    "silver": [
+     {
+      "file": "iPhone-13-Pro-Max-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 17289,
+      "sha256": "792ac21b9cac0b61e170757788a2adc9769fad63127b8e8c9eb26d3b612aa80b",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Max%E2%80%8F-Camera.jpg"
+     }
+    ],
+    "sierra-blue": [
+     {
+      "file": "iPhone-13-Pro-Max-Came.jpg",
+      "dimensions": "544x396",
+      "bytes": 31620,
+      "sha256": "e5fe9aeb2eacb7b01015c93fe102b611a1fe35e5b7b7239fd10689dbe178471c",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Max%E2%80%8F-Came.jpg"
+     },
+     {
+      "file": "iPhone-13-Pro-Max-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 16736,
+      "sha256": "a86c29cd64086eb573d94a70803e1b84336210cde0901f34648c1a4976b12194",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Max%E2%80%8F-Cam.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 5,
+   "duplicates": []
   },
   {
    "name": "iPhone 13 Pro",
    "slug": "iphone-13-pro",
    "specs_url": "https://mobizil.com/iphone-13-pro-specs/",
    "gallery_total": 6,
-   "gallery_pass": 6,
-   "gallery_rejected": 0,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Unboxing.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Cam.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-BackCam.jpg",
-     "http": "404",
-     "color": "sierra-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Camera.jpg",
-     "http": "404",
-     "color": "silver"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Pro-Desgin.jpg",
-     "http": "404",
-     "color": "graphite"
-    }
-   ],
+   "gallery_pass": 5,
+   "gallery_rejected": 1,
+   "colors": {
+    "multi": [
+     {
+      "file": "iphone-13-pro-colors.jpg",
+      "dimensions": "594x460",
+      "bytes": 28603,
+      "sha256": "0c0d425b00db4da5f624f6558a0d309528dc1ca0c072d2bb999ac498087c11ca",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iphone-13-pro-colors.jpg"
+     }
+    ],
+    "sierra-blue": [
+     {
+      "file": "iPhone-13-Pro-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 13686,
+      "sha256": "f9685bb95f2c0252c1d33f34ba3a3e6f0944b5e3eeb014aa3015385a514f136c",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Camera.jpg"
+     },
+     {
+      "file": "iPhone-13-Pro-Came.jpg",
+      "dimensions": "544x396",
+      "bytes": 19534,
+      "sha256": "853fdecd918b78703790cc7cfc5062d80a6dcb4ed5fbd3af7d499bbeca1c3b62",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Came.jpg"
+     },
+     {
+      "file": "iPhone-13-Pro-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 21231,
+      "sha256": "bed20e525709dffd3ecffd611de5a0535cb7d4b802f9dbc21b569dbd0c94f8ab",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Cam.jpg"
+     },
+     {
+      "file": "iPhone-13-Pro-Battery.jpg",
+      "dimensions": "544x396",
+      "bytes": 12122,
+      "sha256": "8b19c23dd16b8d265b9e269726dabee3cedc34f04302f015dfd44d2cdbf0eed3",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-Pro-Battery.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 5,
+   "duplicates": []
   },
   {
    "name": "iPhone 13",
    "slug": "iphone-13",
    "specs_url": "https://mobizil.com/iphone-13-specs/",
    "gallery_total": 7,
-   "gallery_pass": 7,
-   "gallery_rejected": 0,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Unboxing.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Desgin.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Notch.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Camera.jpg",
-     "http": "404",
-     "color": "blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Cam.jpg",
-     "http": "404",
-     "color": "starlight"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Battery.jpg",
-     "http": "404",
-     "color": "midnight"
-    }
-   ],
+   "gallery_pass": 5,
+   "gallery_rejected": 2,
+   "colors": {
+    "pink": [
+     {
+      "file": "IPhone-13-Desgin.jpg",
+      "dimensions": "544x396",
+      "bytes": 19140,
+      "sha256": "c87a56d80536da7dab4e835a5065a3b2e9a7c57e327cbfa19a5d70238e7212f8",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/IPhone-13-Desgin.jpg"
+     }
+    ],
+    "multi": [
+     {
+      "file": "IPhone-13-Colors.jpg",
+      "dimensions": "544x396",
+      "bytes": 20252,
+      "sha256": "4f79e9958b04b2a537d506c79943bf019ceecb6b7cb40abdc26b6c9ad13a938f",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/IPhone-13-Colors.jpg"
+     }
+    ],
+    "blue": [
+     {
+      "file": "IPhone-13-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 15406,
+      "sha256": "f8396f227b5e3395160bc86f827510a2d7bceba8073322231ecf22a309866d3f",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/IPhone-13-Camera.jpg",
+      "color_correction": "browser color starlight corrected to blue: body is light blue (visual check)"
+     }
+    ],
+    "starlight": [
+     {
+      "file": "IPhone-13-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 14707,
+      "sha256": "1e4dd918fc66b26901d32a474cc0261be010c728735557cce6070a2d9b099e21",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/IPhone-13-Cam.jpg"
+     }
+    ],
+    "midnight": [
+     {
+      "file": "IPhone-13-Battery.jpg",
+      "dimensions": "544x396",
+      "bytes": 10029,
+      "sha256": "2c2a0ec13da90115cf8569b3b7851bc0bb5df5059891c33d275ce5736444d212",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/IPhone-13-Battery.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 5,
+   "duplicates": []
   },
   {
    "name": "iPhone 13 Mini",
    "slug": "iphone-13-mini",
    "specs_url": "https://mobizil.com/iphone-13-mini-specs/",
    "gallery_total": 8,
-   "gallery_pass": 8,
-   "gallery_rejected": 0,
-   "colors": {},
-   "download_failures": [
+   "gallery_pass": 4,
+   "gallery_rejected": 4,
+   "colors": {
+    "starlight": [
+     {
+      "file": "iPhone-13-mini-BackCam.jpg",
+      "dimensions": "544x396",
+      "bytes": 17044,
+      "sha256": "5553dea9d920146c658e85189976b819cccbfd191f9c5f282fb14f51745eec99",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-mini-BackCam.jpg"
+     }
+    ],
+    "midnight": [
+     {
+      "file": "iPhone-13-mini-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 8802,
+      "sha256": "b0148b70014ab93f6bceb2e8af99cbac217623ab3a8a1d28ff95eb8fdd71f7d2",
+      "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-mini-Camera.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
+   "removed_after_download": [
     {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Unboxing.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Display.jpg",
-     "http": "404",
-     "color": "pink"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Desgin-Look.jpg",
-     "http": "404",
-     "color": "starlight"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Cam.jpg",
-     "http": "404",
-     "color": "starlight"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-BackCam.jpg",
-     "http": "404",
-     "color": "starlight"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Camera.jpg",
-     "http": "404",
-     "color": "midnight"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2021/09/Apple-iPhone-13-Mini-Battery.jpg",
-     "http": "404",
-     "color": "red"
+     "file": "iphone-13-mini/starlight/iPhone-13-mini-Desgin-Look.jpg",
+     "reason": "mixed models size-comparison (13 Mini + 13 + 13 Pro) — violates each-color-with-its-model grouping (final critic MEDIUM)",
+     "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-mini-Desgin-Look.jpg"
     }
    ],
-   "removed_after_download": [],
-   "kept": 0
+   "kept": 2,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2021/09/iPhone-13-mini-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "near-duplicate of public/images/iphone-extra/iphone-13/multi/IPhone-13-Colors.jpg (identical colors render, dHash dist 3)",
+     "batch": "C",
+     "kind": "near-duplicate"
+    }
+   ]
   },
   {
    "name": "iPhone 12 Pro",
    "slug": "iphone-12-pro",
    "specs_url": "https://mobizil.com/iphone-12-pro-specs/",
    "gallery_total": 13,
-   "gallery_pass": 9,
-   "gallery_rejected": 4,
+   "gallery_pass": 5,
+   "gallery_rejected": 8,
    "colors": {
     "pacific-blue": [
      {
@@ -1301,6 +1502,20 @@
       "sha256": "98e63a3e7eed38a56707839592706924cc9916531585133ad5846bf57f164188",
       "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-pro-design.jpg",
       "note": "visibly blue, not gold (visual inspection)"
+     },
+     {
+      "file": "iPhone-12-Pro-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 41168,
+      "sha256": "e5fd3cd85533dbc61a6e137ebd9ff87757d3a3dd35390c95fc29968660d59bf7",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/iPhone-12-Pro-Camera.jpg"
+     },
+     {
+      "file": "12-pro-camera.jpg",
+      "dimensions": "479x331",
+      "bytes": 27883,
+      "sha256": "3fbd31d64d325dccc4d491e468141dc2f75cac7754b9b4409ca5d5ec5d96a179",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-pro-camera.jpg"
      }
     ],
     "silver": [
@@ -1350,28 +1565,37 @@
      }
     ]
    },
-   "download_failures": [
+   "download_failures": [],
+   "removed_after_download": [],
+   "kept": 9,
+   "duplicates": [
     {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-border.jpg",
-     "http": "404",
-     "color": "pacific-blue"
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-pro-design.jpg",
+     "color": "pacific-blue",
+     "duplicate_of": "public/images/iphone-extra/iphone-12-pro/pacific-blue/12-pro-design.jpg",
+     "batch": "C"
     },
     {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-camera.jpg",
-     "http": "404",
-     "color": "pacific-blue"
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "public/images/iphone-extra/iphone-12-pro/multi/Apple-iPhone-12-Pro-Colors.jpg",
+     "batch": "C"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-Color.jpg",
+     "color": "multi",
+     "duplicate_of": "public/images/iphone-extra/iphone-12-pro/multi/Apple-iPhone-12-Pro-Color.jpg",
+     "batch": "C"
     }
-   ],
-   "removed_after_download": [],
-   "kept": 7
+   ]
   },
   {
    "name": "iPhone 12",
    "slug": "iphone-12",
    "specs_url": "https://mobizil.com/iphone-12-specs/",
    "gallery_total": 11,
-   "gallery_pass": 5,
-   "gallery_rejected": 6,
+   "gallery_pass": 4,
+   "gallery_rejected": 7,
    "colors": {
     "multi": [
      {
@@ -1381,131 +1605,152 @@
       "sha256": "06cdc83613b8ca96c2617ab96338e2eab65d0011ec6aee5454ba99b4e9c0b58e",
       "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Colors.jpg"
      }
+    ],
+    "white": [
+     {
+      "file": "12-frame.jpg",
+      "dimensions": "639x570",
+      "bytes": 25073,
+      "sha256": "a2a8a98f11cbf4351795eb0a120826bd70c2ef3e93293871fb11b00a86f78637",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-frame.jpg"
+     },
+     {
+      "file": "12-white.jpg",
+      "dimensions": "492x546",
+      "bytes": 21152,
+      "sha256": "77a9037e2032051920db62f711199f24e68df671d47ae2daa6b9bd85b5889f01",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-white.jpg"
+     },
+     {
+      "file": "12-speaker-800x483.jpg",
+      "dimensions": "800x483",
+      "bytes": 42838,
+      "sha256": "c228565bd35f1fc006293cb961aea59195c07fc3e89dafe3b204a5a1fba337f9",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-speaker-800x483.jpg"
+     }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-box.jpg",
-     "http": "404",
-     "color": "blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-speaker.jpg",
-     "http": "404",
-     "color": "red"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-frame.jpg",
-     "http": "404",
-     "color": "white"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-white.jpg",
-     "http": "404",
-     "color": "white"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 1
+   "kept": 4,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "public/images/iphone-extra/iphone-12/multi/Apple-iPhone-12-Colors.jpg",
+     "batch": "C"
+    }
+   ]
   },
   {
    "name": "iPhone 12 Pro Max",
    "slug": "iphone-12-pro-max",
    "specs_url": "https://mobizil.com/iphone-12-pro-max-specs/",
    "gallery_total": 13,
-   "gallery_pass": 8,
-   "gallery_rejected": 5,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-handson.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-gold.jpg",
-     "http": "404",
-     "color": "gold"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-curves.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-Cam-1.jpg",
-     "http": "404",
-     "color": "pacific-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-WaterProof.jpg",
-     "http": "404",
-     "color": "pacific-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-Camera.jpg",
-     "http": "404",
-     "color": "pacific-blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Pro-Max-Cam.jpg",
-     "http": "404",
-     "color": "pacific-blue"
-    }
-   ],
+   "gallery_pass": 6,
+   "gallery_rejected": 7,
+   "colors": {
+    "pacific-blue": [
+     {
+      "file": "12pro-max-handson.jpg",
+      "dimensions": "406x348",
+      "bytes": 14617,
+      "sha256": "9b1cd9ce2aa9b7046288606fa112d0eb4a0236559f5f1909f6bf2e1262ecf9c6",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12pro-max-handson.jpg"
+     },
+     {
+      "file": "iPhone-12-Pro-Cam-1.jpg",
+      "dimensions": "544x396",
+      "bytes": 36968,
+      "sha256": "9bb114b876d51a2d7ee559f830a4b725da0425575157e1c7aa3b5c19120f9ebf",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/iPhone-12-Pro-Cam-1.jpg"
+     },
+     {
+      "file": "Apple-iPhone-12-Pro-Max-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 40522,
+      "sha256": "7300d8f0beb2f152c0a8999f3a37974bce03d3760335959b88319374bd253770",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-Max-Cam.jpg"
+     }
+    ],
+    "gold": [
+     {
+      "file": "12pro-max-gold.jpg",
+      "dimensions": "416x363",
+      "bytes": 12142,
+      "sha256": "eb76f44f91d1273af77a3cb0a33f1df4057908a86b9ef3de4bd60fd2db14301f",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12pro-max-gold.jpg"
+     }
+    ],
+    "multi": [
+     {
+      "file": "Apple-iPhone-12-Pro-Max-Colors.jpg",
+      "dimensions": "544x396",
+      "bytes": 34766,
+      "sha256": "f47717b496ac223a09e1144c27ed285e6402bc2f8507603ee481dd4817395828",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-Max-Colors.jpg"
+     },
+     {
+      "file": "Apple-iPhone-12-Pro-Max-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 53449,
+      "sha256": "99a141310e84294580a235307bb18bf246d8233b06e0a89fd73191451211fcd5",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Pro-Max-Camera.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 6,
+   "duplicates": []
   },
   {
    "name": "iPhone 12 Mini",
    "slug": "iphone-12-mini",
    "specs_url": "https://mobizil.com/iphone-12-mini-specs/",
    "gallery_total": 12,
-   "gallery_pass": 5,
-   "gallery_rejected": 7,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Mini-WaterProof.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Mini-Display.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Mini-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Mini-design.jpg",
-     "http": "404",
-     "color": "blue"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/11/Apple-iPhone-12-Mini-Cam.jpg",
-     "http": "404",
-     "color": "black"
-    }
-   ],
+   "gallery_pass": 3,
+   "gallery_rejected": 9,
+   "colors": {
+    "blue": [
+     {
+      "file": "12-mini-design.jpg",
+      "dimensions": "653x659",
+      "bytes": 38550,
+      "sha256": "02105472e4ba3b981d5b907955e20253eba463d7993464699a0bd0044e0a9a1b",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/12-mini-design.jpg"
+     }
+    ],
+    "black": [
+     {
+      "file": "Apple-iPhone-12-Mini-Cam.jpg",
+      "dimensions": "544x396",
+      "bytes": 22626,
+      "sha256": "9c0353ad8d2cd6169c6c4cca6a3b138d40fa276ffa55715d7e9ccbd4f1a8d26c",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Mini-Cam.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 2,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/10/Apple-iPhone-12-Mini-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "near-duplicate of public/images/iphone-extra/iphone-12/multi/Apple-iPhone-12-Colors.jpg (identical colors render, dHash dist 0)",
+     "batch": "C",
+     "kind": "near-duplicate"
+    }
+   ]
   },
   {
    "name": "iPhone SE 2020",
    "slug": "iphone-se-2020",
    "specs_url": "https://mobizil.com/iphone-se-2020-specs/",
    "gallery_total": 8,
-   "gallery_pass": 7,
-   "gallery_rejected": 1,
+   "gallery_pass": 3,
+   "gallery_rejected": 5,
    "colors": {
     "white": [
      {
@@ -1523,6 +1768,13 @@
       "bytes": 21884,
       "sha256": "1dcd4677030395be57dfd7ae800df2517bb07c5f72cd58e09df69ebab75b2012",
       "source_url": "https://mobizil.com/wp-content/uploads/2020/04/Apple-iPhone-SE-2020-Battery.jpg"
+     },
+     {
+      "file": "iPhone-SE-2020-Camera.jpg",
+      "dimensions": "544x396",
+      "bytes": 23898,
+      "sha256": "39cef9fe34bf3a3802fe8bc7d8975a62cc26ba2dbbd8dfc4e0845620c28b456a",
+      "source_url": "https://mobizil.com/wp-content/uploads/2020/04/iPhone-SE-2020-Camera.jpg"
      }
     ],
     "uncertain": [
@@ -1553,20 +1805,28 @@
      }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2020/04/Apple-iPhone-SE-2020-Camera-Apple.jpg",
-     "http": "404",
-     "color": "white"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-se-2020/white/Apple-iPhone-SE-2020-Camera.jpg",
      "reason": "blurry corner crop, below quality gate (final critic MEDIUM)"
     }
    ],
-   "kept": 5
+   "kept": 6,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/04/Apple-iPhone-SE-2020-Desgin.jpg",
+     "color": "white",
+     "duplicate_of": "public/images/iphone-extra/iphone-se-2020/white/Apple-iPhone-SE-2020-Desgin.jpg",
+     "batch": "C"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2020/04/Apple-iPhone-SE-2020-Battery.jpg",
+     "color": "red",
+     "duplicate_of": "public/images/iphone-extra/iphone-se-2020/red/Apple-iPhone-SE-2020-Battery.jpg",
+     "batch": "C"
+    }
+   ]
   },
   {
    "name": "iPhone 11 Pro",
@@ -1641,8 +1901,8 @@
    "slug": "iphone-11-pro-max",
    "specs_url": "https://mobizil.com/iphone-11-pro-max-specs/",
    "gallery_total": 9,
-   "gallery_pass": 7,
-   "gallery_rejected": 2,
+   "gallery_pass": 5,
+   "gallery_rejected": 4,
    "colors": {
     "multi": [
      {
@@ -1651,6 +1911,20 @@
       "bytes": 35214,
       "sha256": "404921293cef10852e19b83551055206f212562a0254c9f6bbd3ee02869aeb97",
       "source_url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Colors.jpg"
+     },
+     {
+      "file": "iPhone-11-Pro-Max-Colors.jpg",
+      "dimensions": "544x396",
+      "bytes": 45141,
+      "sha256": "5434ea4eeb4f301b17743878ecb4f87ffb21432db93a2ac3a2015e61b09bb0cd",
+      "source_url": "https://mobizil.com/wp-content/uploads/2019/09/iPhone-11-Pro-Max-Colors.jpg"
+     },
+     {
+      "file": "iPhone-11-Pro-Max-Color.jpg",
+      "dimensions": "544x396",
+      "bytes": 38438,
+      "sha256": "ce913e7862806848180b252a9de37e038f3d67fc85c676ecf0321fd6653048ee",
+      "source_url": "https://mobizil.com/wp-content/uploads/2019/09/iPhone-11-Pro-Max-Color.jpg"
      }
     ],
     "midnight-green": [
@@ -1670,18 +1944,7 @@
      }
     ]
    },
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Color.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Colors-1.jpg",
-     "http": "404",
-     "color": "multi"
-    }
-   ],
+   "download_failures": [],
    "removed_after_download": [
     {
      "file": "iphone-11-pro-max/midnight-green/Apple-iPhone-11-Pro-Max-Back.jpg",
@@ -1692,7 +1955,27 @@
      "reason": "moved to iphone-11-pro: box in render reads iPhone 11 Pro, not Pro Max (final critic MEDIUM)"
     }
    ],
-   "kept": 3
+   "kept": 5,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Colors.jpg",
+     "color": "multi",
+     "duplicate_of": "public/images/iphone-extra/iphone-11-pro-max/multi/Apple-iPhone-11-Pro-Max-Colors.jpg",
+     "batch": "C"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Camera.jpg",
+     "color": "midnight-green",
+     "duplicate_of": "public/images/iphone-extra/iphone-11-pro-max/midnight-green/Apple-iPhone-11-Pro-Max-Camera.jpg",
+     "batch": "C"
+    },
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2019/09/Apple-iPhone-11-Pro-Max-Back-Camera.jpg",
+     "color": "midnight-green",
+     "duplicate_of": "public/images/iphone-extra/iphone-11-pro-max/midnight-green/Apple-iPhone-11-Pro-Max-Back-Camera.jpg",
+     "batch": "C"
+    }
+   ]
   },
   {
    "name": "iPhone 11",
@@ -1753,61 +2036,62 @@
    "slug": "iphone-xs",
    "specs_url": "https://mobizil.com/iphone-xs-specs/",
    "gallery_total": 7,
-   "gallery_pass": 3,
-   "gallery_rejected": 4,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Back.jpg",
-     "http": "404",
-     "color": "silver"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Display.jpg",
-     "http": "404",
-     "color": "uncertain"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/iphone-xs-colors-1.jpg",
-     "http": "404",
-     "color": "multi"
-    }
-   ],
+   "gallery_pass": 2,
+   "gallery_rejected": 5,
+   "colors": {
+    "silver": [
+     {
+      "file": "Back-Apple-iPhone-XS.jpg",
+      "dimensions": "544x396",
+      "bytes": 21372,
+      "sha256": "48b9c9ef65f0d9c24f3f212159fc1efe334b29e655942482343eeaf0a391c8e0",
+      "source_url": "https://mobizil.com/wp-content/uploads/2018/09/Back-Apple-iPhone-XS.jpg"
+     }
+    ],
+    "multi": [
+     {
+      "file": "xs-colors-1.jpg",
+      "dimensions": "368x527",
+      "bytes": 31129,
+      "sha256": "e2fea753d05a8f7724f9512dcdfc08408bba993b82682c624376cba663a96038",
+      "source_url": "https://mobizil.com/wp-content/uploads/2018/09/xs-colors-1.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 2,
+   "duplicates": []
   },
   {
    "name": "iPhone XS Max",
    "slug": "iphone-xs-max",
    "specs_url": "https://mobizil.com/iphone-xs-max-specs/",
    "gallery_total": 8,
-   "gallery_pass": 4,
-   "gallery_rejected": 4,
-   "colors": {},
-   "download_failures": [
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Max-Colors.jpg",
-     "http": "404",
-     "color": "multi"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Max-Desogn.jpg",
-     "http": "404",
-     "color": "silver"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Max-Camera.jpg",
-     "http": "404",
-     "color": "silver"
-    },
-    {
-     "url": "https://mobizil.com/wp-content/uploads/2018/09/Apple-iPhone-XS-Max-Back.jpg",
-     "http": "404",
-     "color": "silver"
-    }
-   ],
+   "gallery_pass": 2,
+   "gallery_rejected": 6,
+   "colors": {
+    "silver": [
+     {
+      "file": "Camera-Apple-iPhone-XS-Max.jpg",
+      "dimensions": "544x396",
+      "bytes": 16870,
+      "sha256": "fcb7d72ab6ae951e9f6e2098f8412e1511492afb5b2d0a29411ebe7e41e5f54f",
+      "source_url": "https://mobizil.com/wp-content/uploads/2018/09/Camera-Apple-iPhone-XS-Max.jpg"
+     }
+    ]
+   },
+   "download_failures": [],
    "removed_after_download": [],
-   "kept": 0
+   "kept": 1,
+   "duplicates": [
+    {
+     "source_url": "https://mobizil.com/wp-content/uploads/2018/09/Back-Apple-iPhone-XS-Max.jpg",
+     "color": "silver",
+     "duplicate_of": "iphone-xs/silver/Back-Apple-iPhone-XS.jpg",
+     "batch": "C"
+    }
+   ]
   },
   {
    "name": "iPhone XR",
@@ -2147,11 +2431,15 @@
  ],
  "totals": {
   "models": 47,
-  "planned": 240,
-  "downloaded": 119,
-  "kept": 88,
-  "removed_after_download": 31,
-  "http_404": 121,
-  "kept_bytes": 2552056
+  "kept": 164,
+  "kept_bytes": 4611720,
+  "removed_after_download": 43,
+  "duplicates": 30,
+  "download_failures": 0,
+  "zero_photo_models": [
+   "iphone-7-plus",
+   "iphone-7",
+   "iphone-6"
+  ]
  }
 }
