@@ -8,7 +8,7 @@ export default function MaintenanceExplodedPhone() {
   const reduceMotion = useReducedMotion()
   const { scrollYProgress } = useScroll({
     target: sceneRef,
-    offset: ['start start', 'end start'],
+    offset: ['start end', 'end start'],
   })
 
   const cameraX = useTransform(scrollYProgress, [0, 0.025, 0.105, 0.62], [0, 0, -76, -76])
