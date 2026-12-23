@@ -1035,3 +1035,15 @@ html[data-theme='dark'] .boox-product-page .product-stage { --studio-bg:#171b26;
 .boox-product-page .boox-product-info :is(button,a) { transition:transform .18s ease; }
 @media(hover:hover) { .boox-product-page .boox-product-info :is(button,a):hover { transform:translateY(-2px); } }
 @media(prefers-reduced-motion:reduce) { .boox-product-page .boox-product-info :is(button,a) { transition:none; } }
+
+/* Reference v3: image-led storefront */
+.boox-hero h1 { font-family:var(--font-headline),sans-serif; font-weight:300; letter-spacing:-.045em; line-height:1.23; }
+.boox-hero-highlight { color:var(--store-muted); }
+.boox-hero .boox-hero-orbit { display:none; }
+.boox-hero .boox-hero-disc { background:radial-gradient(ellipse,#7e90af24,transparent 68%); border:0; }
+.boox-hero .boox-hero-image { mix-blend-mode:normal; filter:drop-shadow(0 22px 30px #0002); }
+.boox-hero .boox-hero-brand { letter-spacing:.05em; }
+html[data-theme='light'] .boox-hero { color:var(--store-white); }
+@media(max-width:680px) {
+ .boox-hero h1 { font-size:clamp(38px,10vw,56px); }
+}
