@@ -951,3 +951,12 @@ html[data-theme='light'] .boox-maintenance-form #maintenance-form-content select
  .boox-maintenance-form .repair-device-grid { gap:8px; }
 }
 @media(prefers-reduced-motion:reduce) { .boox-maintenance-form #maintenance-form-content .repair-input { transition:none; } }
+
+.boox-maintenance-form .repair-intro { display:flex; align-items:center; gap:12px; }
+.boox-maintenance-form .repair-index { display:inline-grid; place-items:center; width:38px; height:38px; border:1px solid var(--repair-line); border-radius:12px; background:var(--repair-field); color:var(--repair-accent); font:700 13px/1 var(--font-body),sans-serif; }
+.boox-maintenance-form .repair-intro h3 { color:var(--repair-text); font:800 21px/1.4 var(--font-headline),sans-serif; }
+.boox-maintenance-form .repair-intro p { color:var(--repair-muted); font-size:14px; margin-top:3px; }
+.boox-maintenance-form .repair-section > .flex:first-child { gap:10px; margin-bottom:20px; }
+.boox-maintenance-form .repair-device-grid > button { transition:border-color .18s,transform .18s !important; }
+.boox-maintenance-form .repair-device-grid > button:hover { border-color:var(--repair-accent) !important; }
+.boox-maintenance-form .repair-device-grid > button[aria-pressed=true] { color:var(--repair-accent) !important; }
