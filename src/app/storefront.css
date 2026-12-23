@@ -880,3 +880,25 @@ html[data-theme='light'] .boox-island { background:#171921; }
  .boox-search-result { min-height:48px; }
 }
 @media(prefers-reduced-motion:reduce) { .boox-search { transition:none; } }
+
+/* Keep the floating island visible above navigation on all screen sizes. */
+body > .boox-search {
+ position:fixed !important; inset-inline:auto !important; left:50% !important;
+ top:max(10px,env(safe-area-inset-top)) !important;
+ transform:translateX(-50%) !important; z-index:1000 !important;
+ width:min(310px,42vw) !important; direction:inherit;
+}
+body > .boox-search:focus-within { width:min(480px,calc(100vw - 24px)) !important; }
+body > .boox-search .boox-island {
+ min-height:48px; border-radius:30px; background:#090a10;
+ border:1px solid #414856; box-shadow:0 8px 28px #0005,0 0 0 4px #8999c025,inset 0 1px 1px #ffffff25;
+}
+body > .boox-search .boox-island .boox-search-open { min-height:46px; }
+@media(max-width:1100px) {
+ body > .boox-search { width:min(300px,72vw) !important; }
+}
+@media(max-width:680px) {
+ body > .boox-search { top:max(6px,env(safe-area-inset-top)) !important; }
+ body > .boox-search .boox-island { min-height:42px; }
+ body > .boox-search .boox-search-open { min-height:40px; }
+}
