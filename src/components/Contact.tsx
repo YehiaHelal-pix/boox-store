@@ -30,7 +30,7 @@ function SocialCard({
 }) {
   if (!href) return <div className={`social-media-card ${className} is-unavailable`} aria-disabled="true">
     <span className="social-media-icon">{children}</span>
-    <span className="social-media-meta"><strong>{label}</strong><small>Boox Store</small></span>
+    <span className="social-media-meta"><strong>{label}</strong><small>الرابط غير متاح حاليًا</small></span>
   </div>
   return (
     <a href={href} className={`social-media-card ${className}`} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
