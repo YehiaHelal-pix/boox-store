@@ -79,30 +79,47 @@ export default function ServicesPage() {
 
   useEffect(() => {
     const media = gsap.matchMedia()
-    media.add('(prefers-reduced-motion: no-preference)', () => {
+    const scenes = gsap.utils.toArray<HTMLElement>('.service-scene')
+
+    media.add('(min-width: 681px) and (prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
-        const scenes = gsap.utils.toArray<HTMLElement>('.service-scene')
-        gsap.set(scenes, { autoAlpha: 0, y: 12 })
-        gsap.set(scenes[0], { autoAlpha: 1, y: 0 })
+        gsap.set(scenes, { autoAlpha: 0, y: 28, scale: 0.96, rotateX: 2 })
+        gsap.set(scenes[0], { autoAlpha: 1, y: 0, scale: 1, rotateX: 0 })
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: '#service-scenes',
             start: 'top top+=12%',
-            end: '+=2400',
-            scrub: 0.5,
+            end: '+=1550',
+            scrub: 0.65,
             pin: true,
             anticipatePin: 1,
           },
         })
         for (let index = 0; index < scenes.length - 1; index += 1) {
-          timeline.to(scenes[index], { autoAlpha: 0, y: -12, duration: 0.35 })
-          timeline.fromTo(scenes[index + 1], { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35 })
+          timeline.to(scenes[index], { autoAlpha: 0, y: -24, scale: 0.98, rotateX: -1, duration: 0.4 })
+          timeline.fromTo(scenes[index + 1], { autoAlpha: 0, y: 28, scale: 0.96, rotateX: 2 }, { autoAlpha: 1, y: 0, scale: 1, rotateX: 0, duration: 0.4 })
         }
       })
       return () => context.revert()
     })
+
+    media.add('(max-width: 680px) and (prefers-reduced-motion: no-preference)', () => {
+      const context = gsap.context(() => {
+        scenes.forEach((scene) => {
+          gsap.fromTo(scene, { autoAlpha: 0, y: 18 }, {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.55,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: scene, start: 'top 88%', once: true },
+          })
+        })
+      })
+      return () => context.revert()
+    })
+
     media.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set('.service-scene', { clearProps: 'all' })
+      gsap.set(scenes, { clearProps: 'all' })
     })
     return () => media.revert()
   }, [])
@@ -269,7 +286,7 @@ export default function ServicesPage() {
         {/* EXACT Homepage Hero Logo & Title */}
         <div className="text-center mb-8">
           <Image 
-            src="/assets/boox-logo-outline.png" 
+            src="/assets/boox-store-logo-neon.png" 
             alt="Boox Store Logo" 
             width={120} height={120} 
             className="hero-logo mx-auto"
@@ -283,17 +300,32 @@ export default function ServicesPage() {
           </Link>
         </div>
 
-        <section id="service-scenes" aria-label={en ? 'Service requests' : 'طلبات الخدمات'} className="relative mb-8 h-[300px]">
+        <section id="service-scenes" aria-label={en ? 'Service requests' : 'طلبات الخدمات'} className="relative mb-8">
           {[
-            { title: en ? 'Repair' : 'الصيانة', description: en ? 'Send a repair request for your device.' : 'أرسل طلب صيانة لجهازك.' },
-            { title: en ? 'Device support' : 'خدمات الجهاز', description: en ? 'Contact the store about device support.' : 'تواصل مع المتجر بخصوص خدمات الجهاز.' },
-            { title: en ? 'Trade in' : 'الاستبدال', description: en ? 'Request an evaluation for your device.' : 'قدّم طلب تقييم لجهازك.' },
-            { title: en ? 'Delivery' : 'التوصيل', description: en ? 'Place an order and provide your address.' : 'اطلب منتجاً وحدد عنوانك.' },
-          ].map((scene) => (
-            <article key={scene.title} className="service-scene absolute inset-0 flex flex-col justify-center rounded-[20px] border border-white/10 bg-[var(--bg-card)] p-5 text-[var(--text)]">
-              <h2 className="text-lg font-bold">{scene.title}</h2>
-              <p className="mt-2 text-sm text-[var(--text-muted)]">{scene.description}</p>
-              <a href="#service-request" className="mt-4 inline-flex rounded-[14px] border border-white/15 px-4 py-2 text-sm font-semibold">{en ? 'Send a request' : 'إرسال طلب'}</a>
+            { id: 'repair', title: en ? 'Repair, done right.' : 'صيانة على أصولها.', description: en ? 'Tell us what happened and our team will guide you through the next step.' : 'قولنا إيه اللي حصل لجهازك، وفريقنا هيوجهك للخطوة الجاية بكل وضوح.', label: en ? 'Care for every detail' : 'عناية في كل تفصيلة' },
+            { id: 'support', title: en ? 'Real help, close by.' : 'مساعدة قريبة منك.', description: en ? 'Clear answers from people who know your devices and your needs.' : 'إجابة واضحة من ناس فاهمة جهازك واحتياجك، من غير لف ودوران.', label: en ? 'People, not bots' : 'ناس فاهمة جهازك' },
+            { id: 'trade', title: en ? 'Ready for an upgrade?' : 'جاهز تغيّر جهازك؟', description: en ? 'Share your device details and get a straightforward trade-in evaluation.' : 'ابعت تفاصيل جهازك وخد تقييم استبدال واضح يساعدك تختار براحتك.', label: en ? 'A smarter next step' : 'خطوة أذكى لجهازك' },
+            { id: 'delivery', title: en ? 'Your next device, closer.' : 'جهازك الجاي أقرب.', description: en ? 'Choose what you want and let us help arrange the order.' : 'قولنا نفسك في إيه، وإحنا نساعدك ترتب طلبك بسهولة.', label: en ? 'From store to your door' : 'من المتجر لحد عندك' },
+          ].map((scene, index) => (
+            <article key={scene.id} className={`service-scene service-scene--${scene.id}`}>
+              <div className="service-scene-copy">
+                <span className="service-scene-kicker">{en ? 'BOOX STORE / SERVICES' : 'بوكس ستور / خدماتك'} <b>{String(index + 1).padStart(2, '0')} / 04</b></span>
+                <h2>{scene.title}</h2>
+                <p>{scene.description}</p>
+                <Link href="#service-request" className="service-scene-link">
+                  {en ? 'Start your request' : 'ابدأ طلبك'}
+                  <span aria-hidden="true">{en ? '↗' : '↖'}</span>
+                </Link>
+              </div>
+              <div className="service-scene-art" aria-hidden="true">
+                <span className="service-scene-orbit service-scene-orbit--one" />
+                <span className="service-scene-orbit service-scene-orbit--two" />
+                <div className="service-scene-product">
+                  <Image src="/images/iphone-official/iphone-18-pro-max-burgundy-finish.png" alt="" fill sizes="(max-width: 680px) 52vw, 25vw" className="service-scene-product-image" />
+                </div>
+                <span className="service-scene-badge">{scene.label}</span>
+                <span className="service-scene-index">{String(index + 1).padStart(2, '0')}</span>
+              </div>
             </article>
           ))}
         </section>
