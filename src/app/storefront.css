@@ -792,3 +792,22 @@ html[data-theme='light'] .boox-product-page .boox-product-info :is(.text-white,.
 html[data-theme='light'] .boox-product-page .boox-product-info :is(.bg-white\/5,.bg-white\/\[0\.02\],.bg-white\/\[0\.01\]) { background:#f0f1f5 !important; border-color:#d8dbe3 !important; }
 html[data-theme='light'] .boox-product-page .product-stage-top { color:#454b59; opacity:1; }
 html[data-theme='light'] .boox-product-page :is(button,a):focus-visible { outline:2px solid #315fc1; outline-offset:3px; }
+
+
+/* Catalog text and controls follow the active theme. */
+html[data-theme='light'] .catalog-page {
+  --catalog-strong:#171a22;
+  --catalog-secondary:#454b58;
+  --catalog-panel:#fff;
+  --catalog-control:#f1f3f7;
+  --catalog-border:#d5d9e2;
+  color:var(--catalog-strong);
+}
+html[data-theme='light'] .catalog-page :is(.catalog-hero-title,.catalog-hero-accent,.catalog-stat-num,.catalog-sidebar-header,.catalog-filter-header,.catalog-check-label,.catalog-results-count,.catalog-mobile-drawer-title,.catalog-range-value,.catalog-search-input,.catalog-sort-select,.catalog-chip,.catalog-view-btn,.catalog-mobile-filter-btn) { color:var(--catalog-strong) !important; -webkit-text-fill-color:currentColor; }
+html[data-theme='light'] .catalog-page :is(.catalog-hero-subtitle,.catalog-stat-label,.catalog-hero-eyebrow,.catalog-range-labels,.catalog-filter-chevron,.catalog-search-icon,.catalog-empty-title,.catalog-empty-text,.catalog-clear-btn) { color:var(--catalog-secondary) !important; }
+html[data-theme='light'] .catalog-page :is(.catalog-sidebar,.catalog-mobile-drawer,.catalog-search-box,.catalog-sort-select) { background:var(--catalog-panel) !important; border-color:var(--catalog-border) !important; }
+html[data-theme='light'] .catalog-page :is(.catalog-chip,.catalog-view-btn,.catalog-mobile-filter-btn) { background:var(--catalog-control) !important; border-color:var(--catalog-border) !important; }
+html[data-theme='light'] .catalog-page :is(.catalog-chip.active,.catalog-view-btn.active) { background:#e0e7ff !important; color:#233e88 !important; border-color:#a5b7ed !important; }
+html[data-theme='light'] .catalog-page :is(.catalog-filter-section,.catalog-sidebar-header,.catalog-toolbar) { border-color:var(--catalog-border) !important; }
+html[data-theme='light'] .catalog-page .catalog-search-input::placeholder { color:#626877 !important; opacity:1; }
+html[data-theme='light'] .catalog-page :is(button,input,select,a):focus-visible { outline:2px solid #315fc1; outline-offset:2px; }
