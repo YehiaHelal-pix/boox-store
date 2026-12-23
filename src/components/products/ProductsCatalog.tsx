@@ -29,7 +29,7 @@ export default function ProductsCatalog() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const { products, loading } = useProducts()
+  const { products, loading, error, refresh } = useProducts()
   const [categories, setCategories] = useState<Category[]>([])
   const [sortBy, setSortBy] = useState<string>('newest')
   const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid')
@@ -411,7 +411,7 @@ export default function ProductsCatalog() {
 
           {/* Products Area */}
           <div className={`catalog-products ${viewMode === 'compact' ? 'compact-view' : ''}`}>
-            {loading ? <ProductSkeleton count={8} /> : <ProductGrid products={filteredProducts as Product[]} />}
+            {loading ? <ProductSkeleton count={8} /> : error ? <div className="catalog-load-error" role="alert"><h3>مش قادرين نحمّل المنتجات دلوقتي</h3><p>جرّب تاني بعد شوية.</p><button type="button" onClick={() => void refresh()}>إعادة المحاولة</button></div> : <ProductGrid products={filteredProducts as Product[]} />}
           </div>
         </div>
       </div>
