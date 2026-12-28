@@ -58,8 +58,9 @@ export function detectReceiptContentType(bytes: Uint8Array): ReceiptContentType 
  * EXIF is applied to the pixels first, so phone photos stay upright after
  * the tag itself is stripped.
  *
- * PDFs are stored byte-for-byte after the magic check plus a trailer
- * check. Re-encoding a PDF would need a renderer/parser (none is bundled),
+ * PDFs are stored byte-for-byte after the magic check plus an anchored
+ * %%EOF trailer check. Re-encoding a PDF would need a renderer/parser
+ * (none is bundled),
  * would flatten multi-page evidence and could invalidate embedded
  * signatures; the file instead stays in the private blob store, is never
  * rendered inline by this app, and is only fetched by the owner. The
@@ -75,11 +76,16 @@ export async function preparePaymentReceipt(file: File): Promise<PreparedReceipt
   if (!detected || detected !== claimed) throw new Error(INVALID_RECEIPT);
 
   if (detected === 'application/pdf') {
-    // A well-formed PDF ends with an %%EOF trailer (incremental updates add
-    // more). Searching only the tail tolerates a trailing newline while
-    // rejecting truncated files and header-only polyglots.
-    const tail = input.subarray(Math.max(0, input.length - 2048));
-    if (!tail.includes('%%EOF')) throw new Error(INVALID_RECEIPT);
+    // Anchor %%EOF at the very end of the file, allowing only trailing PDF
+    // whitespace (NUL, tab, LF, FF, CR, space) after it. An %%EOF earlier
+    // in the file with anything appended after it — a polyglot payload, a
+    // second document, junk — is rejected, as are truncated files with no
+    // trailer at all.
+    let end = input.length;
+    while (end > 0 && [0x00, 0x09, 0x0a, 0x0c, 0x0d, 0x20].includes(input[end - 1])) end -= 1;
+    if (end < 5 || input.subarray(end - 5, end).toString('latin1') !== '%%EOF') {
+      throw new Error(INVALID_RECEIPT);
+    }
     return { body: input, contentType: 'application/pdf', extension: 'pdf' };
   }
 
@@ -117,15 +123,40 @@ function blobToken(): string {
   return token;
 }
 
-/** Store transfer evidence privately; persist only the returned metadata URL in Neon. */
-export async function storePaymentReceipt(orderNumber: string, file: File) {
+/**
+ * Pre-generate the blob pathname for a receipt. Generating it before the
+ * upload (instead of inline in put()) means the caller knows the pathname
+ * even if put() throws ambiguously — blob written, response lost — and can
+ * still delete the orphan by pathname.
+ */
+export function generateReceiptPathname(
+  orderNumber: string,
+  extension: PreparedReceipt['extension'],
+): string {
+  if (!/^BX-\d{4}$/.test(orderNumber)) throw new Error('Invalid order number.');
+  return `receipts/${orderNumber}/${crypto.randomUUID()}.${extension}`;
+}
+
+/**
+ * Store transfer evidence privately; persist only the returned metadata URL
+ * in Neon. `onPathname`, when given, is called with the pre-generated
+ * pathname immediately before the upload starts, so the caller can discard
+ * the blob by pathname if put() throws after possibly writing it.
+ */
+export async function storePaymentReceipt(
+  orderNumber: string,
+  file: File,
+  onPathname?: (pathname: string) => void,
+) {
   if (!/^BX-\d{4}$/.test(orderNumber)) throw new Error('Invalid order number.');
   // Validation and sanitisation happen before persistence: nothing reaches
   // the blob store until the bytes have proven what they are.
   const prepared = await preparePaymentReceipt(file);
   const token = blobToken();
 
-  const result = await put(`receipts/${orderNumber}/${crypto.randomUUID()}.${prepared.extension}`, prepared.body, {
+  const pathname = generateReceiptPathname(orderNumber, prepared.extension);
+  onPathname?.(pathname);
+  const result = await put(pathname, prepared.body, {
     access: 'private',
     addRandomSuffix: false,
     contentType: prepared.contentType,

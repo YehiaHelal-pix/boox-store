@@ -10,7 +10,12 @@
  */
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { deletePaymentReceipt, detectReceiptContentType, preparePaymentReceipt } from '../src/lib/receipts.ts';
+import {
+  deletePaymentReceipt,
+  detectReceiptContentType,
+  generateReceiptPathname,
+  preparePaymentReceipt,
+} from '../src/lib/receipts.ts';
 
 let passed = 0;
 function ok(name) {
@@ -115,16 +120,32 @@ const corruptJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer
 await assert.rejects(() => preparePaymentReceipt(file(corruptJpeg, 'image/jpeg')), /valid JPEG, PNG, WebP, or PDF/);
 ok('corrupt image behind valid magic rejected at decode');
 
-// --- PDF: kept byte-for-byte, trailer required ------------------------------
+// --- PDF: kept byte-for-byte, %%EOF anchored at the tail -------------------
 const preparedPdf = await preparePaymentReceipt(file(pdf, 'application/pdf'));
 assert.equal(preparedPdf.contentType, 'application/pdf');
 assert.equal(preparedPdf.extension, 'pdf');
 assert.ok(preparedPdf.body.equals(pdf), 'PDF stored unchanged');
+// Trailing PDF whitespace after %%EOF is the only thing allowed past it.
+const pdfTrailingWhitespace = Buffer.concat([pdf, Buffer.from(' \t\r\n\f\0')]);
+const preparedPdfWs = await preparePaymentReceipt(file(pdfTrailingWhitespace, 'application/pdf'));
+assert.ok(preparedPdfWs.body.equals(pdfTrailingWhitespace), 'PDF with trailing whitespace stored unchanged');
 await assert.rejects(
   () => preparePaymentReceipt(file(Buffer.from('%PDF-1.4\nno trailer here'), 'application/pdf')),
   /valid JPEG, PNG, WebP, or PDF/,
 );
-ok('PDF kept as-is after magic + %%EOF trailer check');
+// %%EOF present but not anchored: appended payload / junk must be rejected.
+for (const appended of [
+  Buffer.concat([pdf, Buffer.from('<script>alert(1)</script>')]),
+  Buffer.from('%PDF-1.4\n%%EOF\ntrailing junk'),
+  Buffer.from('%PDF-1.4\n%%EOF extra\n'),
+  Buffer.concat([pdf, Buffer.from(' \n junk')]),
+]) {
+  await assert.rejects(
+    () => preparePaymentReceipt(file(appended, 'application/pdf')),
+    /valid JPEG, PNG, WebP, or PDF/,
+  );
+}
+ok('PDF kept as-is; %%EOF anchored at tail, trailing whitespace only');
 
 // --- deletePaymentReceipt refuses anything it did not create ---------------
 for (const bad of [
@@ -138,5 +159,18 @@ for (const bad of [
   await assert.rejects(() => deletePaymentReceipt(bad), /Invalid receipt reference/);
 }
 ok('deletePaymentReceipt rejects non-receipt references before any network call');
+
+// --- Pre-generated pathname: known before put(), deletable shape -----------
+const pathname = generateReceiptPathname('BX-1234', 'webp');
+assert.match(
+  pathname,
+  /^receipts\/BX-1234\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
+  'pathname matches the deletePaymentReceipt guard shape',
+);
+assert.match(generateReceiptPathname('BX-1234', 'pdf'), /\.pdf$/);
+assert.notEqual(pathname, generateReceiptPathname('BX-1234', 'webp'), 'each pathname is unique');
+assert.throws(() => generateReceiptPathname('BX-12345', 'pdf'), /Invalid order number/);
+assert.throws(() => generateReceiptPathname('../../etc', 'pdf'), /Invalid order number/);
+ok('generateReceiptPathname pre-generates a unique, guard-shaped pathname');
 
 console.log(`\nPASS: ${passed} receipt-hardening checks`);

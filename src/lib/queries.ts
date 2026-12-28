@@ -105,6 +105,37 @@ export async function submitPaymentProof(input: PaymentSubmission) {
   return rows[0] ?? null;
 }
 
+export interface PaymentReceiptReference {
+  payment_status: string;
+  payment_receipt_url: string | null;
+}
+
+/**
+ * Read-only re-check of the receipt linked to an order, by order number +
+ * customer phone. Used after an ambiguous submitPaymentProof failure: the
+ * UPDATE may have committed before the connection/response failed, in which
+ * case the row already references the stored blob and the blob must be kept.
+ * Invalid identifiers throw rather than returning null, so a caller deciding
+ * whether deletion is safe treats "cannot determine" differently from
+ * "row does not reference the blob".
+ */
+export async function getPaymentReceiptReference(
+  orderNumber: string,
+  phone: string,
+): Promise<PaymentReceiptReference | null> {
+  const customerPhone = normalizeEgyptianPhone(phone);
+  if (!/^BX-\d{4}$/.test(orderNumber) || !customerPhone) {
+    throw new Error('Invalid payment proof details.');
+  }
+  return queryOne<PaymentReceiptReference>(
+    `SELECT payment_status, payment_receipt_url
+       FROM public.orders
+      WHERE order_number = $1 AND customer_phone = $2
+      LIMIT 1`,
+    [orderNumber, customerPhone],
+  );
+}
+
 /** Lean customer tracking response; never exposes internal order notes. */
 export async function getPaymentTracking(orderNumber: string, customerPhone: string) {
   const normalizedPhone = normalizeEgyptianPhone(customerPhone);
