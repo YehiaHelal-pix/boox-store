@@ -18,16 +18,9 @@ export interface SupportOverviewMetrics {
     handoff_rate_percent_last_30_days: number
     last_activity_at: string | null
   }
-  handoffs: {
-    unresolved: number
-  }
-  messages: {
-    customer_today: number
-    total_today: number
-  }
-  proposals: {
-    pending: number
-  }
+  handoffs: { unresolved: number }
+  messages: { customer_today: number; total_today: number }
+  proposals: { pending: number }
   first_response: {
     sample_size: number
     average_seconds: number | null
@@ -61,8 +54,8 @@ interface SupportOverviewRow {
  * customer-authored message in a conversation created in the last 30 days.
  * It excludes automated rule replies and is not an SLA promise.
  * "Today" uses the store's Africa/Cairo calendar day. The 30-day handoff
- * rate counts distinct conversations with at least one handoff record,
- * including conversations that were later closed.
+ * rate counts distinct conversations created in that same 30-day period
+ * that received at least one handoff, including ones later closed.
  */
 export async function getSupportOverview(): Promise<SupportOverviewMetrics> {
   const row = await queryOne<SupportOverviewRow>(
@@ -85,11 +78,13 @@ export async function getSupportOverview(): Promise<SupportOverviewMetrics> {
      ),
      handoff_summary AS (
        SELECT
-         COUNT(*) FILTER (WHERE resolved_at IS NULL)::int AS unresolved_handoffs,
-         COUNT(DISTINCT conversation_id) FILTER (
-           WHERE created_at >= now() - INTERVAL '30 days'
+         COUNT(*) FILTER (WHERE h.resolved_at IS NULL)::int AS unresolved_handoffs,
+         COUNT(DISTINCT h.conversation_id) FILTER (
+           WHERE h.created_at >= now() - INTERVAL '30 days'
+             AND c.created_at >= now() - INTERVAL '30 days'
          )::int AS handoffs_created_last_30_days
-       FROM public.support_handoffs
+       FROM public.support_handoffs h
+       JOIN public.support_conversations c ON c.id = h.conversation_id
      ),
      message_summary AS (
        SELECT
@@ -119,6 +114,7 @@ export async function getSupportOverview(): Promise<SupportOverviewMetrics> {
        FROM public.support_conversations c
        JOIN public.support_messages m ON m.conversation_id = c.id
        WHERE c.created_at >= now() - INTERVAL '30 days'
+         AND m.created_at >= now() - INTERVAL '30 days'
          AND m.role = 'customer'
        GROUP BY c.id
      ),
@@ -177,9 +173,7 @@ export async function getSupportOverview(): Promise<SupportOverviewMetrics> {
      CROSS JOIN response_summary rs`,
   )
 
-  if (!row) {
-    throw new Error('تعذر تحميل مؤشرات خدمة العملاء')
-  }
+  if (!row) throw new Error('تعذر تحميل مؤشرات خدمة العملاء')
 
   return {
     generated_at: row.generated_at,
