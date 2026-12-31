@@ -111,15 +111,16 @@ export default function Navbar() {
             <CartButton onClick={() => setCartOpen(true)} />
           </nav>
         </div>
-        {/* Search is a real in-flow row inside the sticky header, right
-            under the brand/actions row — in DOM order before <main>
-            and the footer on every viewport (no portal to body end). */}
+        {/* Dynamic-Island search: a small capsule centred at the top
+            of the sticky header; tapping expands it into the full
+            search field, closing/blur shrinks it back. Still in DOM
+            order inside the header before <main> (no portal). */}
         <div className="boox-search-row">
-          <div className="boox-search" ref={wrapperRef}>
+          <div className="boox-search" ref={wrapperRef} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpanded(false) }}>
             <div className={`boox-search-pill boox-island${expanded ? ' is-expanded' : ''}`}>
               <Search size={18} aria-hidden="true" className="island-search-icon" />
               {!expanded ? (
-                <button type="button" className="boox-search-open" onClick={openSearch} aria-expanded={expanded}>{language === 'ar' ? 'ابحث عن جهاز' : 'Search devices'}</button>
+                <button type="button" className="boox-search-open" onClick={openSearch} aria-expanded={expanded}>{language === 'ar' ? 'ابحث' : 'Search'}</button>
               ) : (
                 <input
                   ref={inputRef}
@@ -137,15 +138,14 @@ export default function Navbar() {
                   autoComplete="off"
                 />
               )}
-              {expanded && searchValue && (
+              {expanded && (
                 <button
                   type="button"
-                  aria-label={language === 'ar' ? 'امسح البحث' : 'Clear search'}
+                  aria-label={searchValue ? (language === 'ar' ? 'امسح البحث' : 'Clear search') : (language === 'ar' ? 'اقفل البحث' : 'Close search')}
                   className="boox-search-clear"
                   onClick={(event) => {
                     event.stopPropagation()
-                    updateSearch('')
-                    inputRef.current?.focus()
+                    if (searchValue) { updateSearch(''); inputRef.current?.focus() } else setExpanded(false)
                   }}
                 >
                   <X size={16} aria-hidden="true" />

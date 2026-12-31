@@ -1978,3 +1978,128 @@ html[data-theme='light'] .boox-support-page .bg-\[\#F5F5F7\] { background:#24252
   .boox-catalog-container, .catalog-container { width:min(100% - 28px, 1360px); }
 }
 .boox-maintenance-copy > div:has(> .boox-maintenance-address) { display:block; width:100%; }
+
+/* Footer social icons (2026-12-31): the iOS-style artwork from the
+   home Contact section, restored to the footer shown on every page.
+   56px touch targets, labels kept small under each icon. */
+.boox-footer-socials { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; }
+.boox-footer-social {
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  min-width:56px; min-height:56px; padding:4px 2px;
+  color:var(--store-muted); font-size:11px; font-weight:700; line-height:1.3;
+  text-align:center; border-radius:16px;
+}
+.boox-footer-social-image {
+  width:48px; height:48px; object-fit:contain;
+  filter:drop-shadow(0 5px 3px #0003) drop-shadow(0 10px 10px #0002);
+  transition:transform .22s ease,filter .22s ease;
+}
+.boox-footer-social-facebook .boox-footer-social-image,
+.boox-footer-social-whatsapp .boox-footer-social-image { border-radius:26%; clip-path:inset(0 round 26%); }
+.boox-footer-social:hover .boox-footer-social-image,
+.boox-footer-social:focus-visible .boox-footer-social-image {
+  transform:translateY(-3px) rotate(-3deg);
+  filter:drop-shadow(0 8px 5px #0003) drop-shadow(0 14px 12px #0002);
+}
+.boox-footer-social:active .boox-footer-social-image { transform:scale(.92); }
+.boox-footer-social:focus-visible { outline:2px solid var(--store-white); outline-offset:2px; }
+.boox-footer-whatsapp-light, .boox-footer-facebook-light, .boox-footer-instagram-light { display:none; }
+html[data-theme='light'] .boox-footer-whatsapp-dark,
+html[data-theme='light'] .boox-footer-facebook-dark,
+html[data-theme='light'] .boox-footer-instagram-dark { display:none; }
+html[data-theme='light'] .boox-footer-whatsapp-light,
+html[data-theme='light'] .boox-footer-facebook-light,
+html[data-theme='light'] .boox-footer-instagram-light { display:block; }
+@media (max-width:680px) {
+  .boox-footer-socials { width:100%; justify-content:space-between; gap:4px; }
+  .boox-footer-social { flex:1 1 0; min-width:52px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .boox-footer-social-image { transition:none; }
+}
+
+/* Maintenance hero parallax (2026-12-31): shorter mobile track so the
+   pinned stage passes sooner, content drifts with scroll (JS). */
+@media (max-width:680px) {
+  .maintenance-scroll-track { height:1100px !important; }
+}
+
+/* Dynamic-Island search (2026-12-31, owner request): small capsule
+   centred at the very top of the sticky header, expands smoothly to
+   a full search field on tap, shrinks back on close/blur. Collapsed
+   it sits between brand and actions without covering either. */
+.boox-header { padding-block-start:0 !important; }
+.boox-search-row {
+  position:absolute; inset-block-start:10px; left:50%;
+  transform:translateX(-50%); z-index:140; padding:0 !important;
+  width:138px; transition:width .38s cubic-bezier(.2,.9,.25,1.08);
+}
+.boox-search-row:has(.is-expanded) { width:min(92vw, 560px); }
+.boox-header .boox-search { width:100% !important; margin:0; }
+.boox-header .boox-island {
+  min-height:38px; padding:0 14px; gap:7px; border-radius:999px;
+  background:#050507; border:1px solid #ffffff2e; font-size:13px;
+  box-shadow:0 8px 24px #0006, inset 0 1px 1px #ffffff2b;
+  transition:min-height .38s cubic-bezier(.2,.9,.25,1.08), border-color .25s ease, box-shadow .25s ease;
+}
+.boox-header .boox-island.is-expanded { min-height:52px; border-radius:28px; }
+.boox-header .boox-island .boox-search-open { min-height:36px; text-align:center; white-space:nowrap; }
+.boox-header .boox-island input { min-height:48px; font-size:16px; }
+.boox-header .boox-search-results {
+  position:absolute; inset-block-start:calc(100% + 8px); inset-inline:0;
+  max-height:min(60vh, 420px); overflow:auto;
+}
+@media (max-width:680px) {
+  .boox-search-row { inset-block-start:12px; width:126px; }
+  .boox-search-row:has(.is-expanded) { width:calc(100vw - 24px); }
+  .boox-header .boox-island { min-height:37px; padding:0 11px; font-size:12.5px; }
+  .boox-header .boox-island.is-expanded { min-height:52px; }
+  .boox-header-inner { min-height:62px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .boox-search-row, .boox-header .boox-island { transition:none; }
+}
+@media (max-width:680px) {
+  /* Keep the island clear of brand + actions: logo only, tighter actions. */
+  .boox-brand > span { display:none !important; }
+  .boox-header-actions { gap:6px !important; }
+  .boox-search-row { width:112px; }
+  .boox-header .boox-island { padding:0 9px; gap:5px; font-size:12px; }
+}
+@media (max-width:680px) {
+  .boox-header-actions .boox-header-icon,
+  .boox-header-actions .boox-language-mark,
+  .boox-header-actions button { width:38px !important; height:38px !important; min-width:38px !important; }
+  .boox-brand-logo { width:38px !important; height:38px !important; }
+}
+
+/* Support chat completion (2026-12-31): elegant not-saved state,
+   clear WhatsApp button, composer always visible above bottom nav. */
+.care-not-saved {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  padding:12px 14px; border:1px solid var(--store-line); border-radius:16px;
+  background:var(--store-surface-raised); color:var(--store-muted); font-size:13.5px; line-height:1.7;
+}
+.care-whatsapp-button {
+  display:inline-flex; align-items:center; min-height:44px; padding:0 18px;
+  border-radius:999px; background:#25d366; color:#06281a; font-weight:800; font-size:14px;
+}
+.care-bubble { white-space:pre-wrap; overflow-wrap:anywhere; }
+.care-composer {
+  position:sticky; z-index:60;
+  bottom:calc(96px + env(safe-area-inset-bottom, 0px));
+  padding:10px; border:1px solid var(--store-line); border-radius:20px;
+  background:color-mix(in srgb, var(--store-surface) 92%, transparent);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 14px 36px rgb(0 0 0 / 32%);
+}
+.care-message-list { height:clamp(300px, 52svh, 560px); scroll-padding-bottom:16px; }
+@media (max-width:680px) {
+  .boox-header .boox-island { min-height:44px; }
+  .boox-header .boox-island .boox-search-open { min-height:42px; }
+  .boox-header-actions .boox-header-icon,
+  .boox-header-actions .boox-language-mark,
+  .boox-header-actions button { width:40px !important; height:40px !important; min-width:40px !important; }
+}
+@media (max-width:680px) { .boox-search-row { width:98px; } }
+.boox-header .boox-island .boox-search-clear { width:44px; height:44px; min-width:44px; }

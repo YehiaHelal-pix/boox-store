@@ -141,7 +141,7 @@ try {
       const reply = guardrails.degradedReply('حوّلت طلبك لفريق المتجر', 'ar', 'price_inquiry')
       assert.ok(reply.includes('مش محفوظة'))
       assert.ok(reply.includes('مفيش تحويل حصل'))
-      assert.ok(reply.includes('https://wa.me/201113614021'))
+      assert.ok(!reply.includes('https://wa.me/'), 'no raw WhatsApp URL in the bubble')
       const exact = 'إزالة قفل التنشيط\nخدمة رسمية من بوكس ستور.'
       assert.equal(guardrails.degradedReply(exact, 'ar', 'activation_lock'), exact)
     }],
@@ -240,7 +240,7 @@ try {
       assert.equal(created.stock_quantity, 0)
       assert.equal(created.network, null)
     }],
-    ['MEDIUM1 degraded reply is honest from the first line', () => {
+    ['MEDIUM1 degraded reply is honest, elegant, no raw URL', () => {
       for (const claim of [
         'حوّلت طلبك لفريق المتجر — أو اطلب عرض سعر على واتساب',
         'السعر مش متاح للعرض من هنا، فحوّلت سؤالك لفريق المتجر علشان يراجعوا طلبك.',
@@ -249,7 +249,8 @@ try {
         'مش قادر ألاقي الموديل ده. وصلت سؤالك لفريق المتجر بكل تفاصيله علشان يراجعوه ويردوا عليك.',
       ]) {
         const reply = guardrails.degradedReply(claim, 'ar', 'price_inquiry')
-        assert.ok(reply.startsWith('ملحوظة صريحة من الأول:'), reply)
+        assert.ok(reply.includes('مش محفوظة'), reply)
+        assert.ok(!reply.includes('https://wa.me/'), reply)
         assert.ok(!reply.includes('حوّلت'), reply)
         assert.ok(!reply.includes('وصلت سؤالك'), reply)
         assert.ok(!reply.includes('وصلت رسالتك'), reply)
@@ -260,7 +261,8 @@ try {
         "I still can't identify your request accurately, so I've handed the conversation to the store team. They can see the details you've shared, or message them on WhatsApp: https://wa.me/201113614021",
         'en', 'unknown',
       )
-      assert.ok(en.startsWith('Please note first:'), en)
+      assert.ok(en.includes('not saved'), en)
+      assert.ok(!en.includes('https://wa.me/'), en)
       assert.ok(!en.includes("I've handed"), en)
     }],
     ['MEDIUM2 malformed conversation_id rejected before any lookup', () => {

@@ -14,7 +14,7 @@ const finishes = [
 export default function MaintenanceScrollPhone({ language = 'ar' }: { language?: 'ar' | 'en' }) {
   const track = useRef<HTMLElement>(null)
   const reducedMotion = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
+  const { scrollYProgress } = useScroll({ target: track, offset: ['start end', 'end start'] })
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 26, mass: 0.55 })
 
   const rotateY = useTransform(
@@ -25,6 +25,14 @@ export default function MaintenanceScrollPhone({ language = 'ar' }: { language?:
   const scale = useTransform(progress, [0, 0.21, 1], [0.82, 1, 1.08])
   const wordX = useTransform(progress, [0, 1], [150, -180])
   const reverseWordX = useTransform(progress, [0, 1], [-150, 180])
+  // Visible parallax through the whole scroll pass: the phone drifts
+  // down while the backdrop words drift the other way, so the hero
+  // never reads as a fixed picture while the page moves under it.
+  const phoneY = useTransform(progress, [0, 1], [-42, 42])
+  const wordY = useTransform(progress, [0, 1], [26, -26])
+  const reverseWordY = useTransform(progress, [0, 1], [-18, 18])
+  const orbitRotate = useTransform(progress, [0, 1], [-16, -2])
+  const orbitScale = useTransform(progress, [0, 1], [0.94, 1.06])
   const opacities = [
     useTransform(progress, [0, 0.25, 0.251], [1, 1, 0]),
     useTransform(progress, [0, 0.25, 0.251, 0.5, 0.501], [0, 0, 1, 1, 0]),
@@ -39,16 +47,16 @@ export default function MaintenanceScrollPhone({ language = 'ar' }: { language?:
       aria-label={language === 'en' ? 'iPhone 18 Pro Max finish changes as you scroll' : 'عرض iPhone 18 Pro Max يتغير مع التمرير'}
     >
       <div className="maintenance-scroll-stage">
-        <motion.span className="maintenance-scroll-word maintenance-scroll-word-top" style={{ x: reducedMotion ? 0 : wordX }} aria-hidden="true">
+        <motion.span className="maintenance-scroll-word maintenance-scroll-word-top" style={{ x: reducedMotion ? 0 : wordX, y: reducedMotion ? 0 : wordY }} aria-hidden="true">
           iPhone 18
         </motion.span>
-        <motion.span className="maintenance-scroll-word maintenance-scroll-word-bottom" style={{ x: reducedMotion ? 0 : reverseWordX }} aria-hidden="true">
+        <motion.span className="maintenance-scroll-word maintenance-scroll-word-bottom" style={{ x: reducedMotion ? 0 : reverseWordX, y: reducedMotion ? 0 : reverseWordY }} aria-hidden="true">
           PRO MAX
         </motion.span>
-        <div className="maintenance-scroll-orbit" aria-hidden="true" />
+        <motion.div className="maintenance-scroll-orbit" style={{ rotateX: 70, rotate: reducedMotion ? -9 : orbitRotate, scale: reducedMotion ? 1 : orbitScale }} aria-hidden="true" />
         <motion.div
           className="maintenance-scroll-phone"
-          style={{ rotateY: reducedMotion ? 0 : rotateY, scale: reducedMotion ? 1 : scale, transformPerspective: 1200 }}
+          style={{ rotateY: reducedMotion ? 0 : rotateY, scale: reducedMotion ? 1 : scale, y: reducedMotion ? 0 : phoneY, transformPerspective: 1200 }}
         >
           {finishes.map((finish, index) => (
             <motion.div

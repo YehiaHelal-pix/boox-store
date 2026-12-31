@@ -116,7 +116,7 @@ export function isQuotablePrice(product: {
 
 /**
  * Honest degraded-mode wording: when nothing was persisted, the
- * FIRST line says plainly that the chat is not saved and no handoff
+ * closing line says plainly that the chat is not saved and no handoff
  * happened, and any sentence in the brain reply claiming the team
  * received/was handed the request is rewritten — the customer never
  * reads "حوّلت طلبك" and then a denial. The owner-locked
@@ -159,11 +159,12 @@ export function degradedReply(reply: string, language: 'ar' | 'en', intent: stri
   if (intent === 'activation_lock') return reply
   const note =
     language === 'ar'
-      ? 'ملحوظة صريحة من الأول: المحادثة دي مش محفوظة عند المتجر دلوقتي ومفيش تحويل حصل لفريق المتجر — كلّمهم على واتساب: https://wa.me/201113614021'
-      : 'Please note first: this chat is not saved with the store right now and no handoff happened — message the team on WhatsApp: https://wa.me/201113614021'
+      ? 'ملحوظة: المحادثة دي مش محفوظة عند المتجر لسه ومفيش تحويل حصل — كلّم فريق المتجر على واتساب من الزر الأخضر.'
+      : 'Note: this chat is not saved with the store yet and no handoff happened — message the store team on WhatsApp with the green button.'
   let honest = reply
   for (const [claim, replacement] of HANDOFF_CLAIMS) {
     honest = honest.replace(claim, replacement)
   }
-  return `${note}\n${honest}`
+  honest = honest.replace(/:?\s*https:\/\/wa\.me\/\S+/g, '')
+  return `${honest}\n${note}`
 }

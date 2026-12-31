@@ -91,6 +91,12 @@ function isValidEgyptianPhone(raw: string): boolean {
   return /^01[0-9]{9}$/.test(digits)
 }
 
+// Raw links never render inside a bubble; the WhatsApp button below
+// the conversation is the one clear action instead.
+function cleanBubble(body: string): string {
+  return body.replace(/:?\s*https:\/\/wa\.me\/\S+/g, '').trim()
+}
+
 function localId(): string {
   return `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`
 }
@@ -377,16 +383,14 @@ export default function SupportChat({ productName }: { productName?: string | nu
             </p>
           )}
           {notSaved && (
-            <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
-              {lang === 'ar'
-                ? 'المحادثة دي مش محفوظة عند المتجر دلوقتي، ومفيش تحويل حصل لفريق المتجر. '
-                : 'This chat is not saved with the store right now, and no handoff happened. '}
+            <div className="care-not-saved" role="status">
+              <span>{lang === 'ar' ? 'المحادثة دي مش محفوظة عند المتجر لسه — كلّم فريق المتجر مباشرة للتأكيد.' : 'This chat is not saved with the store yet — message the store team directly to confirm.'}</span>
               {whatsappUrl && (
-                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="underline font-bold">
-                  {lang === 'ar' ? 'كلّم فريق المتجر على واتساب' : 'Message the store team on WhatsApp'}
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="care-whatsapp-button">
+                  {lang === 'ar' ? 'واتساب المتجر' : 'Store WhatsApp'}
                 </a>
               )}
-            </p>
+            </div>
           )}
 
           <div
@@ -417,7 +421,7 @@ export default function SupportChat({ productName }: { productName?: string | nu
                     {message.role !== 'customer' && (
                       <p className="text-white/40 text-xs font-semibold mb-1">{text.title}</p>
                     )}
-                    {message.body}
+                    {message.role === 'customer' ? message.body : cleanBubble(message.body)}
                   </div>
                 ))}
                 {sending && (
