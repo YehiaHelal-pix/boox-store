@@ -20,7 +20,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 }
 
 export const CONDITION_LABELS: Record<ProductCondition, string> = {
-  new: 'جديد (مغلف)',
+  new: 'جديد',
   like_new: 'كسر الزيرو',
   good: 'مستعمل',
   fair: 'مستعمل (حالة مقبولة)',

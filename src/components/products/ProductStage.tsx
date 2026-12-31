@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import StoreImage from '@/components/StoreImage'
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
 
 export default function ProductStage({ images, name, english }: { images: string[]; name: string; english: boolean }) {
@@ -25,11 +26,11 @@ export default function ProductStage({ images, name, english }: { images: string
       start.current = null
     }}>
       {images[safeIndex] ? <button type="button" className={'product-stage-image' + (zoom ? ' is-zoomed' : '')} onClick={() => setZoom(!zoom)} aria-label={english ? 'Toggle zoom' : 'تكبير أو تصغير الصورة'}>
-        <img key={images[safeIndex]} src={images[safeIndex]} alt={name} draggable={false}/>
+        <StoreImage key={images[safeIndex]} src={images[safeIndex]} alt={name} priority={safeIndex === 0} sizes="(max-width: 1024px) 92vw, 52vw" />
       </button> : <p>{english ? 'Image unavailable' : 'الصورة غير متاحة'}</p>}
       {images.length > 1 && <><button className="stage-prev" type="button" onClick={() => move(-1)} aria-label={english ? 'Previous image' : 'الصورة السابقة'}>{english ? <ChevronLeft/> : <ChevronRight/>}</button><button className="stage-next" type="button" onClick={() => move(1)} aria-label={english ? 'Next image' : 'الصورة التالية'}>{english ? <ChevronRight/> : <ChevronLeft/>}</button></>}
       {images.length > 0 && <button type="button" className="stage-expand" onClick={() => setZoom(!zoom)} aria-label={english ? 'Toggle zoom' : 'تبديل التكبير'}>{zoom ? <X size={18}/> : <Maximize2 size={18}/>}</button>}
     </div>
-    {images.length > 1 && <div className="product-stage-thumbs">{images.map((src, i) => <button type="button" key={src + i} aria-label={(english ? 'Image ' : 'الصورة ') + (i + 1)} aria-pressed={safeIndex === i} onClick={() => { setIndex(i); setZoom(false) }}><img src={src} alt=""/></button>)}</div>}
+    {images.length > 1 && <div className="product-stage-thumbs">{images.map((src, i) => <button type="button" key={src + i} aria-label={(english ? 'Image ' : 'الصورة ') + (i + 1)} aria-pressed={safeIndex === i} onClick={() => { setIndex(i); setZoom(false) }}><StoreImage src={src} alt="" sizes="72px" width={72} height={72} /></button>)}</div>}
   </div>
 }

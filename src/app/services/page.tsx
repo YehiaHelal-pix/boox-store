@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { uploadFiles } from '@/lib/client-uploads'
+import { Wrench, RefreshCcw, Package, Phone, UserRound, Smartphone, MapPin, ImagePlus, Camera, FileText, HardDrive } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
@@ -275,7 +276,7 @@ export default function ServicesPage() {
   }
 
   return (
-    <div id="home" className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir={en ? 'ltr' : 'rtl'}>
+    <div id="home" className="boox-services-page min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir={en ? 'ltr' : 'rtl'}>
       
       <div className="absolute inset-0 pointer-events-none z-0">
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, .12), transparent)' }}></div>
@@ -333,12 +334,14 @@ export default function ServicesPage() {
         {/* Tab Switcher */}
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '30px' }}>
           {[
-            { id: 'trade', label: en ? 'Trade in' : 'استبدال الجهاز' },
-            { id: 'maintenance', label: en ? 'Repair request' : 'طلب صيانة' },
-            { id: 'shipping', label: en ? 'Special order' : 'طلب منتج خاص' }
+            { id: 'trade', icon: RefreshCcw, label: en ? 'Trade in' : 'استبدال الجهاز' },
+            { id: 'maintenance', icon: Wrench, label: en ? 'Repair request' : 'طلب صيانة' },
+            { id: 'shipping', icon: Package, label: en ? 'Special order' : 'طلب منتج خاص' }
           ].map(tab => (
             <button
               key={tab.id}
+              className="boox-service-tab"
+              aria-pressed={activeTab === tab.id}
               onClick={() => { setActiveTab(tab.id as ServiceType); resetForm() }}
               style={{
                 background: activeTab === tab.id ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
@@ -353,6 +356,8 @@ export default function ServicesPage() {
                 boxShadow: activeTab === tab.id ? '0 0 16px rgba(99, 102, 241, 0.2)' : 'none'
               }}
             >
+              {tab.id === 'maintenance' ? <tab.icon size={19} aria-hidden="true" /> :
+                <Image src={'/assets/services/' + (tab.id === 'trade' ? 'trade' : 'package') + '.png'} alt="" width={28} height={28} className="boox-service-image" />}
               {tab.label}
             </button>
           ))}
@@ -365,11 +370,11 @@ export default function ServicesPage() {
               
               <div className="form-row">
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Name' : 'الاسم'}</label>
+                  <label className="field-label"><UserRound size={16} aria-hidden="true" />{en ? 'Name' : 'الاسم'}</label>
                   <input type="text" className="fi" placeholder={en ? 'Your name' : 'اسمك الكريم'} value={name} onChange={e => setName(e.target.value)} required />
                 </div>
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Phone number' : 'رقم الهاتف'}</label>
+                  <label className="field-label"><Image src="/assets/services/phone.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Phone number' : 'رقم الهاتف'}</label>
                   <input type="tel" className="fi" placeholder="+20 xxx xxxx xxx" value={phone} onChange={e => setPhone(e.target.value)} required />
                 </div>
               </div>
@@ -377,7 +382,7 @@ export default function ServicesPage() {
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Your current device' : 'جهازك الحالي'}</label>
+                    <label className="field-label"><Smartphone size={16} aria-hidden="true" />{en ? 'Your current device' : 'جهازك الحالي'}</label>
                     <select className="fi" value={deviceModel} onChange={e => setDeviceModel(e.target.value)} required>
                       <option value="" disabled>{en ? 'Choose your current device' : 'اختر جهازك الحالي'}</option>
                       {ALL_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
@@ -388,14 +393,14 @@ export default function ServicesPage() {
                   {activeTab === 'trade' && (
                     <div className="form-row">
                       <div className="field-wrap">
-                        <label className="field-label">{en ? 'Current storage' : 'التخزين الحالي'}</label>
+                        <label className="field-label"><HardDrive size={16} aria-hidden="true" />{en ? 'Current storage' : 'التخزين الحالي'}</label>
                         <select className="fi" value={storageSize} onChange={e => setStorageSize(e.target.value)} required>
                           <option value="" disabled>{en ? 'Select storage' : 'التخزين'}</option>
                           {STORAGE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div className="field-wrap">
-                        <label className="field-label">{en ? 'Device condition' : 'حالة الجهاز'}</label>
+                        <label className="field-label"><Wrench size={16} aria-hidden="true" />{en ? 'Device condition' : 'حالة الجهاز'}</label>
                         <select className="fi" value={condition} onChange={e => setCondition(e.target.value)} required>
                           <option value="" disabled>{en ? 'Select condition' : 'الحالة'}</option>
                           <option>{en ? 'Excellent' : 'ممتاز'}</option>
@@ -409,7 +414,7 @@ export default function ServicesPage() {
 
                   {activeTab === 'maintenance' && (
                     <div className="field-wrap">
-                      <label className="field-label">{en ? 'Describe the issue' : 'وصف المشكلة'}</label>
+                      <label className="field-label"><FileText size={16} aria-hidden="true" />{en ? 'Describe the issue' : 'وصف المشكلة'}</label>
                       <textarea className="fi" placeholder={en ? 'Describe the issue in detail...' : 'اوصف المشكلة بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                     </div>
                   )}
@@ -418,7 +423,7 @@ export default function ServicesPage() {
 
               {activeTab === 'trade' && (
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Requested device' : 'الجهاز المطلوب'}</label>
+                  <label className="field-label"><Smartphone size={16} aria-hidden="true" />{en ? 'Requested device' : 'الجهاز المطلوب'}</label>
                   
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                     <button type="button" className="upload-btn" onClick={() => setTargetProductMode('store')} style={{ margin: 0 }}>{en ? 'From the store' : 'من المتجر'}</button>
@@ -451,11 +456,11 @@ export default function ServicesPage() {
               {activeTab === 'shipping' && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Requested product' : 'المنتج المطلوب'}</label>
+                    <label className="field-label"><Package size={16} aria-hidden="true" />{en ? 'Requested product' : 'المنتج المطلوب'}</label>
                     <textarea className="fi" placeholder={en ? 'Describe the product...' : 'المنتج بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                   </div>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Delivery address' : 'عنوان الشحن'}</label>
+                    <label className="field-label"><Image src="/assets/services/maps.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Delivery address' : 'عنوان الشحن'}</label>
                     <input type="text" className="fi" placeholder={en ? 'City - area - street' : 'المحافظة - المنطقة - الشارع'} value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} required />
                   </div>
                 </>
@@ -463,14 +468,14 @@ export default function ServicesPage() {
 
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Device or issue photos (optional)' : 'صور الجهاز أو المشكلة (اختياري)'}</label>
+                  <label className="field-label"><Image src="/assets/services/gallery.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Device or issue photos (optional)' : 'صور الجهاز أو المشكلة (اختياري)'}</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '8px' }}>
                     <label className="upload-btn" style={{ margin: 0 }}>
-                      {en ? 'Photo library' : 'المعرض'}
+                      <Image src="/assets/services/gallery.png" alt="" width={28} height={28} className="boox-service-image" />{en ? 'Photo library' : 'المعرض'}
                       <input type="file" multiple accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                     <label className="upload-btn" style={{ margin: 0, background: 'rgba(255,255,255,0.08)' }}>
-                      {en ? 'Camera' : 'الكاميرا'}
+                      <Image src="/assets/services/camera.png" alt="" width={28} height={28} className="boox-service-image" />{en ? 'Camera' : 'الكاميرا'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                   </div>

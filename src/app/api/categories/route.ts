@@ -1,3 +1,4 @@
+import { isStorePreview, previewCategories } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
@@ -9,6 +10,7 @@ import type { Category } from '@/types/database'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  if (isStorePreview()) { return NextResponse.json(previewCategories) }
   try {
     const { isAdmin } = await getAdminAuthState()
 

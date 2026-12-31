@@ -1,3 +1,4 @@
+import { isStorePreview, previewProducts } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
@@ -25,6 +26,7 @@ function parseListParam(value: string | null): string[] {
 }
 
 export async function GET(request: NextRequest) {
+  if (isStorePreview()) { return NextResponse.json(previewProducts) }
   try {
     const searchParams = request.nextUrl.searchParams
     const { isAdmin } = await getAdminAuthState()

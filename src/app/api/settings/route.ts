@@ -1,3 +1,4 @@
+import { isStorePreview } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { queryOne } from '@/lib/db'
@@ -57,6 +58,7 @@ async function upsertSetting(key: string, value: SiteConfig) {
 }
 
 export async function GET() {
+  if (isStorePreview()) { return NextResponse.json({ whatsapp_number: "201113614021" }) }
   try {
     const data = await getSetting('site_config')
     const value: SiteConfig =

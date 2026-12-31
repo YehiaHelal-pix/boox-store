@@ -27,6 +27,8 @@ import { useFavorites } from '@/hooks/useFavorites'
 import { useCart } from '@/store/cart'
 import { useToastStore } from '@/components/ui/Toast'
 import type { Product } from '@/types/database'
+import StoreImage from '@/components/StoreImage'
+import ProductFacts from '@/components/products/ProductFacts'
 import styles from './page.module.css'
 
 const COLORS = [
@@ -192,10 +194,14 @@ export default function IphoneModelPage() {
   const shots = useMemo(
     () => SHOTS.map((shot) => ({
       ...shot,
-      src: '/images/iphone-official/' + model + '-' + color + '-' + shot.id + '.' + shot.extension,
-      label: isEnglish ? shot.en : shot.ar,
+      src: isMax && color === 'burgundy' && shot.id !== 'angle3'
+        ? '/images/boox-showcase/iphone-18-pro-max-burgundy-' + ({ finish: 'transparent.png', angle2: 'design.jpg', box: 'box.jpg' } as const)[shot.id]
+        : '/images/iphone-official/' + model + '-' + color + '-' + shot.id + '.' + shot.extension,
+      label: isMax && color === 'burgundy'
+        ? ({ finish: isEnglish ? 'Boox Store showcase' : 'عرض بوكس ستور', angle2: isEnglish ? 'Device design' : 'تصميم الجهاز', angle3: isEnglish ? 'Detail angle' : 'زاوية إضافية', box: isEnglish ? 'Box and accessories' : 'العلبة والملحقات' } as const)[shot.id]
+        : isEnglish ? shot.en : shot.ar,
     })),
-    [model, color, isEnglish],
+    [model, color, isEnglish, isMax],
   )
 
   const activeShotIndex = Math.max(0, shots.findIndex((shot) => shot.id === activeShot))
@@ -215,16 +221,6 @@ export default function IphoneModelPage() {
     ? '/products/' + (selectedVariant.slug || selectedVariant.id)
     : '/products?model=' + encodeURIComponent(title)
 
-  const specs = useMemo(() => {
-    if (!selectedVariant) return []
-    const source = [
-      { label: isEnglish ? 'Processor' : 'المعالج', value: selectedVariant.processor },
-      { label: isEnglish ? 'Display' : 'الشاشة', value: selectedVariant.screen_size },
-      { label: isEnglish ? 'Memory' : 'الذاكرة', value: selectedVariant.ram },
-      { label: isEnglish ? 'Network' : 'الشبكة', value: selectedVariant.network_type },
-    ]
-    return source.filter((item) => Boolean(item.value)).slice(0, 4)
-  }, [selectedVariant, isEnglish])
 
   const highlights = selectedVariant?.highlights?.filter((item) => item.trim().length > 0) ?? []
   const description = selectedVariant?.short_description || selectedVariant?.description || (
@@ -364,11 +360,24 @@ export default function IphoneModelPage() {
         <span>{title}</span>
       </div>
 
+      <nav className={styles.modelChips} aria-label={isEnglish ? 'Choose model' : 'اختار الموديل'}>
+        {(['18-pro', '18-pro-max'] as const).map((option) => (
+          <Link key={option} href={'/iphone/' + option} aria-current={modelParam === option ? 'page' : undefined}
+            className={modelParam === option ? styles.modelActive : ''}>
+            {option === '18-pro' ? 'iPhone 18 Pro' : 'iPhone 18 Pro Max'}
+          </Link>
+        ))}
+      </nav>
+
       <div className={styles.grid}>
         <section className={styles.gallery} style={{ direction: pageDirection }} aria-label={isEnglish ? 'Product gallery' : 'معرض صور المنتج'}>
+          <div className={styles.galleryBrand}>
+            <Image src="/assets/boox-store-logo-original-cropped.png" alt="Boox Store" width={72} height={72} />
+            <span>Boox Store</span>
+          </div>
           <div className={styles.galleryHeading}>
             <div>
-              <span className={styles.overline}>{isEnglish ? 'Official Apple photography' : 'صور Apple الرسمية'}</span>
+              <span className={styles.overline}>{isMax && color === 'burgundy' ? (isEnglish ? 'Boox Store gallery' : 'معرض بوكس ستور') : (isEnglish ? 'Product photography' : 'صور المنتج')}</span>
               <p>{isEnglish ? 'Explore every angle' : 'اكتشف كل زاوية'}</p>
             </div>
             <span className={styles.shotCount}>{String(activeShotIndex + 1).padStart(2, '0')} / 04</span>
@@ -385,7 +394,7 @@ export default function IphoneModelPage() {
                   aria-pressed={activeShot === shot.id}
                   className={styles.thumbnail + (activeShot === shot.id ? ' ' + styles.thumbnailActive : '')}
                 >
-                  <Image src={shot.src} alt="" width={88} height={88} sizes="88px" />
+                  <StoreImage src={shot.src} alt="" width={88} height={88} sizes="88px" />
                 </button>
               ))}
             </div>
@@ -415,41 +424,13 @@ export default function IphoneModelPage() {
                 <Image src={nextShot.src} alt="" fill sizes="20vw" />
               </div>
 
-              {unavailable ? (
-                <button
-                  type="button"
-                  className={styles.mainImageButton + ' ' + styles.unavailableImage}
-                  onClick={() => { setNotifyOpen(true); setNotifySent(false) }}
-                  aria-label={isEnglish ? 'Notify me when available' : 'نبّهني لما يتوفر'}
-                >
-                  <Image
-                    key={currentShot.src}
-                    src={currentShot.src}
-                    alt={title + ' ' + colorLabel + ' ' + currentShot.label}
-                    fill
-                    sizes="(max-width: 760px) 100vw, 56vw"
-                    priority
-                    className={styles.mainImage}
-                  />
-                </button>
-              ) : (
-                <motion.div
-                  key={currentShot.src}
-                  className={styles.mainImageWrap}
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: 'easeOut' }}
-                >
-                  <Image
-                    src={currentShot.src}
-                    alt={title + ' ' + colorLabel + ' ' + currentShot.label}
-                    fill
-                    sizes="(max-width: 760px) 100vw, 56vw"
-                    priority
-                    className={styles.mainImage}
-                  />
-                </motion.div>
-              )}
+              <button type="button" className={styles.mainImageButton}
+                onClick={() => setImageViewerOpen(true)}
+                aria-label={isEnglish ? 'Enlarge product image' : 'تكبير صورة المنتج'}>
+                <StoreImage src={currentShot.src} alt={title + ' ' + colorLabel + ' ' + currentShot.label}
+                  width={1000} height={1000} sizes="(max-width: 760px) 100vw, 56vw" priority className={styles.mainImage} />
+              </button>
+
 
               <button type="button" onClick={() => changeShot(-1)} className={styles.arrow + ' ' + styles.arrowPrevious} aria-label={isEnglish ? 'Previous photo' : 'الصورة السابقة'}>
                 <ChevronLeft size={23} aria-hidden="true" />
@@ -470,10 +451,7 @@ export default function IphoneModelPage() {
                 </button>
               )}
 
-              <div className={styles.stageCaption}>
-                <span>{currentShot.label}</span>
-                <span>{isEnglish ? 'Swipe to explore' : 'اسحب لاستكشاف الصور'}</span>
-              </div>
+
             </div>
           </div>
 
@@ -483,7 +461,7 @@ export default function IphoneModelPage() {
                 <span key={shot.id} className={index === activeShotIndex ? styles.progressActive : ''} />
               ))}
             </div>
-            <span>{isEnglish ? 'Real photos for every official finish' : 'صور حقيقية لكل لون رسمي'}</span>
+            <span>{isMax && color === 'burgundy' ? (isEnglish ? 'Showcase, design and packaging' : 'العرض والتصميم والعلبة') : (isEnglish ? 'Explore the available views' : 'استكشف زوايا العرض')}</span>
           </div>
         </section>
 
@@ -515,16 +493,7 @@ export default function IphoneModelPage() {
             <div><Share2 size={19} aria-hidden="true" /><span>{isEnglish ? 'Easy to share' : 'سهولة المشاركة'}</span></div>
           </div>
 
-          {specs.length > 0 && (
-            <div className={styles.specGrid}>
-              {specs.map((item) => (
-                <div className={styles.spec} key={item.label}>
-                  <span>{item.label}</span>
-                  <strong>{item.value}</strong>
-                </div>
-              ))}
-            </div>
-          )}
+          {selectedVariant && <ProductFacts product={selectedVariant} english={isEnglish} />}
 
           {highlights.length > 0 && (
             <ul className={styles.highlights}>
@@ -562,6 +531,20 @@ export default function IphoneModelPage() {
                   </button>
                 )
               })}
+            </div>
+          </div>
+
+          <div className={styles.optionBlock}>
+            <div className={styles.sectionHeading}>
+              <h2>{isEnglish ? 'Photo angle' : 'زاوية الصورة'}</h2>
+            </div>
+            <div className={styles.angleOptions}>
+              {shots.map((shot) => (
+                <button type="button" key={shot.id} aria-pressed={activeShot === shot.id}
+                  onClick={() => setActiveShot(shot.id)}>
+                  {shot.label}
+                </button>
+              ))}
             </div>
           </div>
 

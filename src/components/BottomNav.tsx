@@ -1,15 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { Headphones, House, Smartphone, Wrench } from 'lucide-react'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 
 const items = [
-  { href: '/', key: 'home', icon: House },
-  { href: '/products', key: 'products', icon: Smartphone },
-  { href: '/maintenance', key: 'maintenance', icon: Wrench },
-  { href: '/support', key: 'support', icon: Headphones },
+  { href: '/', key: 'home', artwork: 'home' },
+  { href: '/products', key: 'products', artwork: 'shopping' },
+  { href: '/maintenance', key: 'maintenance', artwork: 'repair' },
+  { href: '/support', key: 'support', artwork: 'support' },
 ] as const
 
 export default function BottomNav() {
@@ -21,11 +21,11 @@ export default function BottomNav() {
 
   return (
     <nav className="boox-mobile-nav" aria-label={en ? 'Store navigation' : 'التنقل في المتجر'}>
-      {items.map(({ href, key, icon: Icon }) => {
+      {items.map(({ href, key, artwork }) => {
         const active = key === 'home' ? pathname === '/' : pathname.startsWith(href)
         return (
           <Link key={key} href={href} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
-            <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+            <Image src={'/assets/navigation/' + artwork + '.png'} width={32} height={32} alt="" className="boox-nav-art" />
             <span>{labels[key]}</span>
           </Link>
         )

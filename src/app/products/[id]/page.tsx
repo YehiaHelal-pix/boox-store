@@ -2,12 +2,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { buildWhatsAppUrl, getConditionLabel } from '@/lib/products'
+import { buildWhatsAppUrl, getConditionLabel, getStoreProductHref } from '@/lib/products'
 import type { Product } from '@/types/database'
-import { motion } from 'framer-motion'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, MessageCircle, PackageCheck, Repeat2, ShoppingBag } from 'lucide-react'
 import { useProducts } from '@/hooks/useProducts'
 import ProductCard from '@/components/ProductCard'
+import ProductVariants from '@/components/products/ProductVariants'
+import ProductFacts from '@/components/products/ProductFacts'
 import ProductStage from '@/components/products/ProductStage'
+import { getLocalProductImage, getLocalProductGallery } from '@/lib/local-product-images'
 
 export default function ProductPage() {
   const [english, setEnglish] = useState(false)
@@ -44,7 +47,7 @@ export default function ProductPage() {
   }, [allProducts, product])
 
   const conditionOptions = [
-    { value: 'new', label: 'جديد (مغلف)' },
+    { value: 'new', label: 'جديد' },
     { value: 'like_new', label: 'كسر زيرو (ممتاز)' },
     { value: 'good', label: 'مستعمل (حالة جيدة)' },
     { value: 'fair', label: 'مستعمل (به خدوش)' }
@@ -111,7 +114,12 @@ export default function ProductPage() {
     void loadProduct()
   }, [identifier])
 
-  const productImages = useMemo(() => (product?.images ?? []).filter(Boolean), [product])
+  const productImages = useMemo(() => {
+    const localImage = product && getLocalProductImage(product)
+    const gallery = product ? getLocalProductGallery(product) : []
+    const storedImages = (product?.images ?? []).filter(image => !gallery.length || !image.includes('iphone-17-pro-max-orange-1.webp'))
+    return Array.from(new Set([localImage, ...gallery, ...storedImages].filter((image): image is string => Boolean(image))))
+  }, [product])
 
   if (loading) {
     return (
@@ -137,129 +145,78 @@ export default function ProductPage() {
     )
   }
 
+  const colors: Record<string, string> = {
+    orange: '#ef813f', 'cosmic orange': '#ef813f', 'برتقالي': '#ef813f',
+    black: '#757b89', 'أسود': '#757b89', silver: '#a8b4c7', 'فضي': '#a8b4c7',
+    burgundy: '#ae546b', 'برغندي': '#ae546b', blue: '#648dd2', 'أزرق': '#648dd2',
+    'deep blue': '#648dd2', pink: '#d78ba8', 'وردي': '#d78ba8',
+  }
+  const accent = colors[(product.color || '').trim().toLowerCase()] || '#8194b4'
+  const hasPrice = !product.price_on_inquiry && !product.price_hidden && product.price !== null
+  const condition = english
+    ? ({ new: 'New', like_new: 'Like new', good: 'Used · good', fair: 'Used · fair' }[product.condition])
+    : getConditionLabel(product.condition)
+  const colorLabel = english ? product.color : ({
+    orange: 'برتقالي', 'cosmic orange': 'برتقالي كوني', black: 'أسود', silver: 'فضي',
+    burgundy: 'برغندي', blue: 'أزرق', pink: 'وردي',
+  }[product.color?.toLowerCase()] || product.color)
   return (
-    <div className="boox-product-page" dir={english ? "ltr" : "rtl"}>
-      <div className="boox-product-detail">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white transition hover:bg-white/10"
-        >
-          رجوع
-        </button>
-
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_minmax(0,0.9fr)]">
-          <section className="boox-product-gallery"><ProductStage key={product.id} images={productImages} name={product.name} english={english} /></section>
-          <section className="boox-product-info rounded-[28px] border border-white/10 bg-[#090d13] p-6 shadow-[0_0_40px_rgba(0,0,0,0.35)]">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-[var(--neon-cyan)]">
-                {product.category_name_ar ?? product.category}
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm">{getConditionLabel(product.condition)}</span>
+    <div className="boox-product-page boox-detail-v2" dir={english ? 'ltr' : 'rtl'}
+      style={{ '--product-accent': accent } as React.CSSProperties}>
+      <div className="boox-detail-shell">
+        <nav className="boox-crumbs" aria-label={english ? 'Breadcrumb' : 'مسار الصفحة'}>
+          <Link href="/">{english ? 'Home' : 'الرئيسية'}</Link>
+          {english ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          <Link href="/products">{english ? 'Devices' : 'الأجهزة'}</Link>
+          {english ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          <span aria-current="page" dir="auto">{product.device_model || product.name}</span>
+        </nav>
+        <div className="boox-detail-hero">
+          <section className="boox-detail-gallery">
+            <ProductStage key={product.id} images={productImages} name={product.name} english={english} />
+          </section>
+          <section className="boox-detail-summary" aria-labelledby="product-title">
+            <div className="boox-detail-eyebrow"><span className="boox-detail-dot" />{english ? 'BOOX STORE / DEVICE' : 'بوكس ستور / الأجهزة'}</div>
+            <h1 id="product-title" dir="auto">{product.device_model || product.name}</h1>
+            <div className="boox-detail-tags">
+              <span>{condition}</span>
+              <span className={product.in_stock ? 'is-available' : 'is-unavailable'}><i />{product.in_stock ? (english ? 'In stock' : 'متاح الآن') : (english ? 'Out of stock' : 'غير متاح حاليًا')}</span>
             </div>
-
-            <h1 className="text-3xl font-black leading-tight md:text-5xl">{product.name}</h1>
-            <p className="mt-3 text-gray-400">{product.description || (english ? 'No additional description available.' : 'لا يوجد وصف إضافي للمنتج.')}</p>
-
-            {/* Variants Selector */}
-            {product.model && (() => {
-              const variants = allProducts.filter(
-                (p) => 
-                  p.is_visible && 
-                  p.is_available && 
-                  p.category === product.category && p.model === product.model
-              );
-              
-              if (variants.length <= 1) return null;
-
-              return (
-                <div className="mt-6 flex flex-col gap-3" dir="rtl">
-                  <span className="text-xs font-bold text-gray-400">الخيارات المتاحة من هذا الموديل:</span>
-                  <div className="flex flex-wrap gap-2">
-                    {variants.map((v) => {
-                      const isCurrent = v.id === product.id;
-                      const storageText = v.storage_size || v.storage || '';
-                      const colorName = v.color?.split(' ')[0] || '';
-                      const batteryText = v.battery_health ? `بطارية ${v.battery_health}%` : '';
-                      const specsLabel = `${colorName} ${storageText ? '• ' + storageText : ''}`;
-
-                      return isCurrent ? (
-                        <div key={v.id} className="px-4 py-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 font-bold text-xs flex flex-col items-center gap-0.5 cursor-default shadow-[0_0_15px_rgba(34,211,238,0.1)]">
-                          <span>{specsLabel}</span>
-                          {batteryText && <span className="text-[10px] opacity-80">{batteryText}</span>}
-                        </div>
-                      ) : (
-                        <Link
-                          key={v.id}
-                          href={`/products/${v.slug}`}
-                          className="px-4 py-2.5 rounded-2xl bg-white/[0.02] border border-white/5 text-white/70 hover:bg-white/5 hover:text-white hover:border-white/10 transition-all duration-300 font-bold text-xs flex flex-col items-center gap-0.5"
-                        >
-                          <span>{specsLabel}</span>
-                          {batteryText && <span className="text-[10px] opacity-60">{batteryText}</span>}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* TradeLine-style Tabs Selector */}
-            {product.category === 'iphone' && (
-              <div className="mt-6 border-b border-white/10 flex gap-6 text-sm font-bold">
-                <button
-                  onClick={() => setActiveTab('specs')}
-                  className={`pb-3 transition-colors relative ${activeTab === 'specs' ? 'text-[var(--neon-cyan)]' : 'text-gray-400 hover:text-white'}`}
-                >
-                  مواصفات الجهاز
-                  {activeTab === 'specs' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--neon-cyan)] rounded-full animate-pulse" />}
-                </button>
-                <button
-                  onClick={() => setActiveTab('trade')}
-                  className={`pb-3 transition-colors relative ${activeTab === 'trade' ? 'text-[var(--neon-cyan)]' : 'text-gray-400 hover:text-white'}`}
-                >
-                  استبدل بجهازي القديم 🔄
-                  {activeTab === 'trade' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--neon-cyan)] rounded-full animate-pulse" />}
-                </button>
-              </div>
-            )}
-
-
-            {/* Tabs Content */}
-            <div className="mt-6">
-              {product.category !== 'iphone' || activeTab === 'specs' ? (
-                <div className="grid gap-3 sm:grid-cols-2 text-sm bg-white/[0.02] rounded-3xl p-5 border border-white/5">
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Model:" : "الموديل:"}</span>
-                    <span className="text-white font-bold">{product.device_model || product.model || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Storage:" : "السعة:"}</span>
-                    <span className="text-white font-bold">{product.storage_size || product.storage || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Color:" : "اللون:"}</span>
-                    <span className="text-white font-bold">{product.color || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Condition:" : "الحالة:"}</span>
-                    <span className="text-white font-bold">{getConditionLabel(product.condition)}</span>
-                  </div>
-                  {typeof product.battery_health === 'number' && product.battery_health > 0 ? (
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                      <span className="text-gray-400 font-semibold w-24">{english ? "Battery health:" : "صحة البطارية:"}</span>
-                      <span className="text-emerald-400 font-bold">{product.battery_health}%</span>
-                    </div>
-                  ) : null}
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Network:" : "الشبكة:"}</span>
-                    <span className="text-white font-bold">{product.network === 'unlocked' ? 'مفتوح على كل الشبكات' : product.network || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">{english ? "Warranty:" : "الضمان:"}</span>
-                    <span className="text-white font-bold">{product.warranty_days ? `${product.warranty_days} يوم` : '—'}</span>
-                  </div>
-                </div>
-              ) : (
+            <div className="boox-detail-selection">
+              {colorLabel && <div><small>{english ? 'Colour' : 'اللون'}</small><strong><i style={{ background: accent }} />{colorLabel}</strong></div>}
+              {(product.storage_size || product.storage) && <div><small>{english ? 'Storage' : 'السعة'}</small><strong dir="ltr">{product.storage_size || product.storage}</strong></div>}
+            </div>
+            <div className="boox-detail-price">
+              <span>{english ? 'Price' : 'السعر'}</span>
+              {hasPrice && product.price !== null ? <><strong>{product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} <small>{english ? 'EGP' : 'ج.م'}</small></strong>
+                {product.original_price && product.original_price > product.price ? <del>{product.original_price.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج.م'}</del> : null}</>
+                : <strong className="boox-quote-price">{english ? 'Request a quote' : 'اسأل عن السعر'}</strong>}
+            </div>
+            <div className="boox-detail-actions">
+              <a className="boox-contact-action" href={buildWhatsAppUrl(product)} target="_blank" rel="noreferrer">
+                <MessageCircle size={20} />{english ? 'Ask on WhatsApp' : 'اسألنا على واتساب'}
+                {english ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}
+              </a>
+              {product.category === 'iphone' && <button type="button" className="boox-trade-action" onClick={() => {
+                setActiveTab('trade')
+                document.getElementById('trade-request')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}><Repeat2 size={19} />{english ? 'Trade in your device' : 'استبدل جهازك القديم'}</button>}
+            </div>
+            <ProductVariants product={product} products={allProducts} english={english} onSelect={variant => {
+              setProduct(variant)
+              router.push(getStoreProductHref(variant), { scroll: false })
+            }} />
+            {(product.short_description || product.description) && <p className="boox-product-description">{product.short_description || product.description}</p>}
+          </section>
+        </div>
+        <div className="boox-detail-information">
+          <ProductFacts product={product} english={english} />
+        </div>
+        {product.category === 'iphone' && <section id="trade-request" className="boox-trade-section">
+          <button type="button" className="boox-trade-action" aria-expanded={activeTab === 'trade'} onClick={() => setActiveTab(activeTab === 'trade' ? 'specs' : 'trade')}>
+            <Repeat2 size={19} />{english ? 'Trade-in request' : 'طلب استبدال جهازك'}
+          </button>
+          {activeTab === 'trade' && (
                 <form onSubmit={handleTradeSubmit} className="bg-gradient-to-br from-orange-500/10 via-transparent to-transparent rounded-3xl p-6 border border-orange-500/15 flex flex-col gap-5">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl animate-bounce">🔄</span>
@@ -343,7 +300,7 @@ export default function ProductPage() {
 
                   <div className="flex flex-col gap-1.5 text-right">
                     <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                      ✨ حالة جهازك الحالي القديم *
+                      حالة جهازك الحالي القديم *
                     </label>
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
                       {conditionOptions.map((opt) => (
@@ -370,55 +327,20 @@ export default function ProductPage() {
                     أرسل طلب الاستبدال لـ بوكس ستور عبر واتساب 🔄
                   </button>
                 </form>
-              )}
-            </div>
-
-            <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
-              {product.price_on_inquiry || product.price === null ? (
-                <div className="text-2xl font-black text-[var(--neon-cyan)]">{english ? "Request a quote" : "اسأل على السعر"}</div>
-              ) : (
-                <div className="flex items-end gap-3">
-                  <div className="text-4xl font-black text-[var(--neon-cyan)]">{product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'جنيه'}</div>
-                  {product.original_price ? <div className="pb-1 text-lg text-gray-500 line-through">{product.original_price.toLocaleString('ar-EG')} جنيه</div> : null}
-                </div>
-              )}
-              <div className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-bold ${product.in_stock ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                {product.in_stock ? (english ? 'Available now' : 'متاح الآن') : (english ? 'Currently unavailable' : 'غير متاح حاليًا')}
-              </div>
-            </div>
-
-            <div className="mt-8 grid gap-3 md:grid-cols-2">
-              <a
-                href={buildWhatsAppUrl(product)}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-2xl bg-gradient-to-r from-[#25D366] to-[#128C7E] px-5 py-4 text-center font-black text-white shadow-[0_0_30px_rgba(37,211,102,0.25)] transition hover:-translate-y-0.5"
-              >
-                اسأل بوكس على واتساب
-              </a>
-              <button
-                onClick={() => router.push('/products')}
-                className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-center font-bold text-white transition hover:bg-white/10"
-              >
-                شوف باقي المنتجات
-              </button>
-            </div>
-          </section>
-        </div>
-
+          )}
+        </section>}
         {/* Other Products Section */}
         {otherProducts.length > 0 && (
-          <section className="mt-16 border-t border-white/10 pt-16" dir="rtl">
-            <div className="mb-8 flex items-center justify-between">
-              <h2 className="text-2xl md:text-3xl font-black text-white relative pr-4">
-                <span className="absolute right-0 top-0 bottom-0 w-1 bg-cyan-400 rounded-full" />
-                منتجات أخرى قد تعجبك 👀
+          <section className="boox-related" dir={english ? "ltr" : "rtl"}>
+            <div className="boox-related-heading">
+              <h2 className="boox-related-title">
+                {english ? 'More to explore' : 'أجهزة ممكن تعجبك'}
               </h2>
               <Link
                 href="/products"
-                className="text-xs font-bold text-cyan-400 hover:underline hover:text-cyan-300 transition-colors"
+                className="boox-related-link"
               >
-                عرض كل المنتجات ←
+                {english ? 'All devices' : 'كل الأجهزة'}
               </Link>
             </div>
 

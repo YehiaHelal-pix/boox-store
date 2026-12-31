@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Moon, Search, Sun, X } from 'lucide-react'
+import { Moon, Search, Sun, X, Tag } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
 import type { Product } from '@/types/database'
 import { getStoreProductHref } from '@/lib/products'
@@ -101,10 +101,10 @@ export default function Navbar() {
         <div className="boox-header-inner">
           <Link href="/" className="boox-brand" aria-label="بوكس ستور، الرئيسية">
             <Image
-              src="/assets/boox-mark.svg"
+              src="/assets/boox-store-logo-original-cropped.png"
               alt="بوكس ستور"
-              width={48}
-              height={48}
+              width={56}
+              height={56}
               priority
               className="boox-brand-logo"
             />
@@ -112,10 +112,11 @@ export default function Navbar() {
           </Link>
 
           <nav className="boox-header-actions" aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
-            <Link href="/products" className="boox-header-link">{language === 'ar' ? 'الأجهزة' : 'Devices'}</Link>
-            <Link href="/maintenance" className="boox-header-link">{language === 'ar' ? 'الصيانة' : 'Repair'}</Link>
-            <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الاستبدال' : 'Trade-in'}</Link>
-            <Link href="/support" className="boox-header-link">{language === 'ar' ? 'الدعم' : 'Support'}</Link>
+            <Link href="/products" className="boox-header-link"><Image src="/assets/navigation/shopping.png" alt="" width={24} height={24} className="boox-nav-art" />{language === 'ar' ? 'الأجهزة' : 'Devices'}</Link>
+            <Link href="/products?offers=1" className="boox-header-link"><Tag size={20} aria-hidden="true" />{language === 'ar' ? 'العروض' : 'Offers'}</Link>
+            <Link href="/maintenance" className="boox-header-link"><Image src="/assets/navigation/repair.png" alt="" width={24} height={24} className="boox-nav-art" />{language === 'ar' ? 'الصيانة' : 'Repair'}</Link>
+            <Link href="/services" className="boox-header-link"><Image src="/assets/navigation/orders.png" alt="" width={24} height={24} className="boox-nav-art" />{language === 'ar' ? 'الاستبدال' : 'Trade-in'}</Link>
+            <Link href="/support" className="boox-header-link"><Image src="/assets/navigation/support.png" alt="" width={24} height={24} className="boox-nav-art" />{language === 'ar' ? 'الدعم' : 'Support'}</Link>
             <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
             <button
               type="button"

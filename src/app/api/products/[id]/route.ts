@@ -1,3 +1,4 @@
+import { isStorePreview, previewProducts } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
@@ -15,6 +16,10 @@ export async function GET(
 ) {
   try {
     const { id } = await params
+    if (isStorePreview()) {
+      const product = previewProducts.find(item => item.id === id || item.slug === id)
+      return product ? NextResponse.json(product) : jsonError('المنتج غير موجود', 404)
+    }
     const product = await findProductByIdOrSlug(id)
 
     if (!product) {

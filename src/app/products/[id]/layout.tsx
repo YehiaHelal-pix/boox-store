@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { findProductByIdOrSlug } from '@/lib/supabase/queries'
 import { getConditionLabel, normalizeCondition, toBoolean, toNumber } from '@/lib/products'
 import { safeJsonLd } from '@/lib/seo/jsonld'
+import { isStorePreview, previewProducts } from '@/lib/store-preview'
 import type { ProductRow } from '@/types/database'
 
 // Product pages are rendered per request: the metadata and the structured
@@ -66,6 +67,18 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  if (isStorePreview()) {
+    const product = previewProducts.find(item => item.id === id || item.slug === id)
+    if (!product) {
+      return { title: 'Device not found | Boox Store', robots: { index: false, follow: true } }
+    }
+    return {
+      title: `${product.name} | Boox Store`,
+      description: `${product.name} — local visual preview.`,
+      alternates: { canonical: `/products/${product.slug}` },
+      robots: { index: false, follow: true },
+    }
+  }
   const product = await loadProduct(id)
 
   // Missing, hidden, or unavailable products get the noindex branch:
@@ -103,6 +116,7 @@ export async function generateMetadata({
 // visiblePrice() allows it; used devices get an offer without a price.
 // Never an invented price, rating, or promise.
 async function ProductJsonLd({ id }: { id: string }) {
+  if (isStorePreview()) return null
   const product = await loadProduct(id)
   if (!product || !isPublishable(product)) return null
 

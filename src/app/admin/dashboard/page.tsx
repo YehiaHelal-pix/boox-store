@@ -11,7 +11,6 @@ import {
   ClipboardList,
   LogOut,
   Search,
-  Sparkles,
   Pencil,
   Trash2,
   Plus,
@@ -396,7 +395,7 @@ export default function PremiumAdminDashboard() {
       <aside className="relative z-10 w-72 flex-shrink-0 border-l border-white/5 bg-[#070b12]/80 backdrop-blur-3xl hidden lg:flex flex-col">
         <div className="p-8">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_0_30px_rgba(34,211,238,0.3)]">
-            <Sparkles className="text-white" size={24} />
+            <LayoutDashboard className="text-white" size={24} />
           </div>
           <h1 className="mt-4 text-2xl font-black tracking-tight">Boox Admin</h1>
           <p className="mt-1 text-xs font-bold text-gray-500 uppercase tracking-widest">Control Panel</p>
@@ -435,7 +434,7 @@ export default function PremiumAdminDashboard() {
         <header className="sticky top-0 z-40 flex h-20 items-center justify-between border-b border-white/5 bg-[#03050a]/80 px-4 md:px-8 backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <div className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_0_15px_rgba(34,211,238,0.3)]">
-              <Sparkles className="text-white" size={20} />
+              <LayoutDashboard className="text-white" size={20} />
             </div>
             <h2 className="text-lg md:text-xl font-black">
               {ADMIN_NAV.find(n => n.key === activeTab)?.label}

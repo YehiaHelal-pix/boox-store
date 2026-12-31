@@ -1,3 +1,4 @@
+import { isStorePreview } from '@/lib/store-preview';
 import { Pool } from 'pg';
 
 // Neon (Postgres) connection pool.
@@ -13,6 +14,7 @@ import { Pool } from 'pg';
 let pool: Pool | null = null;
 
 export function getPool(): Pool {
+  if (isStorePreview()) throw new Error('Database access disabled in storefront preview');
   if (!pool) {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,

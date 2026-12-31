@@ -1,13 +1,21 @@
 'use client'
 
-import Image from 'next/image'
+import StoreImage from '@/components/StoreImage'
 import Link from 'next/link'
 import { ArrowLeft, Wrench } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 
+const showcases = [
+  { color: 'Burgundy', ar: 'برغندي', image: '/images/iphone-official/iphone-18-pro-burgundy-finish.png', glow: '#a64b67' },
+  { color: 'Silver', ar: 'فضي', image: '/images/iphone-official/iphone-18-pro-silver-finish.png', glow: '#8999ad' },
+  { color: 'Glacier', ar: 'جليدي', image: '/images/iphone-official/iphone-18-pro-glacier-finish.png', glow: '#538bac' },
+  { color: 'Black', ar: 'أسود', image: '/images/iphone-official/iphone-18-pro-black-finish.png', glow: '#73778a' },
+]
 export default function Hero() {
   const language = useSiteLanguage()
+  const [selected, setSelected] = useState(0)
+  const showcase = showcases[selected]
   const heroProduct = useRef<HTMLDivElement>(null)
   const primaryAction = useRef<HTMLAnchorElement>(null)
 
@@ -84,18 +92,22 @@ export default function Hero() {
           </Link>
         </div>
       </div>
-      <div ref={heroProduct} className="boox-hero-product" aria-label={en ? 'iPhone 18 Pro in burgundy' : 'iPhone 18 Pro باللون البرغندي'}>
-        
-        
-        <Image
-          src="/images/iphone-official/iphone-18-pro-burgundy-finish.png"
-          alt={en ? 'iPhone 18 Pro in burgundy' : 'iPhone 18 Pro من الأمام والخلف بلون برغندي'}
-          width={600}
-          height={600}
-          priority
-          sizes="(max-width: 760px) 90vw, 48vw"
-          className="boox-hero-image"
-        />
+      <div className="boox-showcase" style={{ '--showcase-glow': showcase.glow } as React.CSSProperties}>
+        <div className="boox-showcase-top"><span>BOOX / STUDIO</span><span dir="ltr">0{selected + 1} / 0{showcases.length}</span></div>
+        <div ref={heroProduct} className="boox-hero-product">
+          <StoreImage key={showcase.image} src={showcase.image}
+            alt={'iPhone 18 Pro · ' + (en ? showcase.color : showcase.ar)}
+            width={600} height={600} priority={selected === 0}
+            sizes="(max-width: 760px) 80vw, 42vw" className="boox-hero-image" />
+        </div>
+        <div className="boox-showcase-controls">
+          <span aria-live="polite" dir="auto">iPhone 18 Pro · {en ? showcase.color : showcase.ar}</span>
+          <div className="boox-showcase-swatches" aria-label={en ? 'Preview color' : 'معاينة اللون'}>
+            {showcases.map((item, index) => <button key={item.color} type="button"
+              aria-label={en ? item.color : item.ar} aria-pressed={index === selected}
+              onClick={() => setSelected(index)} style={{ '--swatch': item.glow } as React.CSSProperties} />)}
+          </div>
+        </div>
       </div>
     </section>
   )
