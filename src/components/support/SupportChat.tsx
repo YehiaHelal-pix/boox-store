@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   fetchConversationHistory,
+  isEphemeralConversationId,
   sendChatMessage,
   type ChatMessageItem,
 } from '@/lib/support/client'
@@ -105,6 +106,9 @@ export default function SupportChat({ productName }: { productName?: string | nu
   const [messages, setMessages] = useState<ChatMessageItem[]>([])
   const [hasMore, setHasMore] = useState(false)
   const [handedOff, setHandedOff] = useState(false)
+  // Degraded mode: nothing was saved and no team handoff happened.
+  const [notSaved, setNotSaved] = useState(false)
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -133,7 +137,11 @@ export default function SupportChat({ productName }: { productName?: string | nu
 
   // Restore a previous conversation from this device.
   useEffect(() => {
-    const savedConversation = window.localStorage.getItem(STORAGE_CONVERSATION)
+    let savedConversation = window.localStorage.getItem(STORAGE_CONVERSATION)
+    if (isEphemeralConversationId(savedConversation)) {
+      window.localStorage.removeItem(STORAGE_CONVERSATION)
+      savedConversation = null
+    }
     const savedPhone = window.localStorage.getItem(STORAGE_PHONE)
     const savedName = window.localStorage.getItem(STORAGE_NAME)
     if (savedConversation && savedPhone) {
@@ -180,7 +188,7 @@ export default function SupportChat({ productName }: { productName?: string | nu
 
   // Poll quickly while visible; back off in hidden tabs and refresh on return.
   useEffect(() => {
-    if (!conversationId || !phone) return
+    if (!conversationId || isEphemeralConversationId(conversationId) || !phone) return
     let inFlight = false
     const refresh = () => {
       if (document.visibilityState !== 'visible' || inFlight) return
@@ -246,10 +254,20 @@ export default function SupportChat({ productName }: { productName?: string | nu
           name: name.trim() || null,
           message: trimmed,
           language: lang,
+          history: messagesRef.current,
         })
-        if (!conversationId) {
-          setConversationId(result.conversation_id)
-          window.localStorage.setItem(STORAGE_CONVERSATION, result.conversation_id)
+        if (result.persisted && !isEphemeralConversationId(result.conversation_id)) {
+          if (!conversationId) {
+            setConversationId(result.conversation_id)
+            window.localStorage.setItem(STORAGE_CONVERSATION, result.conversation_id)
+          }
+          setNotSaved(false)
+          setHandedOff(result.handoff)
+        } else {
+          // Not saved: no team banner, no stored id, WhatsApp instead.
+          setNotSaved(true)
+          setWhatsappUrl(result.whatsapp_url)
+          setHandedOff(false)
         }
         setMessages((prev) => [
           ...prev,
@@ -258,9 +276,9 @@ export default function SupportChat({ productName }: { productName?: string | nu
             role: 'system',
             body: result.reply,
             created_at: new Date().toISOString(),
+            source_ref: result.source_ref,
           },
         ])
-        setHandedOff(result.handoff)
       } catch (err) {
         setMessages((prev) => prev.filter((message) => message.id !== optimistic.id))
         setError(err instanceof Error ? err.message : text.sendError)
@@ -353,9 +371,21 @@ export default function SupportChat({ productName }: { productName?: string | nu
         </form>
       ) : (
         <>
-          {handedOff && (
+          {handedOff && !notSaved && (
             <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
               {text.handoff}
+            </p>
+          )}
+          {notSaved && (
+            <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
+              {lang === 'ar'
+                ? 'المحادثة دي مش محفوظة عند المتجر دلوقتي، ومفيش تحويل حصل لفريق المتجر. '
+                : 'This chat is not saved with the store right now, and no handoff happened. '}
+              {whatsappUrl && (
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="underline font-bold">
+                  {lang === 'ar' ? 'كلّم فريق المتجر على واتساب' : 'Message the store team on WhatsApp'}
+                </a>
+              )}
             </p>
           )}
 

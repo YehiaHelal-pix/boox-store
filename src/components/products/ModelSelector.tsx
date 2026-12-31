@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { modelPreviewImages } from '@/lib/model-preview-images'
 import { IPHONE_MODELS } from '@/lib/apple-data'
+import { MODEL_CATALOG } from '@/lib/model-catalog'
 import StoreImage from '@/components/StoreImage'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 import type { Product } from '@/types/database'
@@ -73,14 +74,30 @@ export default function ModelSelector({ products }: { products: Product[] }) {
   const [selectedModel, setSelectedModel] = useState('')
   const [selectedColor, setSelectedColor] = useState('')
   const models = useMemo(() => {
+    // Known owner hides govern this static surface: only models that
+    // are actually in the (server-merged, hide-aware) products list
+    // may appear. The static preview/colour data below only enriches
+    // those models — it never resurrects a hidden one. Cold limit:
+    // before the first successful catalog read the list is the
+    // static quote-only catalog (see server-catalog.ts).
+    const presentKeys = new Set<string>()
+    for (const product of products) {
+      for (const label of [product.model, product.device_model, product.name]) {
+        if (label?.trim()) presentKeys.add(normalize(label))
+      }
+      presentKeys.add(normalize(product.slug.replace(/^model-/, '').replace(/-/g, ' ')))
+    }
+    const isPresent = (name: string) => presentKeys.has(normalize(name))
     const list = new Map<string, { name: string; previews: typeof modelPreviewImages[number][]; products: Product[]; fallbackImage?: string }>()
     for (const preview of modelPreviewImages) {
+      if (!isPresent(preview.name)) continue
       const key = normalize(preview.name)
       const entry = list.get(key) ?? { name: preview.name, previews: [], products: [], fallbackImage: modelImages[key] }
       entry.previews.push(preview)
       list.set(key, entry)
     }
     for (const device of IPHONE_MODELS) {
+      if (!isPresent(device.name)) continue
       const key = normalize(device.name)
       const entry = list.get(key) ?? { name: device.name, previews: [], products: [], fallbackImage: modelImages[key] }
       list.set(key, entry)
@@ -109,6 +126,18 @@ export default function ModelSelector({ products }: { products: Product[] }) {
       const id = match ? normalize(match.color) : normalize(label)
       const previous = result.get(id)
       result.set(id, { label: match?.ar ?? arabicColor(label), englishLabel: match?.en ?? label, image: previous?.image ?? model.fallbackImage, catalogColor: previous?.catalogColor })
+    }
+    const catalogEntry = MODEL_CATALOG.find(item => normalize(item.name) === model.id)
+    for (const catalogColor of catalogEntry?.colors ?? []) {
+      if (catalogColor.id === 'multi' || catalogColor.id === 'uncertain') continue
+      const id = normalize(catalogColor.id)
+      const previous = result.get(id)
+      result.set(id, {
+        label: catalogColor.ar,
+        englishLabel: catalogColor.en,
+        image: catalogColor.images[0]?.src ?? previous?.image,
+        catalogColor: previous?.catalogColor,
+      })
     }
     for (const product of model.products) {
       if (!product.color) continue

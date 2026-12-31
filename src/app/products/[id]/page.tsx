@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { buildWhatsAppUrl, getConditionLabel, getStoreProductHref } from '@/lib/products'
+import { buildWhatsAppUrl, getConditionLabel, getStoreProductHref, shownPrice } from '@/lib/products'
 import type { Product } from '@/types/database'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, MessageCircle, PackageCheck, Repeat2, ShoppingBag } from 'lucide-react'
 import { useProducts } from '@/hooks/useProducts'
@@ -60,9 +60,10 @@ export default function ProductPage() {
       return
     }
     const phone = process.env.NEXT_PUBLIC_WHATSAPP || '201113614021'
-    const targetProductPrice = product && (product.price_on_inquiry || product.price === null || product.price === 0)
-      ? 'اسأل على السعر' 
-      : product && product.price !== null ? `${product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} جنيه` : '—'
+    const tradePrice = product ? shownPrice(product) : null
+    const targetProductPrice = tradePrice !== null
+      ? `${tradePrice.toLocaleString(english ? 'en-US' : 'ar-EG')} جنيه`
+      : 'اسأل على السعر'
 
     const conditionText = conditionOptions.find(o => o.value === oldCondition)?.label || oldCondition
 
@@ -152,10 +153,13 @@ export default function ProductPage() {
     'deep blue': '#648dd2', pink: '#d78ba8', 'وردي': '#d78ba8',
   }
   const accent = colors[(product.color || '').trim().toLowerCase()] || '#8194b4'
-  const hasPrice = !product.price_on_inquiry && !product.price_hidden && product.price !== null
-  const condition = english
-    ? ({ new: 'New', like_new: 'Like new', good: 'Used · good', fair: 'Used · fair' }[product.condition])
-    : getConditionLabel(product.condition)
+  const publicPrice = shownPrice(product)
+  const hasPrice = publicPrice !== null
+  const condition = product.condition
+    ? english
+      ? ({ new: 'New', like_new: 'Like new', good: 'Used · good', fair: 'Used · fair' }[product.condition])
+      : getConditionLabel(product.condition)
+    : null
   const colorLabel = english ? product.color : ({
     orange: 'برتقالي', 'cosmic orange': 'برتقالي كوني', black: 'أسود', silver: 'فضي',
     burgundy: 'برغندي', blue: 'أزرق', pink: 'وردي',
@@ -179,7 +183,7 @@ export default function ProductPage() {
             <div className="boox-detail-eyebrow"><span className="boox-detail-dot" />{english ? 'BOOX STORE / DEVICE' : 'بوكس ستور / الأجهزة'}</div>
             <h1 id="product-title" dir="auto">{product.device_model || product.name}</h1>
             <div className="boox-detail-tags">
-              <span>{condition}</span>
+              {condition && <span>{condition}</span>}
               <span className={product.in_stock ? 'is-available' : 'is-unavailable'}><i />{product.in_stock ? (english ? 'In stock' : 'متاح الآن') : (english ? 'Out of stock' : 'غير متاح حاليًا')}</span>
             </div>
             <div className="boox-detail-selection">
@@ -188,8 +192,8 @@ export default function ProductPage() {
             </div>
             <div className="boox-detail-price">
               <span>{english ? 'Price' : 'السعر'}</span>
-              {hasPrice && product.price !== null ? <><strong>{product.price.toLocaleString(english ? 'en-US' : 'ar-EG')} <small>{english ? 'EGP' : 'ج.م'}</small></strong>
-                {product.original_price && product.original_price > product.price ? <del>{product.original_price.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج.م'}</del> : null}</>
+              {hasPrice && publicPrice !== null ? <><strong>{publicPrice.toLocaleString(english ? 'en-US' : 'ar-EG')} <small>{english ? 'EGP' : 'ج.م'}</small></strong>
+                {product.original_price && publicPrice !== null && product.original_price > publicPrice ? <del>{product.original_price.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج.م'}</del> : null}</>
                 : <strong className="boox-quote-price">{english ? 'Request a quote' : 'اسأل عن السعر'}</strong>}
             </div>
             <div className="boox-detail-actions">

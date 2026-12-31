@@ -77,6 +77,13 @@ try {
       assert.equal(intents.detectIntent('عايز أكلم موظف')?.intent, 'human')
       assert.equal(intents.detectIntent('مساء الفل')?.intent, 'greeting')
     }],
+    ['Activation lock and shop address intents are distinct', () => {
+      assert.equal(intents.detectIntent('عايز ازالة قفل التنشيط')?.intent, 'activation_lock')
+      assert.equal(intents.detectIntent('قفل الايكلاود')?.intent, 'activation_lock')
+      assert.equal(intents.detectIntent('عنوان المحل فين؟')?.intent, 'shop_address')
+      assert.equal(intents.detectIntent('فين المحل؟')?.intent, 'shop_address')
+      assert.equal(intents.detectIntent('where are you located?')?.intent, 'shop_address')
+    }],
     ['English intent coverage works', () => {
       assert.equal(intents.detectIntent('How much is the phone?')?.intent, 'price_inquiry')
       assert.equal(intents.detectIntent('Do you deliver?')?.intent, 'delivery')

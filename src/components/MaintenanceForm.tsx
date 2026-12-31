@@ -233,7 +233,7 @@ export default function MaintenanceForm({ initiallyOpen = false, language = 'ar'
                       : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10 hover:scale-[1.02]'}`}
                     aria-pressed={deviceCat === c.value}>
                     <span className="repair-device-art" aria-hidden="true">
-                      {c.image ? <Image src={c.image} alt="" width={200} height={160} loading="eager" unoptimized
+                      {c.image ? <Image src={c.image} alt="" width={200} height={160} loading="lazy" unoptimized
                         style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <Package size={30} strokeWidth={1.4} />}
                     </span>
                     <span>{c.value === 'other' ? text('أخرى', 'Other') : c.label}</span>

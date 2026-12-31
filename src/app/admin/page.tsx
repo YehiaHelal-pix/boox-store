@@ -13,6 +13,8 @@ const metrics = [
 const actions = [
   { href: '/admin/products/new', title: 'إضافة منتج', detail: 'أدخل تفاصيل الجهاز وصوره', icon: ImagePlus },
   { href: '/admin/leads', title: 'طلبات العملاء', detail: 'راجع الاستفسارات وتابع الردود', icon: MessagesSquare },
+  { href: '/admin/support', title: 'رسائل خدمة العملاء', detail: 'المحادثات التلقائية واللي محتاجة ردك', icon: MessagesSquare },
+  { href: '/admin/dashboard', title: 'الطلبات والصيانة', detail: 'طلبات الشراء والصيانة والاستبدال', icon: Package },
   { href: '/admin/accounts', title: 'الحسابات', detail: 'افتح حسابات وفواتير المتجر', icon: Wallet },
   { href: '/admin/categories', title: 'التصنيفات', detail: 'نظّم أقسام المنتجات', icon: Settings2 },
 ]

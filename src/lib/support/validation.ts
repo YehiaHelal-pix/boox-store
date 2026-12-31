@@ -86,12 +86,48 @@ export function parseBody(body: unknown): Record<string, unknown> {
   return body
 }
 
+export interface ChatHistoryItem {
+  role: 'customer' | 'system'
+  body: string
+  sourceRef: string | null
+}
+
 export interface ChatPostInput {
   conversationId: string | null
   phone: string | null
   name: string | null
   message: string
   language: 'ar' | 'en' | null
+  /** Client-carried context for degraded (unpersisted) chats only. */
+  history: ChatHistoryItem[]
+}
+
+function parseChatHistory(value: unknown): ChatHistoryItem[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value) || value.length > 20) {
+    throw new ValidationError('سجل المحادثة غير صالح')
+  }
+  return value.map((item) => {
+    if (!isRecord(item)) throw new ValidationError('سجل المحادثة غير صالح')
+    const role = item['role']
+    const body = item['body']
+    if ((role !== 'customer' && role !== 'system') || typeof body !== 'string' || body.length > 2000) {
+      throw new ValidationError('سجل المحادثة غير صالح')
+    }
+    return {
+      role,
+      body,
+      sourceRef: typeof item['source_ref'] === 'string' ? item['source_ref'].slice(0, 64) : null,
+    }
+  })
+}
+
+const CONVERSATION_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** True only for a stored-conversation UUID (never an ephemeral id). */
+export function isConversationId(value: string | null | undefined): boolean {
+  return typeof value === 'string' && CONVERSATION_ID_PATTERN.test(value)
 }
 
 export function parseChatPost(body: unknown): ChatPostInput {
@@ -104,12 +140,20 @@ export function parseChatPost(body: unknown): ChatPostInput {
     }
     language = languageRaw
   }
+  const conversationId = optionalString(record, 'conversation_id', 64)
+  // A malformed id is rejected here, before any database lookup: it
+  // must never reach SQL (where it would error into a degraded 200
+  // that skips the phone check) and never bypass phone verification.
+  if (conversationId !== null && !isConversationId(conversationId)) {
+    throw new ValidationError('معرف المحادثة غير صالح')
+  }
   return {
-    conversationId: optionalString(record, 'conversation_id', 64),
+    conversationId,
     phone: optionalString(record, 'phone', 20),
     name: optionalString(record, 'name', 100),
     message: requiredString(record, 'message', 2000),
     language,
+    history: parseChatHistory(record['history']),
   }
 }
 

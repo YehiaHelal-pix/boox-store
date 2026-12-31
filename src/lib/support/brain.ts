@@ -37,6 +37,7 @@ import {
   formatPrice,
   handoffReply,
   hasUnfilledPlaceholders,
+  isQuotablePrice,
   isMoneyIntent,
   verifyReplyNumbers,
 } from '@/lib/support/guardrails'
@@ -64,6 +65,7 @@ import {
 } from '@/lib/support/replies'
 import {
   findOrderByNumberAndPhone,
+  getHiddenModelKeys,
   getActiveKnowledge,
   getBrainProductsBySignature,
   getDistinctColors,
@@ -73,6 +75,7 @@ import {
   type BrainOrder,
   type BrainProduct,
 } from '@/lib/support/queries'
+import { MODEL_CATALOG, canonicalModelKey, type ModelCatalogEntry } from '@/lib/model-catalog'
 import type {
   SupportKnowledge,
   SupportLanguage,
@@ -248,6 +251,40 @@ function modelLabel(signature: { generation: number; variant: string }): string 
   return `iPhone ${signature.generation}${variant ? ` ${variant}` : ''}`
 }
 
+// Verified storefront facts (same values as the site's LocalBusiness
+// structured data). Admin settings override them when present.
+const SITE_ADDRESS_AR = 'عند موقف معرض المراتب، كورنيش النيل، الجلاتمة، منشأة القناطر، الجيزة 12964'
+const SITE_MAPS_URL = 'https://maps.app.goo.gl/QkhFxSiTQYrEumoH6'
+const SITE_WHATSAPP = '201113614021'
+
+async function safe<T>(load: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await load() } catch { return fallback }
+}
+
+/** Longest catalog model named in the message (covers SE/Air/Duo/XS/e). */
+function catalogEntryInMessage(rawMessage: string): ModelCatalogEntry | null {
+  const normalized = normalizeText(rawMessage)
+  const matches = MODEL_CATALOG.filter((entry) => normalized.includes(normalizeText(entry.name)))
+  return matches.sort((a, b) => b.name.length - a.name.length)[0] ?? null
+}
+
+function catalogEntryForSignature(signature: { generation: number; variant: string }): ModelCatalogEntry | null {
+  const label = modelLabel(signature)
+  return MODEL_CATALOG.find((entry) => entry.name === label) ?? null
+}
+
+function quoteHandoffReply(entry: ModelCatalogEntry, language: SupportLanguage): string {
+  const colours = entry.colors
+    .filter((color) => color.id !== 'multi' && color.id !== 'uncertain')
+    .map((color) => language === 'ar' ? color.ar : color.en)
+  const colourPart = colours.length
+    ? language === 'ar' ? ` الألوان اللي عندنا صورها: ${colours.join('، ')}.` : ` Colours we have photos of: ${colours.join(', ')}.`
+    : ''
+  return language === 'ar'
+    ? `${entry.name} موجود في كتالوج الموديلات عندنا.${colourPart} السعر بيحدده المتجر حسب النسخة والحالة، فحوّلت طلبك لفريق المتجر — أو اطلب عرض سعر على واتساب: https://wa.me/${SITE_WHATSAPP}`
+    : `${entry.name} is in our model catalogue.${colourPart} The store sets the price by configuration and condition, so I passed your request to the team — or request a quote on WhatsApp: https://wa.me/${SITE_WHATSAPP}`
+}
+
 function storageNumber(storage: string): number | null {
   const match = storage.match(/\d+/)
   return match ? Number(match[0]) : null
@@ -266,7 +303,7 @@ function numbersInText(text: string): number[] {
 function hasQuotablePrice(
   product: BrainProduct,
 ): product is BrainProduct & { price: number } {
-  return product.condition === 'new' && product.price !== null && product.price > 0 && !product.price_on_inquiry && product.price_hidden !== true
+  return isQuotablePrice(product)
 }
 
 /** Composes a price list from real rows; null when it fails verification. */
@@ -401,7 +438,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
   const replySeed = context.conversationId + ':' + normalizePhraseKey(rawMessage)
 
   try {
-    const knowledge = await getActiveKnowledge()
+    const knowledge = await safe(() => getActiveKnowledge(), [])
     const match = detectIntentWithKnowledge(rawMessage, knowledge)
 
     if (!match) {
@@ -425,12 +462,12 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
     // round-trips. Both are cached within this one answer.
     let knowledgeRowCache: SupportKnowledge | null | undefined
     const knowledgeFor = async (): Promise<SupportKnowledge | null> => {
-      if (knowledgeRowCache === undefined) knowledgeRowCache = await getKnowledgeByIntent(intent)
+      if (knowledgeRowCache === undefined) knowledgeRowCache = await safe(() => getKnowledgeByIntent(intent), null)
       return knowledgeRowCache
     }
     let settingsCache: SettingsPlaceholders | undefined
     const settingsFor = async (): Promise<SettingsPlaceholders> => {
-      if (settingsCache === undefined) settingsCache = await loadSettingsPlaceholders()
+      if (settingsCache === undefined) settingsCache = await safe(loadSettingsPlaceholders, { paymentNumber: null, whatsappNumber: null, shopAddress: null, shopHours: null })
       return settingsCache
     }
 
@@ -446,7 +483,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
         return handoffResult(language, 'price_negotiation', priceNegotiationHandoffReply(language), intent)
       }
       // trade_in: collect the model + condition first, then hand off.
-      const colors = await getDistinctColors()
+      const colors = await safe(() => getDistinctColors(), [])
       const entities = mergeEntities(extractEntities(rawMessage, colors), historyEntities(context.history, colors))
       if (!entities.model) {
         return askResult(askTradeDetailsReply(language, 'model'), intent)
@@ -526,12 +563,12 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
           const filled = fillKnowledgeTemplate(knowledgeRow.answer_template, await settingsFor())
           if (filled !== null) return answeredResult(filled, intent, knowledgeRow.id)
         }
-        const colors = await getDistinctColors()
+        const colors = await safe(() => getDistinctColors(), [])
         const entities = mergeEntities(extractEntities(rawMessage, colors), historyEntities(context.history, colors))
         if (!entities.model) {
           return askResult(askModelReply(language), intent)
         }
-        const products = await getBrainProductsBySignature(entities.model, entities.storage, entities.color)
+        const products = await safe(() => getBrainProductsBySignature(entities.model!, entities.storage, entities.color), [])
         const withWarranty = products.find((p) => p.warranty_days !== null)
         if (!withWarranty || withWarranty.warranty_days === null) {
           return handoffResult(language, 'warranty_unknown', warrantyHandoffReply(language), intent)
@@ -548,7 +585,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
       }
 
       case 'repair': {
-        const colors = await getDistinctColors()
+        const colors = await safe(() => getDistinctColors(), [])
         const entities = mergeEntities(extractEntities(rawMessage, colors), historyEntities(context.history, colors))
         const repairTriggers = [
           'صيانه', 'صيانة', 'تصليح', 'اصلاح', 'repair', 'fix', 'maintenance',
@@ -563,20 +600,54 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
         return handoffResult(language, 'repair_request', repairHandoffReply(language), intent)
       }
 
+      case 'activation_lock': {
+        // Owner-locked wording: title + one formal line, nothing else.
+        return handoffResult(language, 'activation_lock', 'إزالة قفل التنشيط\nخدمة رسمية من بوكس ستور.', intent)
+      }
+
+      case 'shop_address': {
+        const settings = await settingsFor()
+        const address = settings.shopAddress ?? SITE_ADDRESS_AR
+        const reply = language === 'ar'
+          ? `عنوان بوكس ستور: ${address}. الاتجاهات على خرائط جوجل: ${SITE_MAPS_URL} واتساب: https://wa.me/${settings.whatsappNumber?.replace(/\D/g, '') || SITE_WHATSAPP}`
+          : `Boox Store address: ${address}. Directions on Google Maps: ${SITE_MAPS_URL} WhatsApp: https://wa.me/${settings.whatsappNumber?.replace(/\D/g, '') || SITE_WHATSAPP}`
+        const allowed = [...numbersInText(address), ...numbersInText(SITE_MAPS_URL), Number(SITE_WHATSAPP)]
+        if (!verifyReplyNumbers(reply, allowed)) {
+          return handoffResult(language, 'guardrail_failed', handoffReply(language), intent)
+        }
+        return answeredResult(reply, intent, 'shop_address')
+      }
+
       case 'price_inquiry':
       case 'availability': {
-        const colors = await getDistinctColors()
+        const colors = await safe(() => getDistinctColors(), [])
         const entities = mergeEntities(extractEntities(rawMessage, colors), historyEntities(context.history, colors))
-        if (!entities.model) {
+        const catalogEntry = catalogEntryInMessage(rawMessage) ?? (entities.model ? catalogEntryForSignature(entities.model) : null)
+        if (!entities.model && !catalogEntry) {
           return askResult(askModelReply(language), intent)
         }
-        const products = await getBrainProductsBySignature(entities.model, entities.storage, entities.color)
-        if (products.length === 0) {
+        const products = entities.model
+          ? await safe(() => getBrainProductsBySignature(entities.model!, entities.storage, entities.color), [])
+          : []
+        // A model the owner hid must not be resurrected by the catalog
+        // quote path. (DB down: safe() yields no hides — the degraded
+        // reply then says plainly nothing was saved or handed off.)
+        const catalogHidden = catalogEntry
+          ? (await safe(() => getHiddenModelKeys(), [])).includes(canonicalModelKey(catalogEntry.name))
+          : false
+        // A hidden model stays hidden in support too: its visible
+        // seeded placeholder must not answer price/availability.
+        const visibleProducts = catalogHidden ? [] : products
+        if (visibleProducts.length === 0) {
+          if (catalogEntry && !catalogHidden) {
+            return handoffResult(language, 'catalog_quote', quoteHandoffReply(catalogEntry, language), intent)
+          }
           return handoffResult(language, 'product_not_found', productNotFoundReply(language), intent)
         }
         if (intent === 'price_inquiry') {
-          const composed = composePriceReply(products, language, entities.model, replySeed)
+          const composed = entities.model ? composePriceReply(visibleProducts, language, entities.model, replySeed) : null
           if (composed === null) {
+            if (catalogEntry && !catalogHidden) return handoffResult(language, 'catalog_quote', quoteHandoffReply(catalogEntry, language), intent)
             return handoffResult(language, 'price_inquiry_no_price', noPriceReply(language), intent)
           }
           if (!verifyReplyNumbers(composed.reply, composed.allowed)) {
@@ -584,7 +655,13 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
           }
           return answeredResult(composed.reply, intent, 'price_inquiry')
         }
-        const composed = composeAvailabilityReply(products, language, entities.model, replySeed)
+        // Seeded/static model rows carry no stock claim; never answer
+        // "not available" from them — quote via the store instead.
+        const anyAvailable = visibleProducts.some((product) => product.is_available && product.in_stock && (product.stock_quantity ?? 0) > 0)
+        if (!anyAvailable && catalogEntry && !catalogHidden) {
+          return handoffResult(language, 'catalog_quote', quoteHandoffReply(catalogEntry, language), intent)
+        }
+        const composed = composeAvailabilityReply(visibleProducts, language, entities.model ?? { generation: 0, variant: 'base' }, replySeed)
         if (!verifyReplyNumbers(composed.reply, composed.allowed)) {
           return handoffResult(language, 'guardrail_failed', handoffReply(language), intent)
         }
@@ -604,7 +681,7 @@ export async function answer(rawMessage: string, context: BrainContext): Promise
         if (!entities.orderNumber) return askResult(language === 'en'
           ? 'Please send the order number beginning with BX- so I can check it.'
           : 'أرسل رقم الطلب الذي يبدأ بـ BX- حتى أتمكن من متابعته.', intent)
-        const exact = await findOrderByNumberAndPhone(entities.orderNumber, phone)
+        const exact = await safe(() => findOrderByNumberAndPhone(entities.orderNumber!, phone), null)
         const found: BrainOrder[] = exact ? [exact] : []
         if (found.length === 0) {
           return handoffResult(language, 'order_not_found', handoffReply(language), intent)

@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSession } from '@/lib/auth/server'
+import {
+  canonicalModelKey,
+  findModelCatalogEntry,
+  MODEL_CATALOG,
+} from '@/lib/model-catalog'
+import { fetchHiddenModelKeys } from '@/lib/hidden-models'
 
 // Auth gate for the admin area. The public storefront stays open: only
 // /admin/* (except /admin/login itself) requires a signed-in session.
@@ -14,8 +20,72 @@ import { getSession } from '@/lib/auth/server'
 // The gate also stamps the current path onto the request as `x-pathname`
 // (admin paths only) so the server layout (src/app/admin/layout.tsx) can
 // tell /admin/login apart from the gated pages and exempt it.
+const MODEL_PAGE_SLUGS = new Set(MODEL_CATALOG.map((entry) => entry.slug))
+
+// Owner-hidden models get a real 404 too, decided before streaming.
+// Short cache; DB unreachable = pass through to the page fallback.
+let hiddenKeysCache: { at: number; keys: string[] } | null = null
+async function hiddenModelKeys(): Promise<string[]> {
+  if (!process.env.DATABASE_URL) return []
+  if (hiddenKeysCache && Date.now() - hiddenKeysCache.at < 10_000) return hiddenKeysCache.keys
+  const keys = await fetchHiddenModelKeys()
+  hiddenKeysCache = { at: Date.now(), keys }
+  return keys
+}
+
+function modelNotFoundResponse(): NextResponse {
+  return new NextResponse(
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>404 | بوكس ستور</title><meta name="robots" content="noindex"></head><body><h1>404</h1><p>عذراً، الصفحة غير موجودة</p><p><a href="/">العودة للرئيسية</a></p></body></html>',
+    { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } },
+  )
+}
+
 export async function proxy(request: NextRequest) {
   const requestPath = request.nextUrl.pathname
+
+  // Model pages: unknown slugs are a real HTTP 404 and the 18 Pro
+  // duplicate path redirects — decided here, before page streaming
+  // commits to a 200 status (Next streaming HTTP contract).
+  const modelMatch = /^\/iphone\/([^/]+)$/.exec(requestPath)
+  if (modelMatch) {
+    let model: string
+    try {
+      model = decodeURIComponent(modelMatch[1])
+    } catch {
+      // Malformed percent-encoding (e.g. /iphone/%E0%A4%A) is a
+      // not-found URL, never a 500.
+      return modelNotFoundResponse()
+    }
+    if (model === 'iphone-18-pro' || model === 'iphone-18-pro-max') {
+      const url = request.nextUrl.clone()
+      url.pathname = model === 'iphone-18-pro' ? '/iphone/18-pro' : '/iphone/18-pro-max'
+      return NextResponse.redirect(url)
+    }
+    if (model !== '18-pro' && model !== '18-pro-max' && !MODEL_PAGE_SLUGS.has(model)) {
+      const entry = findModelCatalogEntry(model)
+      if (entry) {
+        const url = request.nextUrl.clone()
+        url.pathname = entry.slug === 'iphone-18-pro'
+          ? '/iphone/18-pro'
+          : entry.slug === 'iphone-18-pro-max'
+            ? '/iphone/18-pro-max'
+            : `/iphone/${entry.slug}`
+        return NextResponse.redirect(url)
+      }
+      return modelNotFoundResponse()
+    }
+    const entry = findModelCatalogEntry(model)
+    if (entry) {
+      try {
+        if ((await hiddenModelKeys()).includes(canonicalModelKey(entry.name))) {
+          return modelNotFoundResponse()
+        }
+      } catch {
+        // DB unreachable: the page serves the quote-only catalog
+        // (documented cold-instance limit for unseen hides).
+      }
+    }
+  }
   const isPublicAdminLogin = requestPath === '/admin/login'
 
   if (requestPath.startsWith('/admin') && !isPublicAdminLogin) {

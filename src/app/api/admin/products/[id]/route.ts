@@ -8,7 +8,7 @@ import {
   parseAdminProductFormData,
   removeUploadedProductImages,
 } from '@/lib/admin-products'
-import { buildProductWritePayload, normalizeCondition, normalizeProductRow, slugify, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
+import { applyOwnerPricing, mergeProductUpdate, normalizeProductRow, slugify, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
 import { updateRowById } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
 import type { ProductRow } from '@/types/database'
@@ -35,37 +35,16 @@ export async function PUT(
     }
 
     const formData = await request.formData()
-    const { input, uploadedImagePaths: paths } = await parseAdminProductFormData(formData)
+    const { input: rawInput, uploadedImagePaths: paths } = await parseAdminProductFormData(formData)
+    // A new non-hidden price clears stale quote flags only; it never
+    // unhides a row the owner hid (see applyOwnerPricing).
+    const input = applyOwnerPricing(existing, rawInput)
     uploadedImagePaths = paths
 
     const categories = await getAdminProductCategories()
-    const payload = buildProductWritePayload(
-      {
-        name: input.name?.trim() || existing.name,
-        description: input.description ?? existing.description,
-        price: input.price ?? (typeof existing.price === 'number' ? existing.price : Number(existing.price)),
-        original_price: input.original_price ?? (typeof existing.original_price === 'number' ? existing.original_price : Number(existing.original_price)),
-        discount_percentage: input.discount_percentage ?? existing.discount_percentage,
-        model: input.model ?? existing.model,
-        category: input.category?.trim() || existing.category,
-        category_id: input.category_id ?? existing.category_id,
-        storage_size: input.storage_size ?? existing.storage_size ?? existing.storage,
-        color: input.color ?? existing.color,
-        condition: normalizeCondition(input.condition ?? existing.condition),
-        battery_health: input.battery_health ?? existing.battery_health,
-        grade: input.grade ?? existing.grade,
-        images: input.images ?? existing.images ?? [],
-        in_stock: input.in_stock ?? existing.in_stock,
-        is_featured: input.is_featured ?? existing.is_featured,
-        is_visible: input.is_visible ?? existing.is_visible,
-        is_available: input.is_available ?? existing.is_available,
-        price_on_inquiry: input.price_on_inquiry ?? existing.price_on_inquiry,
-        is_tax_exempt: input.is_tax_exempt ?? existing.is_tax_exempt,
-        tax_value: input.tax_value ?? (typeof existing.tax_value === 'number' ? existing.tax_value : Number(existing.tax_value)),
-      },
-      categories,
-    )
-
+    // One write contract: partial update, untouched fields preserved,
+    // an explicit hide is never overridden by a price edit.
+    const payload = mergeProductUpdate(existing, input, categories)
     payload.slug = input.name?.trim() && input.name.trim() !== existing.name ? slugify(input.name) : existing.slug
 
     const data = await updateRowById<ProductRow>(

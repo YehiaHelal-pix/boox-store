@@ -28,7 +28,7 @@ export interface ProductRow {
   storage: string
   color: string
   color_hex: string | null
-  condition: ProductCondition
+  condition: ProductCondition | null
   battery_health: number | null
   network: ProductNetwork | null
   images: string[] | null
@@ -82,7 +82,13 @@ export interface ProductRow {
   purchase_price: number | null
 }
 
-export interface Product extends Omit<ProductRow, 'price' | 'original_price' | 'tax_value' | 'images'> {
+export interface Product extends Omit<ProductRow, 'price' | 'original_price' | 'tax_value' | 'images' | 'condition' | 'network' | 'is_tax_exempt'> {
+  // Null means "not set / not known" — a model-catalog entry is not a
+  // physical unit, so it must never claim a condition, network or tax
+  // status the owner did not enter.
+  condition: ProductCondition | null
+  network: ProductNetwork | null
+  is_tax_exempt: boolean | null
   price: number | null
   original_price: number | null
   tax_value: number | null
@@ -98,7 +104,6 @@ export interface Product extends Omit<ProductRow, 'price' | 'original_price' | '
   is_featured: boolean
   is_visible: boolean
   is_available: boolean
-  is_tax_exempt: boolean
   stock_quantity: number
 }
 
@@ -229,8 +234,12 @@ export interface ProductWriteInput {
   is_visible?: boolean | null
   is_available?: boolean | null
   price_on_inquiry?: boolean | null
+  price_hidden?: boolean | null
   is_tax_exempt?: boolean | null
   tax_value?: number | null
+  warranty_days?: number | null
+  stock_quantity?: number | null
+  network?: ProductNetwork | null
 }
 
 export type ProductImage = {

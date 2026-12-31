@@ -74,7 +74,7 @@ export default function ComparePage() {
         )
       } 
     },
-    { key: 'condition', label: en ? 'Condition' : 'الحالة', render: (p: Product) => <span className="font-bold text-gray-200">{en ? ({ new: 'New', like_new: 'Like new', good: 'Used · good', fair: 'Used · acceptable' } as const)[p.condition] : getConditionLabel(p.condition)}</span> },
+    { key: 'condition', label: en ? 'Condition' : 'الحالة', render: (p: Product) => <span className="font-bold text-gray-200">{en ? (p.condition ? ({ new: 'New', like_new: 'Like new', good: 'Used · good', fair: 'Used · acceptable' } as const)[p.condition] : 'Not set') : getConditionLabel(p.condition)}</span> },
     { key: 'storage_size', label: en ? '💾 Storage' : '💾 المساحة التخزينية', render: (p: Product) => <span className="font-bold text-gray-200">{p.storage_size || '—'}</span> },
     { key: 'color', label: en ? '🎨 Colour' : '🎨 اللون الأصلي', render: (p: Product) => <span className="text-gray-300 font-medium">{p.color || '—'}</span> },
     { key: 'model', label: en ? '📋 Model' : '📋 الموديل الفني', render: (p: Product) => <span className="text-gray-400 text-xs">{p.model || '—'}</span> },

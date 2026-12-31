@@ -35,7 +35,7 @@ export default function MaintenanceIssueCards({ language = 'ar' }: { language?: 
           onClick={() => window.dispatchEvent(new CustomEvent('boox-repair-issue', { detail: value }))}
         >
           <div className="repair-service-image">
-            <img src={`/assets/repair-issues/${image}.webp`} alt="" loading={index < 3 ? 'eager' : 'lazy'} />
+            <img src={`/assets/repair-issues/${image}.webp`} alt="" loading="lazy" decoding="async" />
           </div>
           <div className="repair-service-copy"><span>0{index + 1}</span><h3>{language === 'en' ? englishIssues[index][0] : title}</h3><p>{language === 'en' ? englishIssues[index][1] : description}</p></div>
           <ArrowUpLeft size={18} aria-hidden="true" />

@@ -1,29 +1,24 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Moon, Search, Sun, X, Tag } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
 import type { Product } from '@/types/database'
-import { getStoreProductHref } from '@/lib/products'
+import { getStoreProductHref, matchesSearch, shownPrice } from '@/lib/products'
+import { useProducts } from '@/hooks/useProducts'
 
 const CartDrawer = dynamic(() => import('@/components/cart/CartDrawer'), { ssr: false })
 
-function visiblePrice(product: Product): number | null {
-  if (product.condition !== 'new' || product.price_on_inquiry || product.price === null) return null
-  if (product.price_hidden) return null
-  return product.price
-}
-
 export default function Navbar() {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
   const [expanded, setExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
+  // Same catalog source + refresh as the shop grids (60s visible-tab
+  // refresh + instant on tab return), so suggestions never keep a
+  // stale price or a model the owner has since hidden all session.
+  const { products } = useProducts()
   const [cartOpen, setCartOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [language, setLanguage] = useState<'ar' | 'en'>('ar')
@@ -41,24 +36,11 @@ export default function Navbar() {
     document.documentElement.dir = initialLanguage === 'ar' ? 'rtl' : 'ltr'
   }, [])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    void fetch('/api/products', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return []
-        const data: unknown = await response.json()
-        return Array.isArray(data) ? (data as Product[]) : []
-      })
-      .then(setProducts)
-      .catch(() => undefined)
-    return () => controller.abort()
-  }, [])
 
-  const term = searchValue.trim().toLocaleLowerCase()
-  const suggestions = term
-    ? products.filter((product) =>
-        product.name?.toLocaleLowerCase().includes(term) || product.slug?.toLocaleLowerCase().includes(term),
-      ).slice(0, 5)
+  // Same matching as the catalog search: «ايفون 13» and glued
+  // "iphone13" both find iPhone 13, "ايفون 1" does not match 1x.
+  const suggestions = searchValue.trim()
+    ? products.filter((product) => matchesSearch(product, searchValue)).slice(0, 5)
     : []
 
   function updateSearch(value: string) {
@@ -129,8 +111,11 @@ export default function Navbar() {
             <CartButton onClick={() => setCartOpen(true)} />
           </nav>
         </div>
-      </header>
-      {mounted && createPortal(<div className="boox-search" ref={wrapperRef}>
+        {/* Search is a real in-flow row inside the sticky header, right
+            under the brand/actions row — in DOM order before <main>
+            and the footer on every viewport (no portal to body end). */}
+        <div className="boox-search-row">
+          <div className="boox-search" ref={wrapperRef}>
             <div className={`boox-search-pill boox-island${expanded ? ' is-expanded' : ''}`}>
               <Search size={18} aria-hidden="true" className="island-search-icon" />
               {!expanded ? (
@@ -171,7 +156,7 @@ export default function Navbar() {
             {expanded && suggestions.length > 0 && (
               <div className="boox-search-results" role="listbox" aria-label={language === 'ar' ? 'نتائج البحث' : 'Search results'}>
                 {suggestions.map((product) => {
-                  const price = visiblePrice(product)
+                  const price = shownPrice(product)
                   const isUnavailable = !product.in_stock
                   return (
                     <Link
@@ -205,7 +190,9 @@ export default function Navbar() {
                 })}
               </div>
             )}
-          </div>, document.body)}
+          </div>
+        </div>
+      </header>
       {cartOpen && <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />}
     </>
   )

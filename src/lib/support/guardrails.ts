@@ -15,7 +15,7 @@
 //  - Money and commitment are never decided by the brain: `MONEY_INTENTS`
 //    always hand off to the admin.
 
-import { normalizeDigits } from '@/lib/support/normalize'
+import { normalizeDigits } from './normalize'
 
 /**
  * Intents that touch money or a commitment: always hand off, never
@@ -33,8 +33,8 @@ export function isMoneyIntent(intent: string): intent is MoneyIntent {
 /** The safe reply used whenever a guardrail trips or the brain is unsure. */
 export function handoffReply(language: 'ar' | 'en'): string {
   return language === 'ar'
-    ? 'تمام، وصلت رسالتك لفريق المتجر ومعاهم تفاصيل المحادثة. أول ما يكون عندهم رد هتلاقيه هنا.'
-    : 'Your message is with the store team, together with the conversation details. Their reply will appear here when they respond.'
+    ? 'تمام، وصلت رسالتك لفريق المتجر ومعاهم تفاصيل المحادثة. أول ما يكون عندهم رد هتلاقيه هنا، أو كلّمهم على واتساب: https://wa.me/201113614021'
+    : 'Your message is with the store team, together with the conversation details. Their reply will appear here when they respond, or message them on WhatsApp: https://wa.me/201113614021'
 }
 
 /**
@@ -90,4 +90,80 @@ export function fillTemplate(
 /** True when the template still has an unfilled `{placeholder}`. */
 export function hasUnfilledPlaceholders(text: string): boolean {
   return /\{\w+\}/.test(text)
+}
+
+/**
+ * The only products whose price the brain may quote: new, real entered
+ * price, not hidden/on-inquiry, and actually available. An
+ * is_available=false row's price is never quoted.
+ */
+export function isQuotablePrice(product: {
+  condition: string | null
+  price: number | null
+  price_on_inquiry: boolean | null
+  price_hidden: boolean | null
+  is_available: boolean | null
+}): boolean {
+  return (
+    product.condition === 'new' &&
+    product.price !== null &&
+    product.price > 0 &&
+    !product.price_on_inquiry &&
+    product.price_hidden !== true &&
+    product.is_available !== false
+  )
+}
+
+/**
+ * Honest degraded-mode wording: when nothing was persisted, the
+ * FIRST line says plainly that the chat is not saved and no handoff
+ * happened, and any sentence in the brain reply claiming the team
+ * received/was handed the request is rewritten — the customer never
+ * reads "حوّلت طلبك" and then a denial. The owner-locked
+ * activation-lock reply stays exactly its two lines; the client
+ * shows the not-saved banner + WhatsApp link around it instead.
+ */
+const HANDOFF_CLAIMS: Array<[RegExp, string]> = [
+  [/حوّلت طلبك لفريق المتجر/g, 'تقدر تكلّم فريق المتجر على واتساب'],
+  [/حوّلت سؤالك لفريق المتجر علشان يراجعوا طلبك/g, 'تقدر تسأل فريق المتجر على واتساب علشان يراجعوا طلبك'],
+  [/حوّلت المحادثة لفريق المتجر علشان يتابع معاك\. كل التفاصيل اللي كتبتها ظاهرة لهم،?/g, 'تقدر تتابع مع فريق المتجر على واتساب.'],
+  [/وصلت رسالتك لفريق المتجر ومعاهم تفاصيل المحادثة\. أول ما يكون عندهم رد هتلاقيه هنا،?/g, 'رسالتك لسه ما وصلتش لفريق المتجر.'],
+  [/تمام، سجلت تفاصيل العطل وحولتها لفريق الصيانة\./g, 'تفاصيل العطل لسه ما اتسجلتش عند فريق الصيانة.'],
+  [/حولت طلبك ليهم، وهيردوا عليك بالمدة والشروط\./g, 'اسأل الإدارة على واتساب وهيردوا عليك بالمدة والشروط.'],
+  [/تفاصيل الضمان للجهاز ده بتتأكد من الإدارة\./g, 'تفاصيل الضمان للجهاز ده بتتأكد من الإدارة على واتساب.'],
+  [/وصلت سؤالك لفريق المتجر بكل تفاصيله علشان يراجعوه ويردوا عليك\./g, 'كلّم فريق المتجر على واتساب علشان يراجعوه ويردوا عليك.'],
+  [/ووصلت سؤالك لفريق المتجر علشان يراجعوه\./g, 'وكلّم فريق المتجر على واتساب علشان يراجعوه.'],
+  [/وصلت سؤالك للإدارة بكل تفاصيله، وهيكملوا معاك هنا\./g, 'كلّم الإدارة على واتساب وهيكملوا معاك.'],
+  [/وصلت طلبك للإدارة علشان تراجع إمكانية الخصم على النسخة اللي بتسأل عنها\./g, 'كلّم الإدارة على واتساب علشان تراجع إمكانية الخصم على النسخة اللي بتسأل عنها.'],
+  [/تمام، وصلت تفاصيل جهازك لفريق الاستبدال\./g, 'ابعت تفاصيل جهازك لفريق الاستبدال على واتساب.'],
+  [/I've passed your question to the store team so they can check it and get back to you\./g, 'Message the store team on WhatsApp so they can check it and get back to you.'],
+  [/I've passed your question to the store team to review\./g, 'message the store team on WhatsApp to review it.'],
+  [/I have passed your request to the store team for review\./g, 'Message the store team on WhatsApp for review.'],
+  [/Your request is with the store team, and they can continue here\./g, 'Message the store team on WhatsApp to continue.'],
+  [/I have passed your request to them to review the configuration you asked about\./g, 'Message them on WhatsApp to review the configuration you asked about.'],
+  [/I have recorded the issue and passed it to the repair team\./g, 'The issue is not recorded with the repair team yet — send it on WhatsApp.'],
+  [/I have passed your device details to the trade-in team\./g, 'Send your device details to the trade-in team on WhatsApp.'],
+  [/I have passed your request to them, and they will reply with the duration and terms\./g, 'Message them on WhatsApp and they will reply with the duration and terms.'],
+  [/I've handed the conversation to the store team\. They can see the details you've shared,?/g, 'You can continue with the store team on WhatsApp.'],
+  [/Your message is with the store team, together with the conversation details\. Their reply will appear here when they respond,?/g, 'Your message has not reached the store team yet.'],
+  // Catalog quote handoff (brain.ts quoteHandoffReply, English).
+  [/so I passed your request to the team — or request a quote on WhatsApp:/g, 'so request a quote from the team on WhatsApp:'],
+  // Generic English safety net: no degraded reply may claim a
+  // handoff/recording that did not happen, whatever the template.
+  [/\bI(?:'ve| have)? (?:passed|handed|forwarded|sent) (?:your|the) (?:question|request|details|conversation|message)[^.]*\./g, 'Message the store team on WhatsApp so they can help.'],
+  [/\bI have recorded[^.]*\./g, 'This is not recorded with the store yet — send it on WhatsApp.'],
+  [/\bYour (?:request|message) is with the (?:store )?team[^.]*\./g, 'Message the store team on WhatsApp to continue.'],
+]
+
+export function degradedReply(reply: string, language: 'ar' | 'en', intent: string | null): string {
+  if (intent === 'activation_lock') return reply
+  const note =
+    language === 'ar'
+      ? 'ملحوظة صريحة من الأول: المحادثة دي مش محفوظة عند المتجر دلوقتي ومفيش تحويل حصل لفريق المتجر — كلّمهم على واتساب: https://wa.me/201113614021'
+      : 'Please note first: this chat is not saved with the store right now and no handoff happened — message the team on WhatsApp: https://wa.me/201113614021'
+  let honest = reply
+  for (const [claim, replacement] of HANDOFF_CLAIMS) {
+    honest = honest.replace(claim, replacement)
+  }
+  return `${note}\n${honest}`
 }

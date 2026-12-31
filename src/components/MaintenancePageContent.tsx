@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUpLeft, Wrench, ClipboardList, ScanSearch, MessageCircl
 import MaintenanceForm from '@/components/MaintenanceForm'
 import MaintenanceIssueCards from '@/components/MaintenanceIssueCards'
 import MaintenanceScrollPhone from '@/components/MaintenanceScrollPhone'
+import { OWNER_LINKS } from '@/lib/site-links'
 
 type Language = 'ar' | 'en'
 
@@ -42,12 +43,17 @@ export default function MaintenancePageContent() {
           <Link href="#repair-services-title" className="boox-maintenance-secondary-action">
             {english ? 'Explore repair services' : 'شوف بنصلّح إيه'} <ArrowUpLeft size={18} aria-hidden="true" />
           </Link>
+          <div>
+            <a href={OWNER_LINKS.maps} target="_blank" rel="noopener noreferrer" className="boox-maintenance-address">
+              {english ? `Address / directions: ${OWNER_LINKS.addressEn}` : `العنوان / الاتجاهات: ${OWNER_LINKS.addressAr}`}
+            </a>
+          </div>
           <div className="boox-maintenance-devices" aria-label={english ? 'Devices accepted for repair' : 'الأجهزة التي يمكن إرسال طلب صيانة لها'}>
             <span>iPhone</span><span>iPad</span><span>MacBook</span><span>Apple Watch</span><span>AirPods</span>
           </div>
         </div>
         <figure className="maintenance-brand-medallion" aria-label={english ? 'Boox Store logo' : 'شعار بوكس ستور'}>
-          <Image src="/assets/boox-store-logo-original-cropped.png" alt="Boox Store" width={521} height={530} priority />
+          <Image src="/assets/boox-store-logo-original-cropped.png" alt="Boox Store" width={521} height={530} />
         </figure>
       </section>
       <MaintenanceScrollPhone language={language} />
@@ -82,6 +88,9 @@ export default function MaintenancePageContent() {
       <section id="maintenance-request" className="boox-maintenance-form" aria-label={english ? 'Repair request form' : 'نموذج طلب الصيانة'}>
         <MaintenanceForm initiallyOpen language={language} />
       </section>
+      <a href="#maintenance-request" className="boox-maintenance-sticky-cta">
+        <Wrench size={18} aria-hidden="true" /> {english ? 'Request a repair' : 'اطلب صيانة'}
+      </a>
     </div>
   )
 }

@@ -48,7 +48,7 @@ export default function AdminProductsPage() {
   async function fetchProducts() {
     setLoading(true)
     try {
-      const res = await fetch('/api/products')
+      const res = await fetch('/api/products?scope=admin')
       const data = await res.json()
       if (Array.isArray(data)) {
         setProducts(data)

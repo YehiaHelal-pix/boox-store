@@ -51,7 +51,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
     full_description: '',
     images: [],
     storage_size: '',
-    battery_health: 100,
+    battery_health: '',
     condition: 'new',
     color: '',
     network_type: 'unlocked',
@@ -74,7 +74,8 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
     discount_percentage: 0,
     is_available: true,
     in_stock: true,
-    warranty_days: 365,
+    warranty_days: '',
+    is_visible: true,
     is_featured: false,
     is_new_arrival: true,
     is_best_seller: false,
@@ -151,12 +152,16 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
         // Skip appending original raw images array because we handle it via existingImages/files
         return
       }
-      if (Array.isArray(formData[key])) {
-        formData[key].forEach((item: any) => submissionData.append(key, item))
+      const value = formData[key]
+      if (value === undefined) return // untouched
+      if (Array.isArray(value)) {
+        value.forEach((item: any) => submissionData.append(key, item))
       } else {
-        submissionData.append(key, String(formData[key]))
+        // null = explicit unknown, sent as the contract's clear value.
+        submissionData.append(key, value === null ? 'null' : String(value))
       }
     })
+    submissionData.append('images_submitted', '1')
 
     // Compress product images in the browser before upload (best-effort;
     // the server re-compresses authoritatively in saveUploadedFiles, so a
@@ -332,7 +337,8 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
                 <FormField label="صحة البطارية (%)" name="battery_health" type="number" value={formData.battery_health} onChange={handleChange} />
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-bold text-gray-400">الحالة</label>
-                  <select name="condition" value={formData.condition} onChange={handleChange} className="w-full bg-white/5 border border-white/5 rounded-xl py-4 px-4 text-white outline-none focus:border-cyan-400/50">
+                  <select name="condition" value={formData.condition ?? ''} onChange={handleChange} className="w-full bg-white/5 border border-white/5 rounded-xl py-4 px-4 text-white outline-none focus:border-cyan-400/50">
+                    <option value="">غير محددة (موديل لسه من غير حالة)</option>
                     <option value="new">جديد (New)</option>
                     <option value="like_new">كسر زيرو (Like New)</option>
                     <option value="good">جيد جداً (Good)</option>
@@ -361,12 +367,15 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
 
             {activeTab === 'price' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField label="سعر البيع الحالي (EGP)" name="price" type="number" value={formData.price} onChange={handleChange} required />
+                <div>
+                  <FormField label="سعر البيع الحالي (EGP)" name="price" type="number" value={formData.price} onChange={handleChange} />
+                  <p className="text-xs text-white/50 mt-1">اكتب سعر جديد غير مخفي وهيظهر للعميل لو المنتج ظاهر ومتاح. تعديل السعر لوحده مش بيظهر منتج مخفي. كسر زيرو أو السعر المخفي = «اطلب عرض سعر» من غير رقم.</p>
+                </div>
                 <FormField label="السعر القديم (للعرض فقط)" name="original_price" type="number" value={formData.original_price} onChange={handleChange} />
                 <FormField label="السعر الداخلي (الخاص بنا)" name="internal_price" type="number" value={formData.internal_price} onChange={handleChange} />
                 <FormField label="سعر الشراء (للحسابات فقط)" name="purchase_price" type="number" value={formData.purchase_price} onChange={handleChange} />
                 <FormField label="نسبة الخصم (%)" name="discount_percentage" type="number" value={formData.discount_percentage} onChange={handleChange} />
-                <FormField label="عدد أيام الضمان" name="warranty_days" type="number" value={formData.warranty_days} onChange={handleChange} />
+                <FormField label="عدد أيام الضمان (فاضي = غير محدد)" name="warranty_days" type="number" value={formData.warranty_days ?? ''} onChange={handleChange} />
                 <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="price_hidden" checked={formData.price_hidden} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">إخفاء السعر (السعر عند الطلب)</label>
@@ -384,6 +393,10 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
 
             {activeTab === 'visibility' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                   <input type="checkbox" name="is_visible" checked={formData.is_visible} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
+                   <label className="text-sm font-bold text-white">ظاهر في الموقع</label>
+                </div>
                 <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_featured" checked={formData.is_featured} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">تمييز المنتج (Featured)</label>

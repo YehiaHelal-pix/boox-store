@@ -23,6 +23,8 @@ const navItems = [
   { href: '/admin/filters', label: 'الفلاتر', icon: IoFilterOutline },
   { href: '/admin/homepage', label: 'الصفحة الرئيسية', icon: IoHomeOutline },
   { href: '/admin/leads', label: 'الطلبات والاستفسارات', icon: IoChatbubblesOutline },
+  { href: '/admin/support', label: 'رسائل خدمة العملاء', icon: IoChatbubblesOutline },
+  { href: '/admin/dashboard', label: 'الطلبات والصيانة', icon: IoGridOutline },
   { href: '/admin/accounts', label: 'حساباتي', icon: IoWalletOutline },
 ]
 

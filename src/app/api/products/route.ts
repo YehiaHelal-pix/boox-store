@@ -5,6 +5,7 @@ import { logAdminActivity } from '@/lib/admin-activity'
 import {
   buildProductWritePayload,
   normalizeProductRow,
+  shownPrice,
   normalizeCondition,
   parseSearchValue,
   PRODUCT_WRITE_COLUMNS,
@@ -13,6 +14,15 @@ import { query } from '@/lib/db'
 import { ConditionBuilder, insertRow } from '@/lib/sql-helpers'
 import { getCategoryMap, resolveUniqueProductSlug } from '@/lib/supabase/queries'
 import { fail, jsonError } from '@/lib/api-helpers'
+import {
+  knownHiddenModelKeys,
+  mergeModelCatalog,
+  hiddenModelKeysFromRows,
+  productModelKeys,
+  rememberHiddenModelKeys,
+} from '@/lib/model-catalog'
+import { searchTextMatches } from '@/lib/search-text'
+import { fetchModelVisibilityRows } from '@/lib/hidden-models'
 import type { ProductRow, ProductWriteInput } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -27,24 +37,60 @@ function parseListParam(value: string | null): string[] {
 
 export async function GET(request: NextRequest) {
   if (isStorePreview()) { return NextResponse.json(previewProducts) }
+  const searchParams = request.nextUrl.searchParams
+  // The owner area asks for scope=admin and only ever sees real DB rows.
+  // The public storefront merges the static model catalog (quote-only)
+  // with real products, so an empty/unreachable database still shows
+  // every model with its photos instead of an empty shop.
+  const adminScope = searchParams.get('scope') === 'admin'
+  const search = parseSearchValue(searchParams.get('search'))
+  // Effective filters only: featured/offers count when actually on
+  // (1/true — featured=0 must not exclude models while returning
+  // unfeatured DB rows), and condition counts only when it names a
+  // real condition. Client and server agree on every combination.
+  const featuredOnly = ['1', 'true'].includes(searchParams.get('featured') ?? '')
+  const offersParam = ['1', 'true'].includes(searchParams.get('offers') ?? '')
+  const conditionParam = parseListParam(searchParams.get('condition'))
+    .map(normalizeCondition)
+    .filter((value): value is NonNullable<typeof value> => value !== null)
+  const catalogFilter: import('@/lib/model-catalog').CatalogFilter = {
+    category: searchParams.get('category'),
+    search,
+    ids: parseListParam(searchParams.get('ids')),
+    unitOnly: Boolean(
+      conditionParam.length > 0 || searchParams.get('color') ||
+      searchParams.get('storage') ||
+      Number(searchParams.get('battery_min') ?? '') > 0 ||
+      featuredOnly || offersParam ||
+      Number(searchParams.get('min_price') ?? '') > 0 ||
+      Number(searchParams.get('max_price') ?? '') > 0,
+    ),
+  }
+  // Partial failures must neither drop priced products nor resurrect
+  // hidden ones: auth/category reads degrade independently, and only
+  // the main products query falling over triggers the static fallback.
+  let isAdmin = false
   try {
-    const searchParams = request.nextUrl.searchParams
-    const { isAdmin } = await getAdminAuthState()
-    const categoryMap = await getCategoryMap()
-
-    const search = parseSearchValue(searchParams.get('search'))
-    const condition = parseListParam(searchParams.get('condition')).map(normalizeCondition)
+    isAdmin = (await getAdminAuthState()).isAdmin
+  } catch (error) {
+    console.error('Products API auth check failed; treating as public:', error instanceof Error ? error.message : error)
+  }
+  let categoryMap = new Map()
+  try {
+    categoryMap = await getCategoryMap()
+  } catch (error) {
+    console.error('Products API category read failed; continuing without it:', error instanceof Error ? error.message : error)
+  }
+  try {
+    const condition = conditionParam
     const colors = parseListParam(searchParams.get('color'))
     const storageSizes = parseListParam(searchParams.get('storage'))
-    const featured = searchParams.get('featured')
     // ids: fetch specific products (RecentlyViewed). Non-admin requests
     // still get the availability/visibility filter (see below) — ids never
     // bypass it.
     const ids = parseListParam(searchParams.get('ids'))
-    // min_price uses Number(param ?? '') = 0 when absent, so `price >= 0`
-    // is always applied — the original `gte` behavior, preserved.
-    const minPrice = Number(searchParams.get('min_price') ?? '')
-    const maxPrice = Number(searchParams.get('max_price') ?? '')
+    const minPrice = searchParams.has('min_price') ? Number(searchParams.get('min_price')) : NaN
+    const maxPrice = searchParams.has('max_price') ? Number(searchParams.get('max_price')) : NaN
     const batteryMin = Number(searchParams.get('battery_min') ?? '')
 
     const where = new ConditionBuilder()
@@ -63,10 +109,17 @@ export async function GET(request: NextRequest) {
     if (colors.length > 1) where.in('color', colors)
     if (storageSizes.length === 1) where.eq('storage_size', storageSizes[0])
     if (storageSizes.length > 1) where.in('storage_size', storageSizes)
-    if (!Number.isNaN(minPrice)) where.gte('price', minPrice)
-    if (!Number.isNaN(maxPrice) && maxPrice > 0) where.lte('price', maxPrice)
+    if ((!Number.isNaN(minPrice) && minPrice > 0) || (!Number.isNaN(maxPrice) && maxPrice > 0)) {
+      // A price band must not reveal a hidden/inquiry/used price by
+      // inclusion: only publicly-priced rows may match a band.
+      if (!isAdmin) {
+        where.raw("condition = 'new'").raw('price_on_inquiry IS NOT TRUE').raw('price_hidden IS NOT TRUE')
+      }
+      if (!Number.isNaN(minPrice) && minPrice > 0) where.gte('price', minPrice)
+      if (!Number.isNaN(maxPrice) && maxPrice > 0) where.lte('price', maxPrice)
+    }
     if (!Number.isNaN(batteryMin) && batteryMin > 0) where.gte('battery_health', batteryMin)
-    if (featured === '1' || featured === 'true') where.raw('is_featured = true')
+    if (featuredOnly) where.raw('is_featured = true')
 
     const { where: whereSql, params } = where.build()
     const rows = await query<ProductRow>(
@@ -74,25 +127,64 @@ export async function GET(request: NextRequest) {
       params,
     )
 
+    const offersOnly = offersParam
     const products = rows
       .map((row) => normalizeProductRow(row, categoryMap, { isAdmin }))
+      // Offers = the same rule the client applies: a publicly shown
+      // price with a higher original price. Quote-only/hidden/used
+      // rows never appear as offers, server and client agree.
+      .filter((product) => {
+        if (!offersOnly) return true
+        const price = shownPrice(product)
+        return price !== null && product.original_price !== null && product.original_price > price
+      })
       .filter((product) => {
         if (!search) return true
-        return [
-          product.name,
-          product.device_model,
-          product.description ?? '',
-          product.storage_size,
-          product.color,
-          product.category_name_ar ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(search)
+        return searchTextMatches(
+          [
+            product.name,
+            product.device_model,
+            product.model,
+            product.slug.replace(/-/g, ' '),
+            product.description ?? '',
+            product.storage_size,
+            product.color,
+            product.category_name_ar ?? '',
+          ].join(' '),
+          search,
+        )
       })
 
-    return NextResponse.json(products)
+    if (adminScope) return NextResponse.json(products)
+    if (isAdmin) return NextResponse.json(mergeModelCatalog(products, catalogFilter))
+
+    // Owner-hidden/unavailable real products suppress their static
+    // model too — hiding a product hides the model, it does not come
+    // back as a quote-only card. If this read fails, serve the real
+    // products alone rather than risk resurrecting a hidden model.
+    try {
+      const rows = await fetchModelVisibilityRows()
+      const hiddenKeys = hiddenModelKeysFromRows(rows)
+      rememberHiddenModelKeys(hiddenKeys)
+      // Any hidden product also suppresses the static duplicate in
+      // this list (a visible sibling already dedupes it anyway).
+      catalogFilter.excludeModelKeys = rows
+        .filter((row) => !(row.is_visible === true && row.is_available === true))
+        .flatMap((row) => productModelKeys(row))
+    } catch (error) {
+      console.error('Products API hidden-model read failed; serving real products only:', error instanceof Error ? error.message : error)
+      return NextResponse.json(products)
+    }
+    return NextResponse.json(mergeModelCatalog(products, catalogFilter))
   } catch (error) {
+    if (!adminScope) {
+      // Database unreachable: serve the static model catalog rather than
+      // an empty storefront. It carries no prices or stock claims, and
+      // hides this instance has already seen stay hidden.
+      console.error('Products API fell back to static model catalog:', error instanceof Error ? error.message : error)
+      catalogFilter.excludeModelKeys = knownHiddenModelKeys()
+      return NextResponse.json(mergeModelCatalog([], catalogFilter))
+    }
     return fail(error)
   }
 }

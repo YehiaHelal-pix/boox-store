@@ -1,13 +1,13 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Filter, Search, SlidersHorizontal, X, ChevronDown, Grid3X3, LayoutGrid } from 'lucide-react'
 import ProductGrid from './ProductGrid'
 import ModelSelector from './ModelSelector'
-import ProductSkeleton from './ProductSkeleton'
 import { CONDITION_LABELS, STORAGE_OPTIONS, matchesSearch, toNumber } from '@/lib/products'
 import { useProducts } from '@/hooks/useProducts'
+import { isQuoteOnlyModelRow } from '@/lib/model-catalog'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 import type { Category, Product, ProductCondition } from '@/types/database'
 
@@ -32,14 +32,17 @@ function parseList(value: string | null): string[] {
   return value.split(',').map((item) => item.trim()).filter(Boolean)
 }
 
-export default function ProductsCatalog() {
+export default function ProductsCatalog({ initialSearch = '', serverInitial }: { initialSearch?: string; serverInitial?: Product[] }) {
   const english = useSiteLanguage() === 'en'
   const resultsCountRef = useRef<HTMLSpanElement>(null)
   const previousResultsCount = useRef<number | null>(null)
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const { products, loading, error, refresh } = useProducts()
+  // Filter state starts from the server-rendered URL (so the catalog
+  // prerenders with devices visible) and stays in sync with the URL on
+  // every change. useSearchParams would force a client-only bailout.
+  const [searchParams, setSearchParams] = useState(() => new URLSearchParams(initialSearch))
+  const { products, error, refresh } = useProducts('', serverInitial)
   const [categories, setCategories] = useState<Category[]>([])
   const [sortBy, setSortBy] = useState<string>('newest')
   const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid')
@@ -63,7 +66,11 @@ export default function ProductsCatalog() {
   const activeStorages = parseList(searchParams.get('storage'))
   const activeSearch = searchParams.get('search') ?? ''
   const activeMinPrice = Number(searchParams.get('min_price') ?? 0)
-  const activeMaxPrice = Number(searchParams.get('max_price') ?? 250000)
+  // No max_price in the URL = price filter INACTIVE. Defaulting to a
+  // fixed 250k hid every device above it (and all quote-only models)
+  // on first load; the ceiling below expands with the real catalog.
+  const maxPriceParam = searchParams.get('max_price')
+  const activeMaxPrice = maxPriceParam === null ? null : Number(maxPriceParam)
   const activeBattery = Number(searchParams.get('battery_min') ?? 0)
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false)
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
@@ -79,8 +86,10 @@ export default function ProductsCatalog() {
     const prices = products.map((product) => toNumber(product.price) ?? 0)
     return Math.max(250000, ...prices)
   }, [products])
+  const priceFilterActive = activeMinPrice > 0 || (activeMaxPrice !== null && activeMaxPrice < maxCatalogPrice)
+  const sliderMaxPrice = activeMaxPrice === null ? maxCatalogPrice : Math.min(activeMaxPrice, maxCatalogPrice)
 
-  const availableColors = useMemo(() => Array.from(new Set(products.map((product) => product.color))).filter(Boolean), [products])
+  const availableColors = useMemo(() => Array.from(new Set(products.filter((product) => !isQuoteOnlyModelRow(product)).map((product) => product.color))).filter(Boolean), [products])
 
   function setParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString())
@@ -92,6 +101,7 @@ export default function ProductsCatalog() {
     }
 
     const next = params.toString()
+    setSearchParams(params)
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
   }
 
@@ -102,6 +112,7 @@ export default function ProductsCatalog() {
   }
 
   function clearAll() {
+    setSearchParams(new URLSearchParams())
     router.replace(pathname, { scroll: false })
   }
 
@@ -111,13 +122,21 @@ export default function ProductsCatalog() {
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
+      // Model entries (no unit facts) never match unit filters.
+      const quoteOnlyModel = isQuoteOnlyModelRow(product)
+      const unitFilterActive =
+        offersOnly || activeCondition.length > 0 || activeColors.length > 0 ||
+        activeStorages.length > 0 || activeBattery > 0 || priceFilterActive
+      if (quoteOnlyModel && unitFilterActive) return false
       if (offersOnly && !(product.price !== null && product.original_price !== null && product.original_price > product.price)) return false
       if (activeCategory && product.category !== activeCategory) return false
-      if (activeCondition.length > 0 && !activeCondition.includes(product.condition)) return false
+      if (activeCondition.length > 0 && !(product.condition && activeCondition.includes(product.condition))) return false
       if (activeColors.length > 0 && !activeColors.includes(product.color)) return false
       if (activeStorages.length > 0 && !activeStorages.includes(product.storage_size)) return false
-      if ((product.price ?? 0) < activeMinPrice) return false
-      if ((product.price ?? 0) > activeMaxPrice) return false
+      if (product.price !== null && product.price < activeMinPrice) return false
+      if (activeMaxPrice !== null && product.price !== null && product.price > activeMaxPrice) return false
+      // An active price band excludes price-less (quote-only) rows.
+      if (product.price === null && priceFilterActive) return false
       if ((product.battery_health ?? 0) < activeBattery) return false
       if (!matchesSearch(product, activeSearch.toLowerCase())) return false
       return true
@@ -126,10 +145,10 @@ export default function ProductsCatalog() {
     // Sort
     switch (sortBy) {
       case 'price_asc':
-        result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
+        result = [...result].sort((a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER))
         break
       case 'price_desc':
-        result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
+        result = [...result].sort((a, b) => (b.price ?? -1) - (a.price ?? -1))
         break
       case 'name':
         result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
@@ -139,7 +158,7 @@ export default function ProductsCatalog() {
     }
 
     return result
-  }, [products, offersOnly, activeCategory, activeCondition, activeColors, activeStorages, activeMinPrice, activeMaxPrice, activeBattery, activeSearch, sortBy])
+  }, [products, offersOnly, activeCategory, activeCondition, activeColors, activeStorages, activeMinPrice, activeMaxPrice, priceFilterActive, activeBattery, activeSearch, sortBy])
 
   useLayoutEffect(() => {
     const previous = previousResultsCount.current
@@ -181,12 +200,12 @@ export default function ProductsCatalog() {
           onRemove: () => setParam('search', null),
         }
       : null,
-    activeMinPrice > 0 || activeMaxPrice < maxCatalogPrice
+    priceFilterActive
       ? {
           key: 'price',
           label: english
-            ? `Price: ${activeMinPrice.toLocaleString('en-US')} – ${activeMaxPrice.toLocaleString('en-US')}`
-            : `السعر: ${activeMinPrice.toLocaleString('ar-EG')} - ${activeMaxPrice.toLocaleString('ar-EG')}`,
+            ? `Price: ${activeMinPrice.toLocaleString('en-US')} – ${sliderMaxPrice.toLocaleString('en-US')}`
+            : `السعر: ${activeMinPrice.toLocaleString('ar-EG')} - ${sliderMaxPrice.toLocaleString('ar-EG')}`,
           onRemove: () => {
             setParam('min_price', null)
             setParam('max_price', null)
@@ -307,10 +326,10 @@ export default function ProductsCatalog() {
         <div className="catalog-range-section">
           <div className="catalog-range-labels">
             <span>{activeMinPrice.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج'}</span>
-            <span>{activeMaxPrice.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج'}</span>
+            <span>{sliderMaxPrice.toLocaleString(english ? 'en-US' : 'ar-EG')} {english ? 'EGP' : 'ج'}</span>
           </div>
           <input type="range" min={0} max={maxCatalogPrice} step={1000} value={activeMinPrice} onChange={(event) => setParam('min_price', event.target.value)} className="catalog-range" />
-          <input type="range" min={0} max={maxCatalogPrice} step={1000} value={activeMaxPrice} onChange={(event) => setParam('max_price', event.target.value)} className="catalog-range" />
+          <input type="range" min={0} max={maxCatalogPrice} step={1000} value={sliderMaxPrice} onChange={(event) => setParam('max_price', Number(event.target.value) >= maxCatalogPrice ? null : event.target.value)} className="catalog-range" />
         </div>
       </FilterSection>
 
@@ -346,19 +365,23 @@ export default function ProductsCatalog() {
             {english ? <>Find the right device<br /><span className="catalog-hero-accent">your way.</span></> : <>ابحث عن جهازك<br /><span className="catalog-hero-accent">بطريقتك.</span></>}
           </h1>
           <p className="catalog-hero-subtitle">
-            {english ? 'Compare available devices by type, condition, storage and price.' : 'قارن الأجهزة المتاحة حسب النوع والحالة والسعة والسعر.'}
+            {english ? 'Compare models by type, condition, storage and price.' : 'قارن الموديلات حسب النوع والحالة والسعة والسعر.'}
           </p>
+          {products.length > 0 && (
           <div className="catalog-hero-stats">
             <div className="catalog-stat">
               <span className="catalog-stat-num">{products.length}</span>
-              <span className="catalog-stat-label">{english ? 'devices in catalogue' : 'جهاز في الكتالوج'}</span>
+              <span className="catalog-stat-label">{english ? 'models in catalogue' : 'موديل في الكتالوج'}</span>
             </div>
+            {categories.length > 0 && <>
             <div className="catalog-stat-divider" />
             <div className="catalog-stat">
               <span className="catalog-stat-num">{categories.length}</span>
               <span className="catalog-stat-label">{english ? 'categories' : 'فئة'}</span>
             </div>
+            </>}
           </div>
+          )}
         </div>
       </div>
 
@@ -368,7 +391,7 @@ export default function ProductsCatalog() {
         <div className="catalog-toolbar">
           <div className="catalog-toolbar-right">
             <span ref={resultsCountRef} className="catalog-results-count">
-              {loading ? '...' : english ? `${filteredProducts.length} devices` : `${filteredProducts.length} منتج`}
+              {english ? `${filteredProducts.length} devices` : `${filteredProducts.length} منتج`}
             </span>
             {activeChips.length > 0 && (
               <div className="catalog-active-chips">
@@ -428,7 +451,7 @@ export default function ProductsCatalog() {
 
           {/* Products Area */}
           <div className={`catalog-products ${viewMode === 'compact' ? 'compact-view' : ''}`}>
-            {loading ? <ProductSkeleton count={8} /> : error ? <div className="catalog-load-error" role="alert"><h3>{english ? 'We couldn’t load devices right now' : 'مش قادرين نحمّل المنتجات دلوقتي'}</h3><p>{english ? 'Please try again shortly.' : 'جرّب تاني بعد شوية.'}</p><button type="button" onClick={() => void refresh()}>{english ? 'Try again' : 'إعادة المحاولة'}</button></div> : <ProductGrid products={filteredProducts as Product[]} />}
+            {error && products.length === 0 ? <div className="catalog-load-error" role="alert"><h3>{english ? 'We couldn’t load devices right now' : 'مش قادرين نحمّل المنتجات دلوقتي'}</h3><p>{english ? 'Please try again shortly.' : 'جرّب تاني بعد شوية.'}</p><button type="button" onClick={() => void refresh()}>{english ? 'Try again' : 'إعادة المحاولة'}</button></div> : <ProductGrid products={filteredProducts as Product[]} />}
           </div>
         </div>
       </div>

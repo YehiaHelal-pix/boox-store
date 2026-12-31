@@ -29,6 +29,8 @@ export type IntentId =
   | 'payment_methods'
   | 'shop_hours'
   | 'human'
+  | 'activation_lock'
+  | 'shop_address'
 
 export interface IntentTrigger {
   /** Phrasing as the customer writes it; normalized before matching. */
@@ -273,6 +275,23 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('بتفتحوا امتى', 4), t('بتقفلوا امتى', 4), t('ساعات العمل', 4),
       t('opening hours', 4), t('business hours', 4), t('store hours', 4),
       t('when are you open', 4), t('what time do you close', 4),
+    ],
+  },
+  {
+    id: 'activation_lock',
+    triggers: [
+      t('قفل التنشيط', 5), t('قفل ايكلاود', 5), t('قفل الايكلاود', 5),
+      t('activation lock', 5), t('icloud lock', 5), t('locked to owner', 5),
+      t('ازالة قفل', 4), t('إزالة قفل', 4),
+    ],
+  },
+  {
+    id: 'shop_address',
+    triggers: [
+      t('عنوان المحل', 5), t('العنوان فين', 4), t('فين المحل', 4),
+      t('مكان المحل', 4), t('عنوانكم', 4), t('اللوكيشن', 3),
+      t('shop address', 5), t('store address', 5), t('where are you located', 4),
+      t('your location', 4),
     ],
   },
   {

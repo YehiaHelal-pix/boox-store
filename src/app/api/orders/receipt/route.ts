@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     if (!isOwnBlobUrl(url.toString())) return jsonError('خدمة التخزين أعادت رابطاً غير تابع لمتجرنا', 502)
     return NextResponse.json({ receipt_url: url.toString() }, { status: 201 })
   } catch (error) {
-    if (error instanceof Error && error.message.includes('BLOB_READ_WRITE_TOKEN')) {
+    if (error instanceof Error && error.message.includes('BLOB_')) {
       return jsonError('رفع الإيصال غير مفعّل حالياً. يُرجى إبلاغ إدارة المتجر بإعداد تخزين الإيصالات.', 503)
     }
     return fail(error)

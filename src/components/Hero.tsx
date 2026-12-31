@@ -12,7 +12,7 @@ const showcases = [
   { color: 'Glacier', ar: 'جليدي', image: '/images/iphone-official/iphone-18-pro-glacier-finish.png', glow: '#538bac' },
   { color: 'Black', ar: 'أسود', image: '/images/iphone-official/iphone-18-pro-black-finish.png', glow: '#73778a' },
 ]
-export default function Hero() {
+export default function Hero({ showcaseVisible = true }: { showcaseVisible?: boolean }) {
   const language = useSiteLanguage()
   const [selected, setSelected] = useState(0)
   const showcase = showcases[selected]
@@ -92,7 +92,7 @@ export default function Hero() {
           </Link>
         </div>
       </div>
-      <div className="boox-showcase" style={{ '--showcase-glow': showcase.glow } as React.CSSProperties}>
+      {showcaseVisible && <div className="boox-showcase" style={{ '--showcase-glow': showcase.glow } as React.CSSProperties}>
         <div className="boox-showcase-top"><span>BOOX / STUDIO</span><span dir="ltr">0{selected + 1} / 0{showcases.length}</span></div>
         <div ref={heroProduct} className="boox-hero-product">
           <StoreImage key={showcase.image} src={showcase.image}
@@ -108,7 +108,7 @@ export default function Hero() {
               onClick={() => setSelected(index)} style={{ '--swatch': item.glow } as React.CSSProperties} />)}
           </div>
         </div>
-      </div>
+      </div>}
     </section>
   )
 }

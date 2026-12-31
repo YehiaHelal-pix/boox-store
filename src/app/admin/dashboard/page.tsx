@@ -163,7 +163,7 @@ export default function PremiumAdminDashboard() {
     try {
       const [st, pr, ct, or, mt, tr, lg, sc, an] = await Promise.all([
         adminFetch('/api/dashboard/stats'),
-        adminFetch('/api/products'),
+        adminFetch('/api/products?scope=admin'),
         adminFetch('/api/categories'),
         adminFetch('/api/orders'),
         adminFetch('/api/maintenance'),
@@ -250,8 +250,8 @@ export default function PremiumAdminDashboard() {
     setProductForm({
       name: '', description: '', price: '', original_price: '', category: categories[0]?.slug || 'iphone',
       model: '', storage_size: '', color: '', condition: 'like_new', sub_type: '',
-      battery_health: '', grade: 'A', price_on_inquiry: false, in_stock: true,
-      is_featured: false, is_visible: true, is_available: true, is_tax_exempt: true, tax_value: '',
+      battery_health: '', grade: '', price_on_inquiry: false, price_hidden: false, in_stock: true,
+      is_featured: false, is_visible: true, is_available: true, is_tax_exempt: null, tax_value: '',
       installment_available: false
     })
   }
@@ -284,7 +284,7 @@ export default function PremiumAdminDashboard() {
     setProductForm({
       name: p.name, description: p.description || '', price: p.price ?? '', original_price: p.original_price ?? '',
       category: p.category, model: p.model, storage_size: p.storage_size, color: p.color, condition: p.condition,
-      battery_health: p.battery_health ?? '', grade: p.grade ?? 'A', price_on_inquiry: p.price_on_inquiry,
+      battery_health: p.battery_health ?? '', grade: p.grade ?? '', price_on_inquiry: p.price_on_inquiry, price_hidden: p.price_hidden ?? false,
       in_stock: p.in_stock, is_featured: p.is_featured, is_visible: p.is_visible, is_available: p.is_available,
       is_tax_exempt: p.is_tax_exempt, tax_value: p.tax_value ?? '', sub_type: (p as any).sub_type ?? '',
       installment_available: (p as any).installment_available ?? false
@@ -298,7 +298,12 @@ export default function PremiumAdminDashboard() {
     setSavingState(true)
     try {
       const fd = new FormData()
-      Object.entries(productForm).forEach(([k, v]) => fd.append(k, String(v)))
+      // null = explicit unknown (grade/tax/condition stay null);
+      // undefined = untouched. Never String(null) by accident.
+      Object.entries(productForm).forEach(([k, v]) => {
+        if (v !== undefined) fd.append(k, v === null ? 'null' : String(v))
+      })
+      fd.append('images_submitted', '1')
       existingImages.forEach(img => fd.append('existingImages', img))
       selectedFiles.forEach(f => fd.append('files', f))
 
@@ -722,23 +727,27 @@ export default function PremiumAdminDashboard() {
 
                   {/* ── Price ── */}
                   <div className="grid grid-cols-2 gap-4">
-                    <Input label="السعر" type="number" value={productForm.price} disabled={productForm.price_on_inquiry} onChange={e => setProductForm({...productForm, price: e.target.value})} required={!productForm.price_on_inquiry} />
+                    <Input label="السعر" type="number" value={productForm.price} onChange={e => setProductForm({...productForm, price: e.target.value})} />
+                    <p className="text-xs text-gray-400">اكتب سعر جديد غير مخفي وهيظهر للعميل لو المنتج ظاهر ومتاح. تعديل السعر لوحده مش بيظهر منتج مخفي — الظهور والمخزون بمفاتيحهم تحت. كسر زيرو أو السعر المخفي = «اطلب عرض سعر» من غير رقم.</p>
                     <Input label="السعر القديم (للخصم)" type="number" value={productForm.original_price} onChange={e => setProductForm({...productForm, original_price: e.target.value})} />
                   </div>
 
                   {/* ── Condition, Grade, Battery ── */}
                   <div className="grid grid-cols-2 gap-4">
                     <Select label="حالة الجهاز" value={productForm.condition} onChange={e => setProductForm({...productForm, condition: e.target.value})}>
+                      <option value="">غير محددة (موديل لسه من غير حالة)</option>
                       {DEVICE_CONDITIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </Select>
                     <Select label="الفئة (Grade)" value={productForm.grade} onChange={e => setProductForm({...productForm, grade: e.target.value})}>
+                      <option value="">غير محددة</option>
                       {GRADE_OPTIONS.map(g => <option key={g} value={g}>{g}</option>)}
                     </Select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <Input label="صحة البطارية (%)" type="number" min="0" max="100" value={productForm.battery_health} onChange={e => setProductForm({...productForm, battery_health: e.target.value})} />
-                    <Select label="حالة الضريبة" value={productForm.is_tax_exempt ? 'exempt' : 'taxable'} onChange={e => setProductForm({...productForm, is_tax_exempt: e.target.value === 'exempt', tax_value: e.target.value === 'exempt' ? '' : productForm.tax_value})}>
+                    <Select label="حالة الضريبة" value={productForm.is_tax_exempt === null || productForm.is_tax_exempt === undefined ? 'unknown' : productForm.is_tax_exempt ? 'exempt' : 'taxable'} onChange={e => setProductForm({...productForm, is_tax_exempt: e.target.value === 'unknown' ? null : e.target.value === 'exempt', tax_value: e.target.value === 'taxable' ? productForm.tax_value : ''})}>
+                      <option value="unknown">غير محددة</option>
                       <option value="exempt">معفى من الضريبة</option>
                       <option value="taxable">غير معفى (يخضع للضريبة)</option>
                     </Select>
@@ -752,8 +761,10 @@ export default function PremiumAdminDashboard() {
                   <div className="space-y-3 pt-4 border-t border-white/5">
                     <Toggle label="متاح للبيع (In Stock)" checked={productForm.in_stock} onChange={v => setProductForm({...productForm, in_stock: v})} />
                     <Toggle label="السعر عند الاستفسار" checked={productForm.price_on_inquiry} onChange={v => setProductForm({...productForm, price_on_inquiry: v})} />
+                    <Toggle label="إخفاء السعر" checked={productForm.price_hidden} onChange={v => setProductForm({...productForm, price_hidden: v})} />
                     <Toggle label="متاح للتقسيط" checked={productForm.installment_available || false} onChange={v => setProductForm({...productForm, installment_available: v})} />
                     <Toggle label="ظاهر في الموقع" checked={productForm.is_visible} onChange={v => setProductForm({...productForm, is_visible: v})} />
+                    <Toggle label="متاح للعملاء" checked={productForm.is_available} onChange={v => setProductForm({...productForm, is_available: v})} />
                     <Toggle label="منتج مميز (Featured)" checked={productForm.is_featured} onChange={v => setProductForm({...productForm, is_featured: v})} />
                   </div>
 

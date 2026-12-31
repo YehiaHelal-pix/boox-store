@@ -9,7 +9,7 @@ export default function ProductFacts({ product: p, english: en }: { product: Pro
     { icon: Smartphone, label: en ? 'Model' : 'الموديل', value: p.device_model || p.model },
     { icon: HardDrive, label: en ? 'Storage' : 'السعة', value: p.storage_size || p.storage },
     { icon: Palette, label: en ? 'Colour' : 'اللون', value: p.color },
-    { icon: CheckCircle2, label: en ? 'Condition' : 'حالة الجهاز', value: en ? ({ new: 'New', like_new: 'Like new', good: 'Good', fair: 'Fair' }[p.condition]) : getConditionLabel(p.condition) },
+    { icon: CheckCircle2, label: en ? 'Condition' : 'حالة الجهاز', value: p.condition ? (en ? ({ new: 'New', like_new: 'Like new', good: 'Good', fair: 'Fair' }[p.condition]) : getConditionLabel(p.condition)) : null },
     { icon: Battery, label: en ? 'Battery health' : 'صحة البطارية', value: typeof p.battery_health === 'number' && p.battery_health > 0 ? p.battery_health + '%' : null },
     { icon: Radio, label: en ? 'Network' : 'الشبكة', value: p.network === 'unlocked' ? (en ? 'Unlocked' : 'كل الشبكات') : p.network },
     { icon: ShieldCheck, label: en ? 'Warranty' : 'الضمان', value: p.warranty_days ? p.warranty_days + (en ? ' days' : ' يوم') : null },

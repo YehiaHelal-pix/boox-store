@@ -68,7 +68,8 @@ main { min-height: 60vh; }
 .boox-product-card { padding: 10px; border-color: var(--store-line); border-radius: var(--store-radius); background: var(--store-surface); box-shadow: none; transition: transform 220ms ease; }
 .boox-product-card:hover { transform: translateY(-4px); }
 .boox-product-card:hover .boox-product-image { transform: scale(1.035); }
-.boox-product-image-wrap { height: clamp(210px, 23vw, 310px); background: var(--store-surface-raised); }
+.boox-product-image-wrap { height: clamp(210px, 23vw, 310px); background: var(--store-surface-raised); overflow: hidden; }
+.boox-product-image { width: 100%; height: 100%; object-fit: contain; display: block; }
 .boox-product-copy h3 { color: var(--store-white); }
 .boox-product-specs span { background: var(--store-surface-raised); color: var(--store-muted); }
 .boox-product-price { color: var(--store-price); }
@@ -1304,7 +1305,7 @@ html[data-theme='light'] .maintenance-scroll-word-bottom { color: transparent; -
   .boox-maintenance-hero { grid-template-columns: 1fr; gap: 0; min-height: 0; }
   .boox-maintenance-copy { max-width: 100%; }
   .maintenance-brand-medallion { width: min(100%, 300px); margin-top: 18px; }
-  .maintenance-scroll-track { height: 2200px; }
+  .maintenance-scroll-track { height: 1400px; }
   .maintenance-scroll-stage { top: 114px; height: calc(100svh - 114px); min-height: 0; }
   .maintenance-scroll-phone { width: min(78vw, 420px); }
   .maintenance-scroll-word { font-size: clamp(58px, 17vw, 100px); }
@@ -1837,3 +1838,143 @@ html[data-theme='light'] .boox-support-page .bg-\[\#F5F5F7\] { background:#24252
  .care-composer .care-submit { padding-inline:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .care-topic { transition:none; } }
+
+/* Progressive images: fade/slide in when scrolled to, never a spinner. */
+.boox-progressive-img { transition: opacity .65s ease, transform .65s ease; }
+.boox-progressive-waiting { opacity: 0; transform: translateY(14px) scale(.985); }
+.boox-progressive-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .boox-progressive-img { transition: none; }
+  .boox-progressive-waiting { opacity: 1; transform: none; }
+}
+/* Generic model page (static catalog) */
+.boox-model-page { width: min(100% - 32px, 1240px); margin-inline: auto; padding-block: clamp(28px, 5vw, 64px) 72px; }
+.boox-model-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; margin-block-end: 22px; }
+.boox-model-head h1 { font-size: clamp(34px, 5vw, 58px); letter-spacing: -.04em; line-height: 1.05; }
+.boox-model-head p { color: var(--store-muted, #9aa3b2); margin-top: 8px; }
+.boox-model-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.boox-model-quote { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--store-white, #f5f5f7); color: #050507; font-weight: 800; }
+.boox-model-back { display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); font-weight: 700; }
+.boox-model-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 20px; }
+.boox-model-colors button { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); font-weight: 700; }
+.boox-model-colors button[aria-pressed="true"] { background: var(--store-white, #f5f5f7); color: #050507; }
+.boox-model-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+.boox-model-gallery figure { margin: 0; border-radius: 22px; overflow: hidden; background: var(--store-surface-raised, #14161c); border: 1px solid rgba(255,255,255,.08); }
+.boox-model-gallery .boox-model-photo { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; display: block; background: var(--store-surface-raised, #14161c); }
+.boox-model-gallery figcaption { padding: 10px 14px; color: var(--store-muted, #9aa3b2); font-size: 14px; }
+.boox-model-empty { padding: 40px 20px; text-align: center; border: 1px dashed rgba(255,255,255,.2); border-radius: 22px; color: var(--store-muted, #9aa3b2); }
+.boox-model-variants { margin-top: 36px; display: grid; gap: 10px; }
+.boox-model-variants a { display: flex; justify-content: space-between; gap: 14px; padding: 14px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); }
+
+/* =====================================================================
+   Mobile visual fix round (2026-12-31, live comparison vs old site).
+   This block is last on purpose: it wins over the layered overrides
+   above at mobile widths only. Desktop layout is untouched.
+   ===================================================================== */
+.boox-footer-whatsapp { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--store-line); border-radius:999px; color:var(--store-white); font-weight:700; }
+.boox-maintenance-sticky-cta { display:none; }
+#maintenance-request { scroll-margin-top:120px; }
+@media (max-width:680px) {
+  /* 1) Header: one row, brand + actions only. Top nav links are the
+     bottom nav's job on mobile (no duplication, nothing covered);
+     search is an in-flow bar under the header, not a floating
+     capsule over the logo/links. */
+  .boox-header { padding-block-start:0 !important; }
+  .boox-header-inner { grid-template-columns:auto 1fr auto !important; min-height:56px; gap:10px; }
+  .boox-brand { width:auto !important; overflow:visible; }
+  .boox-brand > span { display:inline !important; font-size:14px; }
+  .boox-brand-logo { width:36px !important; height:36px !important; }
+  .boox-header-link { display:none !important; }
+  .boox-header-actions { gap:8px; justify-self:end; }
+  body > .boox-search {
+    position:relative !important; left:auto !important; top:auto !important;
+    transform:none !important; z-index:60 !important;
+    width:calc(100% - 28px) !important; margin:8px auto 4px;
+  }
+  body > .boox-search:focus-within { width:calc(100% - 28px) !important; }
+  body > .boox-search .boox-island { min-height:44px; }
+
+  /* 2) Bottom nav never covers content: safe bottom padding on the
+     page, chat button floats above the bar, always visible. */
+  body { padding-block-end:calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
+  .boox-mobile-nav { z-index:110; inset-block-end:max(10px, env(safe-area-inset-bottom, 0px)); }
+  .boox-chat-fab {
+    bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index:130 !important;
+  }
+
+  /* 3) Hero: title + CTA in the first mobile screen, photo after. */
+  .boox-hero { padding-block:18px 36px; gap:14px; }
+  .boox-hero-copy { order:0; }
+  .boox-showcase { order:1; }
+  .boox-hero h1 { font-size:clamp(36px, 10vw, 48px) !important; line-height:1.15; }
+  .boox-hero-description { margin-block:10px 16px; font-size:15px; line-height:1.7; }
+  .boox-hero-actions { flex-direction:row; }
+  .boox-hero-actions > a { width:auto; flex:1; justify-content:center; min-height:48px; }
+  .boox-hero-product { min-height:0 !important; }
+  .boox-hero-image { width:min(64%, 250px) !important; margin-inline:auto; }
+
+  /* 5) Maintenance: compact hero, small medallion, sticky repair
+     CTA above the bottom nav (chat button keeps its own corner). */
+  .boox-maintenance-hero { min-height:0 !important; padding-block:20px 8px; gap:10px; }
+  .boox-maintenance-title { font-size:clamp(36px, 10vw, 48px) !important; line-height:1.15; }
+  .maintenance-brand-medallion { width:min(52vw, 190px) !important; margin-top:6px; }
+  .maintenance-scroll-track { min-height:0 !important; margin-block:0 24px; }
+  .maintenance-scroll-stage { height:min(520px, 72svh) !important; }
+  .boox-maintenance-sticky-cta {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    position:fixed; z-index:120;
+    inset-inline-start:14px;
+    bottom:calc(96px + env(safe-area-inset-bottom, 0px));
+    width:min(300px, calc(100vw - 118px)); min-height:52px;
+    border-radius:999px; background:var(--store-white); color:#050507;
+    font-weight:800; font-size:15px; box-shadow:0 14px 36px rgb(0 0 0 / 35%);
+  }
+  .catalog-hero { min-height:0 !important; padding-block:28px 20px; }
+  .catalog-hero-title { font-size:clamp(34px, 9vw, 48px) !important; margin-block:12px 8px; }
+}
+
+/* =====================================================================
+   Fix round 3 (2026-12-31): search lives inside the sticky header.
+   The old portal-to-body-end + relative-on-mobile put the search
+   after the footer; now it is an in-flow row directly under the
+   brand/actions row in DOM order, on every viewport.
+   ===================================================================== */
+.boox-header { padding-block-start:0 !important; }
+.boox-search-row { display:flex; justify-content:center; padding:0 14px 10px; }
+.boox-header .boox-search {
+  position:relative !important; left:auto !important; top:auto !important;
+  transform:none !important; z-index:60;
+  width:min(560px, 100%) !important; margin:0 auto;
+  transition:none;
+}
+.boox-header .boox-search:focus-within { width:min(640px, 100%) !important; }
+.boox-header .boox-search .boox-island { min-height:44px; }
+.boox-header .boox-search-results { position:absolute; inset-block-start:calc(100% + 8px); inset-inline:0; }
+@media (max-width:680px) {
+  .boox-search-row { padding:0 14px 8px; }
+  .boox-header .boox-search, .boox-header .boox-search:focus-within { width:100% !important; }
+  /* Maintenance scroll scene, actually shortened on mobile:
+     shortened track, stage under the taller sticky header,
+     phone larger/closer. Sticky repair CTA stays. */
+  .maintenance-scroll-track { height:1400px !important; min-height:0 !important; margin-block:0 20px; }
+  .maintenance-scroll-stage { top:112px; height:min(540px, calc(100svh - 112px)) !important; min-height:0; }
+  .maintenance-scroll-phone { width:min(86vw, 400px); }
+  /* Chat FAB is physically left; keep the repair CTA physically
+     right in both RTL and LTR so they never overlap. */
+  .boox-maintenance-sticky-cta { inset-inline-start:auto; right:14px; left:auto; }
+  .boox-chat-fab { left:14px !important; right:auto !important; }
+}
+.boox-footer-address { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--store-line); border-radius:999px; color:var(--store-white); font-weight:700; }
+.boox-maintenance-address { display:inline-flex; align-items:center; gap:8px; margin-top:14px; min-height:44px; padding:0 18px; border:1px solid var(--store-line); border-radius:999px; color:var(--store-white); font-weight:700; }
+@media (max-width:680px) {
+  .boox-model-selector { grid-template-columns:1fr !important; padding:20px 16px; }
+  .boox-model-selector-controls, .boox-model-selector-controls label { width:100%; }
+  .boox-maintenance-address { display:flex; width:fit-content; max-width:100%; line-height:1.6; }
+}
+.boox-maintenance-address { height:auto; padding-block:10px; border-radius:22px; }
+@media (max-width:680px) {
+  .boox-model-selector-controls select { width:100%; }
+  .boox-catalog-container, .catalog-container { width:min(100% - 28px, 1360px); }
+}
+.boox-maintenance-copy > div:has(> .boox-maintenance-address) { display:block; width:100%; }

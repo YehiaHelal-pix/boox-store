@@ -1,15 +1,24 @@
 'use client'
 import { useProducts } from '@/hooks/useProducts'
 import ProductGrid from '../products/ProductGrid'
-import ProductSkeleton from '../products/ProductSkeleton'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import type { Product } from '@/types/database'
 
-export default function FeaturedProducts() {
-  const { products, loading } = useProducts('featured=1')
+/**
+ * Home featured section: only real owner-featured products (the
+ * static model catalog is never featured). Server-rendered initial
+ * list when the home page could read the DB, so there is no flash;
+ * when there are no featured products the section is honestly
+ * absent instead of an empty placeholder box.
+ */
+export default function FeaturedProducts({ initialProducts }: { initialProducts?: Product[] }) {
+  const { products } = useProducts('featured=1', initialProducts)
+  const featured = products.filter((product) => product.is_featured)
+  if (featured.length === 0) return null
 
   return (
-    <section className="py-16 px-4 lg:px-[var(--container)] max-w-7xl mx-auto min-h-[500px]">
+    <section className="py-16 px-4 lg:px-[var(--container)] max-w-7xl mx-auto">
       <div className="flex justify-between items-end mb-10">
         <div>
           <h2 className="text-3xl md:text-4xl font-black text-white mb-3">المنتجات المميزة</h2>
@@ -19,16 +28,7 @@ export default function FeaturedProducts() {
           عرض الكل <ArrowLeft size={20} className="transform group-hover:-translate-x-1.5 transition-transform" />
         </Link>
       </div>
-
-      {loading ? (
-        <ProductSkeleton count={5} />
-      ) : products.length > 0 ? (
-        <ProductGrid products={products} />
-      ) : (
-        <div className="text-center py-16 glass rounded-3xl text-[var(--text-muted)] text-xl font-medium border-dashed">
-          مفيش منتجات مميزة متاحة دلوقتي.
-        </div>
-      )}
+      <ProductGrid products={featured} />
     </section>
   )
 }

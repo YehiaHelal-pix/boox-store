@@ -28,16 +28,18 @@ function formatPriceEgp(price: number): string {
 }
 
 function productTitle(product: ProductRow): string {
-  return `${product.name} ${getConditionLabel(normalizeCondition(product.condition))} | بوكس ستور`
+  const condition = normalizeCondition(product.condition)
+  return condition ? `${product.name} ${getConditionLabel(condition)} | بوكس ستور` : `${product.name} | بوكس ستور`
 }
 
 function productDescription(product: ProductRow): string {
-  const condition = getConditionLabel(normalizeCondition(product.condition))
+  const conditionValue = normalizeCondition(product.condition)
+  const condition = conditionValue ? ` — ${getConditionLabel(conditionValue)}` : ''
   const price = visiblePrice(product)
   if (price !== null) {
-    return `${product.name} — ${condition} بسعر ${formatPriceEgp(price)} في بوكس ستور.`
+    return `${product.name}${condition} بسعر ${formatPriceEgp(price)} في بوكس ستور.`
   }
-  return `${product.name} — ${condition}. اطلب عرض سعر من بوكس ستور.`
+  return `${product.name}${condition}. اطلب عرض سعر من بوكس ستور.`
 }
 
 async function loadProduct(id: string): Promise<ProductRow | null> {

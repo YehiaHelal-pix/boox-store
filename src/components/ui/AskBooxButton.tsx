@@ -43,7 +43,7 @@ export function AskBooxFloating() {
     <button
       type="button"
       onClick={() => openSupport()}
-      className="fixed bottom-24 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#F5F5F7] text-[#050507] shadow-xl transition-transform hover:-translate-y-1 active:scale-95 lg:bottom-8"
+      className="boox-chat-fab fixed bottom-24 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#F5F5F7] text-[#050507] shadow-xl transition-transform hover:-translate-y-1 active:scale-95 lg:bottom-8"
       aria-label="افتح محادثة خدمة عملاء بوكس ستور"
       title="خدمة عملاء بوكس ستور"
     >
