@@ -4,7 +4,7 @@
 
 import { NextResponse } from 'next/server'
 import { runAdminSupport } from '@/lib/support/admin-guard'
-import { getSupportOverview } from '@/lib/support/metrics'
+import { getSupportOverview } from '@/lib/support/queries'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
