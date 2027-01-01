@@ -2,7 +2,7 @@
 -- Apply manually after review; this file is not executed by the application.
 CREATE TABLE IF NOT EXISTS public.customer_addresses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id UUID NOT NULL REFERENCES public.customer_sessions(session_id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL REFERENCES public.customer_sessions(session_id) ON DELETE CASCADE,
   label TEXT NOT NULL CHECK (char_length(label) BETWEEN 1 AND 40),
   recipient_name TEXT NOT NULL CHECK (char_length(recipient_name) BETWEEN 1 AND 120),
   recipient_phone TEXT NOT NULL CHECK (char_length(recipient_phone) BETWEEN 7 AND 30),
