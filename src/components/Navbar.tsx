@@ -26,6 +26,8 @@ export default function Navbar() {
   const [language, setLanguage] = useState<'ar' | 'en'>('ar')
   const wrapperRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const searchProductsLoaded = useRef(false)
+  const searchProductsLoading = useRef(false)
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('boox-theme')
@@ -38,18 +40,30 @@ export default function Navbar() {
     document.documentElement.dir = initialLanguage === 'ar' ? 'rtl' : 'ltr'
   }, [])
 
-  useEffect(() => {
+  async function loadSearchProducts() {
+    if (searchProductsLoaded.current || searchProductsLoading.current) return
+    searchProductsLoading.current = true
     const controller = new AbortController()
-    void fetch('/api/products', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return []
-        const data: unknown = await response.json()
-        return Array.isArray(data) ? (data as Product[]) : []
+    const timeout = window.setTimeout(() => controller.abort(), 8_000)
+    try {
+      const response = await fetch('/api/products?limit=50', {
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
       })
-      .then(setProducts)
-      .catch(() => undefined)
-    return () => controller.abort()
-  }, [])
+      if (!response.ok) return
+      const data: unknown = await response.json()
+      if (Array.isArray(data)) {
+        setProducts(data as Product[])
+        searchProductsLoaded.current = true
+      }
+    } catch {
+      // Suggestions are optional; the full product catalog remains usable.
+    } finally {
+      window.clearTimeout(timeout)
+      searchProductsLoading.current = false
+    }
+  }
 
   const term = searchValue.trim().toLocaleLowerCase()
   const suggestions = term
@@ -81,7 +95,8 @@ export default function Navbar() {
 
   function openSearch() {
     setExpanded(true)
-    window.setTimeout(() => inputRef.current?.focus(), 80)
+    void loadSearchProducts()
+    window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   useEffect(() => {

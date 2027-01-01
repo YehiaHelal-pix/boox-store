@@ -35,6 +35,11 @@ export async function GET(request: NextRequest) {
     const colors = parseListParam(searchParams.get('color'))
     const storageSizes = parseListParam(searchParams.get('storage'))
     const featured = searchParams.get('featured')
+    const requestedLimit = searchParams.get('limit')
+    const limit = requestedLimit === null ? null : Number(requestedLimit)
+    if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 200)) {
+      return jsonError('قيمة حد المنتجات غير صالحة', 400)
+    }
     // ids: fetch specific products (RecentlyViewed). Non-admin requests
     // still get the availability/visibility filter (see below) — ids never
     // bypass it.
@@ -68,8 +73,8 @@ export async function GET(request: NextRequest) {
 
     const { where: whereSql, params } = where.build()
     const rows = await query<ProductRow>(
-      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC`,
-      params,
+      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC${limit === null ? '' : ` LIMIT ${params.length + 1}`}`,
+      limit === null ? params : [...params, limit],
     )
 
     const products = rows
@@ -89,7 +94,9 @@ export async function GET(request: NextRequest) {
           .includes(search)
       })
 
-    return NextResponse.json(products)
+    return NextResponse.json(products, {
+      headers: { 'Cache-Control': 'private, no-store, max-age=0' },
+    })
   } catch (error) {
     return fail(error)
   }

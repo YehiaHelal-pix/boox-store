@@ -1,6 +1,5 @@
 'use client'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import gsap from 'gsap'
+import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Filter, Search, SlidersHorizontal, X, ChevronDown, Grid3X3, LayoutGrid, Sparkles } from 'lucide-react'
 import Image from 'next/image'
@@ -25,26 +24,34 @@ function parseList(value: string | null): string[] {
 }
 
 export default function ProductsCatalog() {
-  const resultsCountRef = useRef<HTMLSpanElement>(null)
-  const previousResultsCount = useRef<number | null>(null)
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const { products, loading } = useProducts()
+  const { products, loading, error, refresh } = useProducts()
   const [categories, setCategories] = useState<Category[]>([])
   const [sortBy, setSortBy] = useState<string>('newest')
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid')
 
   useEffect(() => {
+    const controller = new AbortController()
     async function loadCategories() {
-      const response = await fetch('/api/categories', { cache: 'no-store' })
-      const payload = (await response.json()) as Category[] | { error?: string }
-      if (response.ok && Array.isArray(payload)) {
-        setCategories(payload)
+      try {
+        const response = await fetch('/api/categories', { cache: 'no-store', signal: controller.signal })
+        if (!response.ok) return
+        const payload: unknown = await response.json()
+        if (Array.isArray(payload)) setCategories(payload as Category[])
+      } catch (error) {
+        if (!(error instanceof Error && error.name === 'AbortError')) {
+          console.error('Unable to load catalog categories')
+        }
+      } finally {
+        if (!controller.signal.aborted) setCategoriesLoaded(true)
       }
     }
 
     void loadCategories()
+    return () => controller.abort()
   }, [])
 
   const activeCategory = searchParams.get('category') ?? ''
@@ -52,6 +59,25 @@ export default function ProductsCatalog() {
   const activeColors = parseList(searchParams.get('color'))
   const activeStorages = parseList(searchParams.get('storage'))
   const activeSearch = searchParams.get('search') ?? ''
+  const [searchDraft, setSearchDraft] = useState(activeSearch)
+
+  useEffect(() => {
+    setSearchDraft(activeSearch)
+  }, [activeSearch])
+
+  // Keep keystrokes local and update the URL once typing pauses.
+  useEffect(() => {
+    if (searchDraft === activeSearch) return
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      const value = searchDraft.trim()
+      if (value) params.set('search', value)
+      else params.delete('search')
+      const next = params.toString()
+      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [searchDraft, activeSearch, pathname, router, searchParams])
   const activeMinPrice = Number(searchParams.get('min_price') ?? 0)
   const activeMaxPrice = Number(searchParams.get('max_price') ?? 250000)
   const activeBattery = Number(searchParams.get('battery_min') ?? 0)
@@ -130,14 +156,6 @@ export default function ProductsCatalog() {
     return result
   }, [products, activeCategory, activeCondition, activeColors, activeStorages, activeMinPrice, activeMaxPrice, activeBattery, activeSearch, sortBy])
 
-  useLayoutEffect(() => {
-    const previous = previousResultsCount.current
-    previousResultsCount.current = filteredProducts.length
-    const node = resultsCountRef.current
-    if (previous === null || previous === filteredProducts.length || !node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    gsap.fromTo(node, { scale: 0.96 }, { scale: 1, duration: 0.2, ease: 'power1.out', overwrite: true })
-  }, [filteredProducts.length])
-
   const activeChips = [
     activeCategory
       ? {
@@ -206,13 +224,13 @@ export default function ProductsCatalog() {
       <div className="catalog-search-box">
         <Search size={16} className="catalog-search-icon" />
         <input
-          value={activeSearch}
-          onChange={(event) => setParam('search', event.target.value || null)}
+          value={searchDraft}
+          onChange={(event) => setSearchDraft(event.target.value)}
           placeholder="ابحث عن منتج..."
           className="catalog-search-input"
         />
         {activeSearch && (
-          <button onClick={() => setParam('search', null)} className="catalog-search-clear">
+          <button onClick={() => setSearchDraft('')} className="catalog-search-clear" type="button" aria-label="مسح البحث">
             <X size={14} />
           </button>
         )}
@@ -326,12 +344,15 @@ export default function ProductsCatalog() {
       <div className="catalog-hero">
         <div className="catalog-hero-bg" />
         <div className="catalog-hero-content">
-          <div className="flex justify-center mb-4">
-            <Image 
-              src="/assets/boox-logo-outline.png" 
-              alt="Boox Store Logo" 
-              width={120} height={120} 
+          <div className="flex justify-center mb-3">
+            <Image
+              src="/assets/boox-store-logo-neon.png"
+              alt="شعار بوكس ستور"
+              width={88}
+              height={88}
+              sizes="88px"
               className="hero-logo"
+              priority
             />
           </div>
           <h1 className="catalog-hero-title">
@@ -342,18 +363,18 @@ export default function ProductsCatalog() {
           </p>
           <div className="catalog-hero-stats">
             <div className="catalog-stat">
-              <span className="catalog-stat-num">{products.length}</span>
+              <span className="catalog-stat-num">{loading || error ? '—' : products.length}</span>
               <span className="catalog-stat-label">منتج متاح</span>
             </div>
             <div className="catalog-stat-divider" />
             <div className="catalog-stat">
-              <span className="catalog-stat-num">{categories.length}</span>
+              <span className="catalog-stat-num">{categoriesLoaded ? categories.length : '—'}</span>
               <span className="catalog-stat-label">فئة</span>
             </div>
             <div className="catalog-stat-divider" />
             <div className="catalog-stat">
-              <span className="catalog-stat-num">30</span>
-              <span className="catalog-stat-label">يوم ضمان</span>
+              <span className="catalog-stat-num">✓</span>
+              <span className="catalog-stat-label">الضمان حسب المنتج</span>
             </div>
           </div>
         </div>
@@ -363,8 +384,8 @@ export default function ProductsCatalog() {
         {/* ── Toolbar ── */}
         <div className="catalog-toolbar">
           <div className="catalog-toolbar-right">
-            <span ref={resultsCountRef} className="catalog-results-count">
-              {loading ? '...' : `${filteredProducts.length} منتج`}
+            <span className="catalog-results-count" aria-live="polite">
+              {loading || error ? '—' : `${filteredProducts.length} منتج`}
             </span>
             {activeChips.length > 0 && (
               <div className="catalog-active-chips">
@@ -424,7 +445,17 @@ export default function ProductsCatalog() {
 
           {/* Products Area */}
           <div className={`catalog-products ${viewMode === 'compact' ? 'compact-view' : ''}`}>
-            {loading ? <ProductSkeleton count={8} /> : <ProductGrid products={filteredProducts as Product[]} />}
+            {loading ? (
+              <ProductSkeleton count={8} />
+            ) : error ? (
+              <div className="catalog-load-error" role="alert">
+                <h2>تعذر تحميل المنتجات</h2>
+                <p>{error}</p>
+                <button type="button" onClick={() => void refresh()}>إعادة المحاولة</button>
+              </div>
+            ) : (
+              <ProductGrid products={filteredProducts} />
+            )}
           </div>
         </div>
       </div>

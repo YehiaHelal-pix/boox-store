@@ -169,13 +169,17 @@ export default function AdminProductsPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-4">
                           <div className="relative w-12 h-12 rounded-xl bg-white/[0.03] border border-white/5 overflow-hidden flex items-center justify-center p-1 group-hover:border-cyan-400/30 transition-colors">
-                            <Image 
-                              src={p.image_url || '/placeholder.png'} 
-                              alt={p.name} 
-                              width={40} 
-                              height={40} 
-                              className="object-contain drop-shadow-lg"
-                            />
+                            {p.image_url ? (
+                              <Image
+                                src={p.image_url}
+                                alt={p.name}
+                                width={40}
+                                height={40}
+                                className="object-contain drop-shadow-lg"
+                              />
+                            ) : (
+                              <span className="text-white/25 text-xs" aria-label="لا توجد صورة">—</span>
+                            )}
                           </div>
                           <div>
                             <p className="text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">{p.name}</p>

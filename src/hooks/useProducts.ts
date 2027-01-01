@@ -1,60 +1,106 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Product } from '@/types/database'
 
 export function useProducts(queryString = '') {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const activeRequest = useRef<AbortController | null>(null)
+  const mounted = useRef(true)
 
   const fetchProducts = useCallback(async (background = false) => {
+    // Do not start overlapping background refreshes. A foreground retry
+    // replaces the previous request so the newest request owns the state.
+    if (background && activeRequest.current) return
+    activeRequest.current?.abort()
+
+    const controller = new AbortController()
+    activeRequest.current = controller
+    let timedOut = false
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 12_000)
+
     if (!background) {
       setLoading(true)
       setError(null)
     }
 
     try {
-      const response = await fetch(`/api/products${queryString ? `?${queryString}` : ''}`, {
+      const response = await fetch(\`/api/products\${queryString ? \`?\${queryString}\` : ''}\`, {
         cache: 'no-store',
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
       })
 
-      const payload = (await response.json()) as Product[] | { error?: string }
+      let payload: unknown
+      try {
+        payload = await response.json()
+      } catch {
+        throw new Error('وصل رد غير صالح من الخادم')
+      }
 
       if (!response.ok || !Array.isArray(payload)) {
-        if (!background) {
-          setProducts([])
-          setError(!Array.isArray(payload) ? payload.error ?? 'تعذر تحميل المنتجات' : 'تعذر تحميل المنتجات')
-        }
-        return
+        const message =
+          payload && typeof payload === 'object' && 'error' in payload &&
+          typeof payload.error === 'string'
+            ? payload.error
+            : 'تعذر تحميل المنتجات حالياً'
+        throw new Error(message)
       }
 
-      setProducts(payload)
+      if (mounted.current && activeRequest.current === controller) {
+        setProducts(payload as Product[])
+        setError(null)
+      }
     } catch (fetchError) {
-      const message = fetchError instanceof Error ? fetchError.message : 'تعذر تحميل المنتجات'
-      if (!background) {
-        setProducts([])
-        setError(message)
+      if (!mounted.current || (controller.signal.aborted && !timedOut)) return
+      if (!background && activeRequest.current === controller) {
+        setError(
+          timedOut
+            ? 'استغرق تحميل المنتجات وقتاً أطول من المعتاد. تحقق من اتصالك ثم أعد المحاولة.'
+            : fetchError instanceof Error
+              ? fetchError.message
+              : 'تعذر الاتصال بالمتجر. أعد المحاولة.',
+        )
       }
     } finally {
-      if (!background) setLoading(false)
+      window.clearTimeout(timeout)
+      if (activeRequest.current === controller) {
+        activeRequest.current = null
+        if (mounted.current && !background) setLoading(false)
+      }
     }
   }, [queryString])
 
   useEffect(() => {
+    mounted.current = true
     void fetchProducts()
+    return () => {
+      mounted.current = false
+      activeRequest.current?.abort()
+      activeRequest.current = null
+    }
   }, [fetchProducts])
 
-  // Product visibility, stock and pricing are controlled by the separate
-  // admin dashboard. Re-read the existing API so open catalogs reflect edits.
+  // Refresh only when the visitor returns to the tab, with a 60-second
+  // freshness window. Avoid the old 15-second polling loop on mobile.
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void fetchProducts(true)
+    let lastRefresh = Date.now()
+    const refreshIfStale = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastRefresh < 60_000) return
+      lastRefresh = Date.now()
+      void fetchProducts(true)
     }
-    const timer = window.setInterval(refreshWhenVisible, 15_000)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshIfStale)
+    window.addEventListener('focus', refreshIfStale)
     return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshIfStale)
+      window.removeEventListener('focus', refreshIfStale)
     }
   }, [fetchProducts])
 

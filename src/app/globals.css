@@ -2719,7 +2719,7 @@
     body,
     .page-body,
     main {
-      padding-top: clamp(52px, 7vw, 72px);
+      padding-top: 0;
     }
 
     /* ── 17. Landscape Orientation ── */
@@ -4850,222 +4850,249 @@ body {
 
 
 
-/* ── BOOX REAL-SIZE DYNAMIC ISLAND SEARCH ──
-   The collapsed hardware-like capsule is 126 × 37 CSS px. The wider
-   search surface is visually revealed with transform/opacity only. */
+/* ── BOOX RESPONSIVE DYNAMIC ISLAND SEARCH ──
+   The island stays in the header layout; it never becomes a fixed viewport
+   overlay that can collide with the brand or action buttons. */
 .boox-header {
-  padding-block-start: 0;}
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 8px 16px 0;
+}
+
+.boox-header-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: 66px;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+.boox-brand {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  z-index: 1;
+}
+
+.boox-header-actions {
+  grid-column: 2;
+  justify-self: end;
+  min-width: 0;
+  z-index: 1;
+  gap: 8px;
+}
 
 .boox-search {
-  position: fixed;
-  inset-block-start: max(6px, env(safe-area-inset-top, 0px));
+  position: absolute;
+  top: 50%;
   left: 50%;
-  z-index: 180;
-  width: min(380px, calc(100vw - 32px));
-  height: 48px;
-  transform: translateX(-50%);
+  z-index: 5;
+  width: 132px;
+  height: 38px;
+  transform: translate(-50%, -50%);
   isolation: isolate;
-  pointer-events: none;
+  pointer-events: auto;
+  transition: width 220ms cubic-bezier(.2,.8,.2,1), height 220ms cubic-bezier(.2,.8,.2,1);
 }
 
 .boox-search.is-expanded {
-  pointer-events: auto;
+  width: min(380px, calc(100vw - 28px));
+  height: 48px;
 }
 
 .boox-search-shell {
   position: absolute;
-  left: 50%;
-  inset-block-start: 50%;
+  inset: 0;
   width: 100%;
-  height: 48px;
-  border: 1px solid rgb(255 255 255 / 15%);
+  height: 100%;
+  left: auto;
+  top: auto;
+  transform: none;
+  border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(31 32 37 / 96%) 0%, rgb(5 5 7 / 99%) 25%, #000 100%);
+  background: linear-gradient(180deg, #17181d 0%, #030304 50%, #000 100%);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 12%) inset,
-    0 -1px 0 rgb(255 255 255 / 4%) inset,
-    0 5px 10px rgb(0 0 0 / 35%),
-    0 16px 34px rgb(0 0 0 / 26%);
-  transform: translate(-50%, -50%) scale(.34, .78);
-  transform-origin: center;
-  transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+    0 1px 0 rgb(255 255 255 / 18%) inset,
+    0 -1px 0 rgb(255 255 255 / 6%) inset,
+    0 6px 14px rgb(0 0 0 / 45%),
+    0 12px 24px rgb(0 0 0 / 22%);
   pointer-events: none;
-}
-
-.boox-search.is-expanded .boox-search-shell {
-  transform: translate(-50%, -50%) scale(1, 1);
 }
 
 .boox-search-shell::after {
   content: '';
   position: absolute;
-  inset: 1px 18% auto;
+  top: 1px;
+  left: 22%;
+  right: 22%;
   height: 1px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 19%), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 20%), transparent);
 }
 
 .boox-island-trigger {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  z-index: 2;
-  width: 132px;
-  height: 38px;
-  padding: 0 17px 0 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #f5f5f7;
-  font: 600 12px/1 var(--font-body), sans-serif;
-  letter-spacing: .01em;
-  white-space: nowrap;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  opacity: 1;
-  transition: opacity 150ms ease, transform 150ms ease;
-  pointer-events: auto;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.boox-island-trigger:focus-visible {
-  outline: 2px solid rgb(160 190 255 / 85%);
-  outline-offset: 3px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  transform: none;
+  gap: 7px;
+  font-size: 12px;
 }
 
 .boox-island-trigger svg {
-  flex: 0 0 auto;
-  color: #cbd5f2;
+  width: 15px;
+  height: 15px;
 }
 
 .boox-island-lens {
-  position: absolute;
-  left: 13px;
-  inset-block-start: 50%;
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgb(115 150 230 / 55%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #90baff 0 15%, #284b89 42%, #081329 100%);
-  box-shadow:
-    0 0 0 2px #15161a,
-    0 0 7px rgb(75 130 255 / 24%),
-    inset 0 0 2px rgb(255 255 255 / 55%);
-}
-
-.boox-search.is-expanded .boox-island-trigger {
-  opacity: 0;
-  transform: translate(-50%, -56%);
-  pointer-events: none;
+  left: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 .boox-search-expanded {
   position: absolute;
   inset: 0;
   z-index: 2;
-  min-width: 0;
-  padding: 0 15px;
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 10px;
+  padding: 0 15px;
   color: #dce3f8;
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 160ms ease, transform 160ms ease;
   pointer-events: none;
+  transform: translateY(3px);
+  transition: opacity 150ms ease, transform 150ms ease;
 }
 
 .boox-search.is-expanded .boox-search-expanded {
   opacity: 1;
-  transform: translateY(0);
   pointer-events: auto;
-}
-
-.boox-search-expanded > svg {
-  flex: 0 0 auto;
-  color: #cbd5f2;
+  transform: translateY(0);
 }
 
 .boox-search-expanded input {
-  width: 100%;
+  flex: 1;
   min-width: 0;
   height: 100%;
   padding: 0;
   border: 0 !important;
   outline: 0 !important;
   background: transparent !important;
-  box-shadow: none !important;
   color: #f5f5f7;
+  box-shadow: none !important;
   font: 500 14px/1.4 var(--font-body), sans-serif;
-  direction: inherit;
-}
-
-.boox-search-expanded input::placeholder {
-  color: rgb(245 245 247 / 47%);
 }
 
 .boox-search-results {
-  inset-block-start: calc(100% + 8px);
-  max-height: min(60vh, 420px);
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 8px);
+  z-index: 10;
+  max-height: min(55vh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 16px;
+  background: #0b0b0e;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 42%);
+}
+
+.catalog-load-error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.catalog-load-error p {
+  max-width: 34rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.catalog-load-error button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 12px;
+  background: #f5f5f7;
+  color: #050507;
+  font: 700 14px var(--font-body), sans-serif;
+  cursor: pointer;
 }
 
 @media (max-width: 760px) {
   .boox-header {
-    padding: 0 10px;
+    padding: 5px 8px 0;
   }
 
   .boox-header-inner {
-    min-height: 58px;
+    min-height: 56px;
+    padding: 7px 8px;
+    gap: 4px;
+  }
+
+  .boox-brand {
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .boox-brand-logo {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .boox-header-actions {
+    gap: 5px;
+  }
+
+  .boox-header-icon,
+  .boox-language-mark {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
   }
 
   .boox-search {
-    inset-block-start: max(5px, env(safe-area-inset-top, 0px));
-    width: min(360px, calc(100vw - 24px));
+    width: 126px;
+    height: 37px;
   }
 
-  .boox-search-shell {
-    transform: translate(-50%, -50%) scale(.35, .78);
-  }
-
-  .boox-search.is-expanded .boox-search-shell {
-    transform: translate(-50%, -50%) scale(1, 1);
+  .boox-search.is-expanded {
+    width: min(380px, calc(100vw - 20px));
+    height: 46px;
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 400px) {
+  .boox-brand > span {
+    display: none;
+  }
+
+  .boox-header-actions {
+    gap: 3px;
+  }
+
   .boox-search {
-    width: calc(100vw - 24px);
+    width: 120px;
+    height: 36px;
   }
 
-  .boox-search-shell {
-    transform: translate(-50%, -50%) scale(.38, .78);
-  }
-
-  .boox-search.is-expanded .boox-search-shell {
-    transform: translate(-50%, -50%) scale(1, 1);
-  }
-}
-
-@media (max-width: 340px) {
-  .boox-search-shell {
-    transform: translate(-50%, -50%) scale(.43, .78);
-  }
-
-  .boox-search.is-expanded .boox-search-shell {
-    transform: translate(-50%, -50%) scale(1, 1);
+  .boox-search.is-expanded {
+    width: calc(100vw - 16px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boox-search-shell,
-  .boox-island-trigger,
+  .boox-search,
   .boox-search-expanded {
     transition: none !important;
   }

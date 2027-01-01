@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import {
   IoCheckmarkCircle,
   IoFlashOutline,
@@ -24,13 +25,14 @@ function pushToast(msg: string, type: 'success' | 'error' | 'warn' | 'info') {
 
 export default function ProductCardV2({ product }: { product: Product }) {
   const addItem = useCart((state) => state.addItem)
+  const [imageFailed, setImageFailed] = useState(false)
 
   const discount =
     product.original_price && product.price && product.original_price > product.price
       ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
       : 0
 
-  const imgSrc = product.image_url || '/placeholder-phone.png'
+  const hasImage = Boolean(product.image_url) && !imageFailed
 
   return (
     <Link href={`/products/${product.slug}`}>
@@ -51,13 +53,25 @@ export default function ProductCardV2({ product }: { product: Product }) {
           </div>
 
           <div className="relative z-10 h-full w-full flex items-center justify-center p-4 sm:p-5">
-            <img
-              src={imgSrc}
-              alt={product.name}
-              className="max-h-full max-w-full object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.12)] transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-rotate-1"
-              style={{ mixBlendMode: 'multiply' }}
-              draggable={false}
-            />
+            {hasImage ? (
+              <img
+                src={product.image_url ?? ''}
+                alt={product.name}
+                loading="lazy"
+                decoding="async"
+                onError={() => setImageFailed(true)}
+                className="max-h-full max-w-full object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                style={{ mixBlendMode: 'multiply' }}
+                draggable={false}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-[#777b85]" aria-label="لا توجد صورة متاحة">
+                <svg viewBox="0 0 96 96" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <rect x="27" y="8" width="42" height="80" rx="9" />
+                  <path d="M40 16h16M43 79h10" strokeLinecap="round" />
+                </svg>
+              </div>
+            )}
           </div>
         </div>
 
