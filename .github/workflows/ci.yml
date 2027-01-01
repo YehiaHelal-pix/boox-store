@@ -17,6 +17,7 @@ jobs:
       - run: npm run test:support
       - run: node scripts/test-support-lifecycle.cjs
       - run: node scripts/test-storefront-resilience.cjs
+      - run: node scripts/test-catalog-performance.cjs
       - run: node scripts/test-product-detail.cjs
       - run: node scripts/test-installments-page.cjs
       - run: npx tsc --noEmit

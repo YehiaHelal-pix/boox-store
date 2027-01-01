@@ -27,9 +27,19 @@ export default function ProductsCatalog() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const { products, loading, error, refresh } = useProducts()
-  const [categories, setCategories] = useState<Category[]>([])
   const [sortBy, setSortBy] = useState<string>('newest')
+  const productQuery = useMemo(() => {
+    const params = new URLSearchParams()
+    for (const key of ['category', 'condition', 'color', 'storage', 'search', 'min_price', 'max_price', 'battery_min']) {
+      const value = searchParams.get(key)
+      if (value) params.set(key, value)
+    }
+    params.set('limit', '36')
+    params.set('sort', sortBy)
+    return params.toString()
+  }, [searchParams, sortBy])
+  const { products, loading, error, refresh, loadMore, loadingMore, hasMore, loadMoreError } = useProducts(productQuery)
+  const [categories, setCategories] = useState<Category[]>([])
   const [categoriesLoaded, setCategoriesLoaded] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid')
 
@@ -372,7 +382,7 @@ export default function ProductsCatalog() {
           <div className="catalog-hero-stats">
             <div className="catalog-stat">
               <span className="catalog-stat-num">{loading || error ? '—' : products.length}</span>
-              <span className="catalog-stat-label">منتج متاح</span>
+              <span className="catalog-stat-label">منتج محمّل</span>
             </div>
             <div className="catalog-stat-divider" />
             <div className="catalog-stat">
@@ -462,7 +472,29 @@ export default function ProductsCatalog() {
                 <button type="button" onClick={() => void refresh()}>إعادة المحاولة</button>
               </div>
             ) : (
-              <ProductGrid products={filteredProducts} />
+              <>
+                <ProductGrid products={filteredProducts} />
+                {hasMore && (
+                  <div className="mt-8 flex flex-col items-center gap-3">
+                    <button
+                      type="button"
+                      className="rounded-full border border-white/15 bg-white/5 px-8 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => void loadMore()}
+                      disabled={loadingMore}
+                    >
+                      {loadingMore ? 'جارٍ تحميل المزيد...' : 'عرض المزيد من المنتجات'}
+                    </button>
+                    {loadMoreError && (
+                      <div className="text-center text-sm text-white/70" role="status">
+                        <p>{loadMoreError}</p>
+                        <button type="button" className="mt-2 underline" onClick={() => void loadMore()}>
+                          إعادة المحاولة
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

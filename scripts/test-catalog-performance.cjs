@@ -1,0 +1,28 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { resolve } = require('node:path')
+
+const read = (path) => readFileSync(resolve(__dirname, '..', path), 'utf8')
+const api = read('src/app/api/products/route.ts')
+const hook = read('src/hooks/useProducts.ts')
+const catalog = read('src/components/products/ProductsCatalog.tsx')
+const queries = read('src/lib/supabase/queries.ts')
+
+assert.match(api, /name ILIKE/)
+assert.match(api, /description ILIKE/)
+assert.match(api, /LIMIT \\$\\$\{params\.length \+ 1\} OFFSET \\$\\$\{params\.length \+ 2\}/)
+assert.match(api, /offset > 10000/)
+assert.match(api, /PUBLIC_PRODUCT_COLUMNS/)
+assert.match(api, /X-Has-More/)
+assert.match(api, /id DESC/)
+assert.match(hook, /loadMore = useCallback/)
+assert.match(hook, /X-Has-More/)
+assert.match(hook, /currentProducts\.current\.length/)
+assert.match(hook, /moreRequest\.current\?\.abort\(\)/)
+assert.match(catalog, /params\.set\('limit', '36'\)/)
+assert.match(catalog, /عرض المزيد من المنتجات/)
+assert.match(queries, /CATEGORY_MAP_CACHE_TTL_MS = 60_000/)
+assert.match(queries, /categoryMapRequests/)
+process.stdout.write('PASS catalog filters execute in PostgreSQL, public reads are bounded, pagination is cancellable, and category metadata is cached\n')

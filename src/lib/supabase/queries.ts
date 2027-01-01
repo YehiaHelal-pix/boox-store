@@ -98,18 +98,35 @@ export async function getCategories() {
 // Categories keyed by both id and slug, for product normalization.
 // With activeOnly, only active categories are included (the old
 // eq('is_active', true) category queries).
+const CATEGORY_MAP_CACHE_TTL_MS = 60_000
+const categoryMapCache = new Map<boolean, { map: Map<string, Category>; expiresAt: number }>()
+const categoryMapRequests = new Map<boolean, Promise<Map<string, Category>>>()
+
 export async function getCategoryMap(activeOnly = false) {
-  const categories = await query<Category>(activeOnly ? `
+  const cached = categoryMapCache.get(activeOnly)
+  if (cached && cached.expiresAt > Date.now()) return cached.map
+
+  const pending = categoryMapRequests.get(activeOnly)
+  if (pending) return pending
+
+  const request = query<Category>(activeOnly ? `
     SELECT * FROM public.categories WHERE is_active = true ORDER BY name_ar ASC
   ` : `
     SELECT * FROM public.categories ORDER BY name_ar ASC
-  `);
-  const map = new Map<string, Category>();
-  categories.forEach((category) => {
-    map.set(category.id, category);
-    map.set(category.slug, category);
-  });
-  return map;
+  `).then((categories) => {
+    const map = new Map<string, Category>()
+    categories.forEach((category) => {
+      map.set(category.id, category)
+      map.set(category.slug, category)
+    })
+    categoryMapCache.set(activeOnly, { map, expiresAt: Date.now() + CATEGORY_MAP_CACHE_TTL_MS })
+    return map
+  }).finally(() => {
+    categoryMapRequests.delete(activeOnly)
+  })
+
+  categoryMapRequests.set(activeOnly, request)
+  return request
 }
 
 // A product slug that does not collide with an existing product.

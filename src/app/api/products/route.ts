@@ -16,6 +16,25 @@ import type { ProductRow, ProductWriteInput } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
+const PUBLIC_PRODUCT_COLUMNS = [
+  'id', 'name', 'slug', 'description', 'price', 'original_price', 'model', 'storage',
+  'storage_size', 'color', 'color_hex', 'condition', 'battery_health', 'network',
+  'images', 'in_stock', 'stock_quantity', 'is_featured', 'is_visible', 'warranty_days',
+  'views_count', 'created_at', 'updated_at', 'is_tax_exempt', 'tax_value', 'category',
+  'category_id', 'price_on_inquiry', 'grade', 'is_available', 'name_ar', 'brand',
+  'model_year', 'short_description', 'full_description', 'highlights', 'price_hidden',
+  'discount_percentage', 'sim_type', 'region', 'face_id_status', 'screen_condition',
+  'body_condition', 'processor', 'ram', 'battery_cycles', 'screen_size', 'network_type',
+  'is_new_arrival', 'is_best_seller', 'show_on_homepage', 'homepage_section',
+  'display_order', 'badge_text', 'badge_color', 'specs', 'in_the_box', 'meta_title',
+  'meta_description',
+].join(', ')
+
+function paramsPlaceholder(index: number): string {
+  return `${index}`
+}
+
+
 function parseListParam(value: string | null): string[] {
   if (!value) return []
   return value
@@ -31,34 +50,40 @@ export async function GET(request: NextRequest) {
     const categoryMap = await getCategoryMap()
 
     const search = parseSearchValue(searchParams.get('search'))
+    if (search.length > 120) {
+      return jsonError('عبارة البحث طويلة أكثر من اللازم', 400)
+    }
+
     const condition = parseListParam(searchParams.get('condition')).map(normalizeCondition)
     const colors = parseListParam(searchParams.get('color'))
     const storageSizes = parseListParam(searchParams.get('storage'))
-    const featured = searchParams.get('featured')
+    const ids = parseListParam(searchParams.get('ids'))
+    if ([condition, colors, storageSizes].some((values) => values.length > 20) || ids.length > 50) {
+      return jsonError('عدد قيم التصفية أكبر من المسموح', 400)
+    }
+
     const requestedLimit = searchParams.get('limit')
-    const limit = requestedLimit === null ? null : Number(requestedLimit)
-    if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 200)) {
+    const limit = requestedLimit === null ? (isAdmin ? 200 : 60) : Number(requestedLimit)
+    const requestedOffset = searchParams.get('offset')
+    const offset = requestedOffset === null ? 0 : Number(requestedOffset)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
       return jsonError('قيمة حد المنتجات غير صالحة', 400)
     }
-    // ids: fetch specific products (RecentlyViewed). Non-admin requests
-    // still get the availability/visibility filter (see below) — ids never
-    // bypass it.
-    const ids = parseListParam(searchParams.get('ids'))
-    // min_price uses Number(param ?? '') = 0 when absent, so `price >= 0`
-    // is always applied — the original `gte` behavior, preserved.
-    const minPrice = Number(searchParams.get('min_price') ?? '')
-    const maxPrice = Number(searchParams.get('max_price') ?? '')
-    const batteryMin = Number(searchParams.get('battery_min') ?? '')
+    if (!Number.isInteger(offset) || offset < 0 || offset > 10000) {
+      return jsonError('قيمة بداية النتائج غير صالحة', 400)
+    }
 
     const where = new ConditionBuilder()
-    // Security: the visibility filter applies to every non-admin request,
-    // including ?ids= lookups (RecentlyViewed) — hidden products and their
-    // cost fields must never leak to the public storefront.
+    // Keep visibility restrictions on every public query, including ID lookups.
     if (!isAdmin) {
       where.raw('is_available = true').raw('is_visible = true')
     }
-    const category = searchParams.get('category')
+
+    const category = searchParams.get('category')?.trim() ?? ''
     const model = searchParams.get('model')?.trim() ?? ''
+    if (category.length > 100) {
+      return jsonError('قيمة القسم غير صالحة', 400)
+    }
     if (model.length > 120) {
       return jsonError('قيمة الموديل طويلة أكثر من اللازم', 400)
     }
@@ -71,36 +96,69 @@ export async function GET(request: NextRequest) {
     if (colors.length > 1) where.in('color', colors)
     if (storageSizes.length === 1) where.eq('storage_size', storageSizes[0])
     if (storageSizes.length > 1) where.in('storage_size', storageSizes)
-    if (!Number.isNaN(minPrice)) where.gte('price', minPrice)
-    if (!Number.isNaN(maxPrice) && maxPrice > 0) where.lte('price', maxPrice)
-    if (!Number.isNaN(batteryMin) && batteryMin > 0) where.gte('battery_health', batteryMin)
+
+    const minPriceParam = searchParams.get('min_price')
+    if (minPriceParam !== null) {
+      const minPrice = Number(minPriceParam)
+      if (!Number.isFinite(minPrice) || minPrice < 0) return jsonError('الحد الأدنى للسعر غير صالح', 400)
+      where.gte('price', minPrice)
+    }
+    const maxPriceParam = searchParams.get('max_price')
+    if (maxPriceParam !== null) {
+      const maxPrice = Number(maxPriceParam)
+      if (!Number.isFinite(maxPrice) || maxPrice < 0) return jsonError('الحد الأقصى للسعر غير صالح', 400)
+      where.lte('price', maxPrice)
+    }
+    const batteryParam = searchParams.get('battery_min')
+    if (batteryParam !== null) {
+      const batteryMin = Number(batteryParam)
+      if (!Number.isInteger(batteryMin) || batteryMin < 0 || batteryMin > 100) {
+        return jsonError('قيمة صحة البطارية غير صالحة', 400)
+      }
+      if (batteryMin > 0) where.gte('battery_health', batteryMin)
+    }
+
+    if (search) {
+      const placeholder = paramsPlaceholder(where.build().params.length + 1)
+      where.raw(
+        `(name ILIKE ${placeholder} OR model ILIKE ${placeholder} OR description ILIKE ${placeholder} OR color ILIKE ${placeholder} OR storage_size ILIKE ${placeholder} OR category IN (SELECT slug FROM public.categories WHERE name_ar ILIKE ${placeholder} OR name ILIKE ${placeholder}))`,
+      )
+    }
+
+    const featured = searchParams.get('featured')
     if (featured === '1' || featured === 'true') where.raw('is_featured = true')
 
-    const { where: whereSql, params } = where.build()
+    const built = where.build()
+    const whereSql = built.where
+    const params = [...built.params]
+    if (search) params.push(`%${search}%`)
+
+    const sort = searchParams.get('sort') ?? 'newest'
+    const orderBy = sort === 'price_asc'
+      ? 'price ASC NULLS LAST, id ASC'
+      : sort === 'price_desc'
+        ? 'price DESC NULLS LAST, id DESC'
+        : sort === 'name'
+          ? 'name ASC, id ASC'
+          : 'created_at DESC, id DESC'
+
+    // Public catalog requests do not need internal cost, margin or admin-note columns.
+    // The admin endpoint retains the full row shape for the product editor.
+    const selectedColumns = isAdmin ? '*' : PUBLIC_PRODUCT_COLUMNS
     const rows = await query<ProductRow>(
-      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC${limit === null ? '' : ` LIMIT $${params.length + 1}`}`,
-      limit === null ? params : [...params, limit],
+      `SELECT ${selectedColumns} FROM public.products ${whereSql} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, limit + 1, offset],
     )
 
-    const products = rows
-      .map((row) => normalizeProductRow(row, categoryMap, { isAdmin }))
-      .filter((product) => {
-        if (!search) return true
-        return [
-          product.name,
-          product.device_model,
-          product.description ?? '',
-          product.storage_size,
-          product.color,
-          product.category_name_ar ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(search)
-      })
+    const hasMore = rows.length > limit
+    const pageRows = hasMore ? rows.slice(0, limit) : rows
+    const products = pageRows.map((row) => normalizeProductRow(row, categoryMap, { isAdmin }))
 
     return NextResponse.json(products, {
-      headers: { 'Cache-Control': 'private, no-store, max-age=0' },
+      headers: {
+        'Cache-Control': 'private, no-store, max-age=0',
+        'X-Has-More': String(hasMore),
+      },
     })
   } catch (error) {
     return fail(error)

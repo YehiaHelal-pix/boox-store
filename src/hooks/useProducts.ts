@@ -3,18 +3,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Product } from '@/types/database'
 
+const DEFAULT_PAGE_SIZE = 60
+
+function getPageSize(queryString: string): number {
+  const requested = Number(new URLSearchParams(queryString).get('limit') ?? DEFAULT_PAGE_SIZE)
+  return Number.isInteger(requested) && requested > 0 && requested <= 200 ? requested : DEFAULT_PAGE_SIZE
+}
+
+function getPayloadError(payload: unknown): string {
+  return payload && typeof payload === 'object' && 'error' in payload &&
+    typeof payload.error === 'string'
+    ? payload.error
+    : 'تعذر تحميل المنتجات حالياً'
+}
+
 export function useProducts(queryString = '') {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
+  const moreRequest = useRef<AbortController | null>(null)
+  const currentProducts = useRef<Product[]>([])
+  const loadingMoreRef = useRef(false)
   const mounted = useRef(true)
 
   const fetchProducts = useCallback(async (background = false) => {
-    // Do not start overlapping background refreshes. A foreground retry
-    // replaces the previous request so the newest request owns the state.
+    // One foreground request owns the page. A new filter aborts both the
+    // previous page and any in-flight "load more" request.
     if (background && activeRequest.current) return
     activeRequest.current?.abort()
+    moreRequest.current?.abort()
+    moreRequest.current = null
+    loadingMoreRef.current = false
+    setLoadingMore(false)
+    setLoadMoreError(null)
 
     const controller = new AbortController()
     activeRequest.current = controller
@@ -27,10 +52,14 @@ export function useProducts(queryString = '') {
     if (!background) {
       setLoading(true)
       setError(null)
+      currentProducts.current = []
+      setProducts([])
+      setHasMore(false)
     }
 
     try {
-      const response = await fetch(`/api/products${queryString ? `?${queryString}` : ''}`, {
+      const url = queryString ? `/api/products?${queryString}` : '/api/products'
+      const response = await fetch(url, {
         cache: 'no-store',
         signal: controller.signal,
         headers: { Accept: 'application/json' },
@@ -44,16 +73,14 @@ export function useProducts(queryString = '') {
       }
 
       if (!response.ok || !Array.isArray(payload)) {
-        const message =
-          payload && typeof payload === 'object' && 'error' in payload &&
-          typeof payload.error === 'string'
-            ? payload.error
-            : 'تعذر تحميل المنتجات حالياً'
-        throw new Error(message)
+        throw new Error(getPayloadError(payload))
       }
 
       if (mounted.current && activeRequest.current === controller) {
-        setProducts(payload as Product[])
+        const nextProducts = payload as Product[]
+        currentProducts.current = nextProducts
+        setProducts(nextProducts)
+        setHasMore(response.headers.get('X-Has-More') === 'true')
         setError(null)
       }
     } catch (fetchError) {
@@ -76,18 +103,75 @@ export function useProducts(queryString = '') {
     }
   }, [queryString])
 
+  const loadMore = useCallback(async () => {
+    if (!hasMore || loadingMoreRef.current || activeRequest.current) return
+
+    const controller = new AbortController()
+    moreRequest.current = controller
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    setLoadMoreError(null)
+
+    const params = new URLSearchParams(queryString)
+    const pageSize = getPageSize(queryString)
+    params.set('limit', String(pageSize))
+    params.set('offset', String(currentProducts.current.length))
+    const timeout = window.setTimeout(() => controller.abort(), 12_000)
+
+    try {
+      const response = await fetch(`/api/products?${params.toString()}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      })
+      let payload: unknown
+      try {
+        payload = await response.json()
+      } catch {
+        throw new Error('وصل رد غير صالح من الخادم')
+      }
+      if (!response.ok || !Array.isArray(payload)) {
+        throw new Error(getPayloadError(payload))
+      }
+
+      if (mounted.current && moreRequest.current === controller) {
+        const seen = new Set(currentProducts.current.map((product) => product.id))
+        const nextPage = (payload as Product[]).filter((product) => !seen.has(product.id))
+        const merged = [...currentProducts.current, ...nextPage]
+        currentProducts.current = merged
+        setProducts(merged)
+        setHasMore(response.headers.get('X-Has-More') === 'true')
+      }
+    } catch (fetchError) {
+      if (mounted.current && !controller.signal.aborted) {
+        setLoadMoreError(fetchError instanceof Error ? fetchError.message : 'تعذر تحميل المزيد من المنتجات')
+      } else if (mounted.current && controller.signal.aborted) {
+        setLoadMoreError('انتهت مهلة تحميل المنتجات. حاول مرة أخرى.')
+      }
+    } finally {
+      window.clearTimeout(timeout)
+      if (moreRequest.current === controller) {
+        moreRequest.current = null
+        loadingMoreRef.current = false
+        if (mounted.current) setLoadingMore(false)
+      }
+    }
+  }, [hasMore, queryString])
+
   useEffect(() => {
     mounted.current = true
     void fetchProducts()
     return () => {
       mounted.current = false
       activeRequest.current?.abort()
+      moreRequest.current?.abort()
       activeRequest.current = null
+      moreRequest.current = null
+      loadingMoreRef.current = false
     }
   }, [fetchProducts])
 
-  // Refresh only when the visitor returns to the tab, with a 60-second
-  // freshness window. Avoid the old 15-second polling loop on mobile.
+  // Refresh only after a meaningful stale window when a visitor returns.
   useEffect(() => {
     let lastRefresh = Date.now()
     const refreshIfStale = () => {
@@ -104,5 +188,5 @@ export function useProducts(queryString = '') {
     }
   }, [fetchProducts])
 
-  return { products, loading, error, refresh: fetchProducts }
+  return { products, loading, error, refresh: fetchProducts, loadMore, loadingMore, hasMore, loadMoreError }
 }
