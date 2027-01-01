@@ -23,7 +23,7 @@ export function validatedUploadedImageUrls(value: unknown, subdir: 'maintenance'
   if (!Array.isArray(value) || value.length > 5) return null
 
   const prefix = `/images/${subdir}/`
-  const filenamePattern = /^[a-z0-9_-]{1,220}-\\d{10,}-[0-9a-f-]{36}\\.(?:jpg|png|webp|avif)$/
+  const filenamePattern = /^[a-z0-9_-]{1,220}-\d{10,}-[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/
   const urls: string[] = []
   for (const entry of value) {
     if (typeof entry !== 'string' || !entry.startsWith(prefix)) return null
