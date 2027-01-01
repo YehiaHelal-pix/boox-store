@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Moon, Search, Sun, X } from 'lucide-react'
+import { Moon, Search, Sun, UserRound, X } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
 import type { Product } from '@/types/database'
 import { getStoreProductHref } from '@/lib/products'
@@ -222,6 +222,7 @@ export default function Navbar() {
             <Link href="/products" className="boox-header-link">{language === 'ar' ? 'المنتجات' : 'Products'}</Link>
             <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الخدمات' : 'Services'}</Link>
             <Link href="/installments" className="boox-header-link boox-finance-nav-link">{language === 'ar' ? 'التقسيط' : 'Installments'}</Link>
+            <Link href="/account" className="boox-header-link inline-flex items-center gap-1.5"><UserRound size={16} aria-hidden="true" />{language === 'ar' ? 'حسابي' : 'Account'}</Link>
             <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
             <button
               type="button"
