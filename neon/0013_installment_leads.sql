@@ -47,6 +47,10 @@ CREATE INDEX idx_installment_leads_shop_phone
 CREATE INDEX idx_installment_leads_product
  ON public.installment_leads(shop_id,product_id)
  WHERE product_id IS NOT NULL;
+-- Separate leading-key index supports the product_id foreign-key lookup/restrict path.
+CREATE INDEX idx_installment_leads_product_fk
+ ON public.installment_leads(product_id,shop_id)
+ WHERE product_id IS NOT NULL;
 
 CREATE UNIQUE INDEX uq_installment_leads_shop_id
  ON public.installment_leads(shop_id,id);
