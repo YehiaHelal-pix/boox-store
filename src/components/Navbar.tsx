@@ -109,6 +109,10 @@ export default function Navbar() {
 
   return (
     <>
+      <div className="boox-dynamic-island" aria-hidden="true">
+        <span className="boox-dynamic-island-camera" />
+        <span className="boox-dynamic-island-status" />
+      </div>
       <header className="boox-header">
         <div className="boox-header-inner">
           <Link href="/" className="boox-brand" aria-label="بوكس ستور، الرئيسية">
@@ -129,7 +133,6 @@ export default function Navbar() {
             role="search"
             aria-label={language === 'ar' ? 'بحث المنتجات' : 'Product search'}
           >
-            <span className="boox-search-shell" aria-hidden="true" />
             {!expanded ? (
               <button
                 type="button"
@@ -139,8 +142,7 @@ export default function Navbar() {
                 aria-label={language === 'ar' ? 'افتح البحث' : 'Open search'}
               >
                 <Search size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>{language === 'ar' ? 'ابحث' : 'Search'}</span>
-                <span className="boox-island-lens" aria-hidden="true" />
+                <span>{language === 'ar' ? 'ابحث عن جهاز أو موديل' : 'Search devices and models'}</span>
               </button>
             ) : (
               <div className="boox-search-expanded">
