@@ -11,7 +11,7 @@ SELECT current_database() AS database_name,
 SELECT expected.table_name,
        (to_regclass('public.' || expected.table_name) IS NOT NULL) AS exists
 FROM (VALUES
- ('customer_addresses'),('order_items'),('inventory_movements'),('shop_settings'),
+ ('customer_addresses'),('order_items'),('inventory_movements'),('shop_settings'),('installment_leads'),
  ('store_locations'),('delivery_carriers'),('delivery_services'),('delivery_zones'),
  ('delivery_rate_cards'),('shipments'),('shipment_items'),('shipment_events'),
  ('delivery_attempts'),('cod_settlements'),('order_status_events'),
@@ -102,6 +102,13 @@ SELECT
  (SELECT count(*) FROM public.loyalty_accounts WHERE status='active') AS active_loyalty_accounts,
  (SELECT count(*) FROM public.gift_cards WHERE status='active') AS active_gift_cards,
  (SELECT count(*) FROM public.carrier_webhook_inbox WHERE processing_status IN ('received','verified','processing','failed')) AS pending_carrier_webhooks;
+ 
+SELECT
+ (SELECT count(*) FROM public.installment_leads WHERE status='new') AS new_installment_enquiries,
+ (SELECT count(*) FROM public.installment_leads WHERE status IN ('contacted','qualified','awaiting_program')) AS open_installment_enquiries,
+ (SELECT count(*) FROM public.installment_applications WHERE status IN ('submitted','under_review','documents_required')) AS active_bank_applications,
+ (SELECT count(*) FROM public.installment_contracts WHERE status='active') AS active_installment_contracts;
+
 
 SELECT count(*) AS products_with_stock_flag_mismatch
 FROM public.products
