@@ -6,7 +6,7 @@ import { queryOne } from '@/lib/db'
 import { insertRow, selectRows, updateRowById } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/rate-limit'
-import { boundedText, isPlainRecord, validatedUploadedImageUrls } from '@/lib/public-request-validation'
+import { boundedText, isPlainRecord, isUuid, validatedUploadedImageUrls } from '@/lib/public-request-validation'
 import type { MaintenanceRequest } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -94,15 +94,27 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as {
-      id?: string
-      status?: MaintenanceRequest['status']
-      admin_reply?: string
-      notes?: string
-    }
+    const payload: unknown = await request.json()
+    if (!isPlainRecord(payload)) return jsonError('بيانات تحديث طلب الصيانة غير صالحة', 400)
 
-    if (!body.id) {
-      return jsonError('رقم الطلب غير موجود', 400)
+    if (!isUuid(payload.id)) return jsonError('رقم طلب الصيانة غير صالح', 400)
+    const validStatuses: MaintenanceRequest['status'][] = ['pending', 'in_progress', 'reviewed', 'completed', 'cancelled']
+    if (payload.status !== undefined && (
+      typeof payload.status !== 'string' || !validStatuses.includes(payload.status as MaintenanceRequest['status'])
+    )) return jsonError('حالة طلب الصيانة غير صالحة', 400)
+    if (payload.admin_reply !== undefined && payload.admin_reply !== null &&
+      boundedText(payload.admin_reply, 3000) === null) {
+      return jsonError('رد الإدارة غير صالح أو طويل أكثر من اللازم', 400)
+    }
+    if (payload.notes !== undefined && payload.notes !== null &&
+      boundedText(payload.notes, 3000) === null) {
+      return jsonError('الملاحظات غير صالحة أو طويلة أكثر من اللازم', 400)
+    }
+    const body = {
+      id: payload.id,
+      status: payload.status as MaintenanceRequest['status'] | undefined,
+      admin_reply: payload.admin_reply as string | null | undefined,
+      notes: payload.notes as string | null | undefined,
     }
 
     const previous = await queryOne<MaintenanceRequest>(
