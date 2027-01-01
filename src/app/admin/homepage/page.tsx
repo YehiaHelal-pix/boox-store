@@ -25,7 +25,7 @@ async function readResponse<T>(response: Response): Promise<T> {
 export default function AdminHomepagePage() {
   const [sections, setSections] = useState<HomepageSection[]>([])
   const [loading, setLoading] = useState(true)
-  const [savingId, setSavingId] = useState<string | null>(null)
+  const [savingIds, setSavingIds] = useState<string[]>([])
   const [dirtyIds, setDirtyIds] = useState<string[]>([])
   const [savedIds, setSavedIds] = useState<string[]>([])
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -57,7 +57,7 @@ export default function AdminHomepagePage() {
   }
 
   async function saveSection(section: HomepageSection) {
-    setSavingId(section.id)
+    setSavingIds(current => [...current.filter(id => id !== section.id), section.id])
     setNotice(null)
     const payload: EditableSection = {
       title_ar: section.title_ar?.trim() || null,
@@ -79,7 +79,7 @@ export default function AdminHomepagePage() {
     } catch (cause) {
       setNotice({ type: 'error', message: cause instanceof Error ? cause.message : 'تعذر حفظ التغييرات.' })
     } finally {
-      setSavingId(null)
+      setSavingIds(current => current.filter(id => id !== section.id))
     }
   }
 
@@ -93,7 +93,7 @@ export default function AdminHomepagePage() {
           <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">محتوى الصفحة الرئيسية</h2>
           <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-500 sm:text-sm">تحكم في عناوين أقسام المتجر وترتيب ظهورها وإتاحتها للعملاء. لا تُنشر التغييرات قبل حفظها صراحةً.</p>
         </div>
-        <button type="button" onClick={() => void loadSections()} disabled={loading || Boolean(savingId)} className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-white/10 px-4 text-xs font-bold text-slate-300 transition hover:bg-white/[0.05] disabled:opacity-50 xl:self-auto"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> تحديث الأقسام</button>
+        <button type="button" onClick={() => void loadSections()} disabled={loading || savingIds.length > 0} className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-white/10 px-4 text-xs font-bold text-slate-300 transition hover:bg-white/[0.05] disabled:opacity-50 xl:self-auto"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> تحديث الأقسام</button>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-3">
@@ -110,18 +110,18 @@ export default function AdminHomepagePage() {
         {sections.map(section => {
           const dirty = dirtyIds.includes(section.id)
           const saved = savedIds.includes(section.id) && !dirty
-          const saving = savingId === section.id
+          const saving = savingIds.includes(section.id)
           return <motion.section key={section.id} layout className="rounded-2xl border border-white/[0.075] bg-[#0d131e]/80 p-4 sm:p-5">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-300/10 bg-cyan-300/[0.06] text-cyan-200"><PanelsTopLeft size={17} /></span><div><h3 className="text-sm font-extrabold text-white">{section.section_key}</h3><p className="mt-1 text-[9px] text-slate-600">معرّف القسم · ترتيب الظهور {section.display_order ?? 0}</p></div></div>
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[10px] font-bold text-slate-300"><input type="checkbox" checked={section.is_active !== false} onChange={event => updateSection(section.id, { is_active: event.target.checked })} className="h-3.5 w-3.5 accent-cyan-300" />{section.is_active !== false ? <><Eye size={13} className="text-emerald-200" /> ظاهر للعملاء</> : <><EyeOff size={13} className="text-slate-500" /> مخفي</>}</label>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[10px] font-bold text-slate-300"><input type="checkbox" checked={section.is_active !== false} disabled={saving} onChange={event => updateSection(section.id, { is_active: event.target.checked })} className="h-3.5 w-3.5 accent-cyan-300" />{section.is_active !== false ? <><Eye size={13} className="text-emerald-200" /> ظاهر للعملاء</> : <><EyeOff size={13} className="text-slate-500" /> مخفي</>}</label>
                 </div>
                 <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_120px]">
-                  <label className="space-y-2 text-[10px] font-bold text-slate-500">العنوان الرئيسي<input maxLength={120} value={section.title_ar ?? ''} onChange={event => updateSection(section.id, { title_ar: event.target.value })} placeholder="عنوان القسم" className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
-                  <label className="space-y-2 text-[10px] font-bold text-slate-500">العنوان الفرعي<input maxLength={180} value={section.subtitle_ar ?? ''} onChange={event => updateSection(section.id, { subtitle_ar: event.target.value })} placeholder="وصف مختصر للقسم" className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
-                  <label className="space-y-2 text-[10px] font-bold text-slate-500">ترتيب العرض<input type="number" min="0" step="1" value={section.display_order ?? 0} onChange={event => updateSection(section.id, { display_order: Number(event.target.value) })} className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
+                  <label className="space-y-2 text-[10px] font-bold text-slate-500">العنوان الرئيسي<input maxLength={120} value={section.title_ar ?? ''} disabled={saving} onChange={event => updateSection(section.id, { title_ar: event.target.value })} placeholder="عنوان القسم" className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
+                  <label className="space-y-2 text-[10px] font-bold text-slate-500">العنوان الفرعي<input maxLength={180} value={section.subtitle_ar ?? ''} disabled={saving} onChange={event => updateSection(section.id, { subtitle_ar: event.target.value })} placeholder="وصف مختصر للقسم" className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
+                  <label className="space-y-2 text-[10px] font-bold text-slate-500">ترتيب العرض<input type="number" min="0" step="1" value={section.display_order ?? 0} disabled={saving} onChange={event => updateSection(section.id, { display_order: Number(event.target.value) })} className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 text-xs text-white outline-none focus:border-cyan-300/25" /></label>
                 </div>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-white/[0.055] pt-3 xl:w-40 xl:flex-col xl:items-stretch xl:border-0 xl:pt-0">
