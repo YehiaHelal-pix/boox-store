@@ -28,7 +28,7 @@ process.stdout.write('PASS installments page uses Egyptian Arabic, inquiry-only 
 assert.match(experience, /IntersectionObserver/)
 assert.match(experience, /requestAnimationFrame/)
 assert.match(experience, /onPointerMove/)
-assert.match(experience, /finance-card-float/)
+assert.match(css, /finance-card-float/)
 assert.match(css, /perspective:1200px/)
 assert.match(css, /rotateX\(var\(--card-rotate-x\)\)/)
 assert.match(css, /data-finance-reveal/)
