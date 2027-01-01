@@ -7,7 +7,7 @@ import { useToastStore } from '@/components/ui/Toast'
 export default function AddToCartBtn({ product }: { product: Product }) {
   const addItem = useCart((state) => state.addItem)
   const addToast = useToastStore((state) => state.addToast)
-  const disabled = product.price_on_inquiry || product.price === null
+  const disabled = product.condition !== 'new' || product.price_on_inquiry || product.price_hidden || product.price === null
 
   return (
     <button

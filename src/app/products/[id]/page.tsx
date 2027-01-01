@@ -1,529 +1,331 @@
 'use client'
+
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import type { LucideIcon } from 'lucide-react'
+import {
+  ArrowRight, BatteryFull, Check, ChevronLeft, Cpu, HardDrive,
+  MessageCircle, PackageCheck, Palette, ShieldCheck, Smartphone, Truck, Wifi,
+} from 'lucide-react'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { buildWhatsAppUrl, getConditionLabel } from '@/lib/products'
 import type { Product } from '@/types/database'
-import { motion } from 'framer-motion'
-import { useProducts } from '@/hooks/useProducts'
+import { buildWhatsAppUrl, getConditionLabel, getStoreProductHref } from '@/lib/products'
+import ProductGallery from '@/components/products/ProductGallery'
+import ShareButton from '@/components/products/ShareButton'
+import AddToCartBtn from '@/components/products/AddToCartBtn'
+import ProductViewTracker from '@/components/products/ProductViewTracker'
 import ProductCard from '@/components/ProductCard'
+import './product-detail.css'
+
+function visiblePrice(product: Product): number | null {
+  if (product.condition !== 'new' || product.price_on_inquiry || product.price_hidden) return null
+  if (typeof product.price !== 'number' || !Number.isFinite(product.price) || product.price <= 0) return null
+  return product.price
+}
+
+function formatPrice(value: number): string {
+  return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(value) + ' ج.م'
+}
+
+function productImages(product: Product): string[] {
+  return Array.from(new Set([product.image_url, ...(product.images || [])].filter((value): value is string => Boolean(value && value.trim()))))
+}
+
+type Spec = { label: string; value: string; icon: LucideIcon }
 
 export default function ProductPage() {
   const params = useParams<{ id: string }>()
-  const router = useRouter()
   const identifier = params.id
   const [product, setProduct] = useState<Product | null>(null)
-  const [activeImage, setActiveImage] = useState(0)
+  const [variants, setVariants] = useState<Product[]>([])
+  const [similar, setSimilar] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'specs' | 'trade'>('specs')
-
-  // Trade form states
-  const [oldDevice, setOldDevice] = useState('')
-  const [oldStorage, setOldStorage] = useState('128GB')
-  const [oldCondition, setOldCondition] = useState('like_new')
-  const [oldBattery, setOldBattery] = useState('')
-  const [customerName, setCustomerName] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
-
-  // Fetch all products for similar items
-  const { products: allProducts } = useProducts()
-
-  const otherProducts = useMemo(() => {
-    if (!product) return []
-    return allProducts
-      .filter((p) => p.id !== product.id && p.is_visible && p.is_available)
-      .slice(0, 3)
-  }, [allProducts, product])
-
-  const conditionOptions = [
-    { value: 'new', label: 'جديد (مغلف)' },
-    { value: 'like_new', label: 'كسر زيرو (ممتاز)' },
-    { value: 'good', label: 'مستعمل (حالة جيدة)' },
-    { value: 'fair', label: 'مستعمل (به خدوش)' }
-  ]
-
-  const handleTradeSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!oldDevice.trim()) {
-      alert('يرجى كتابة اسم وموديل جهازك القديم')
-      return
-    }
-    const phone = process.env.NEXT_PUBLIC_WHATSAPP || '201113614021'
-    const targetProductPrice = product && (product.price_on_inquiry || product.price === null || product.price === 0)
-      ? 'اسأل على السعر' 
-      : product && product.price !== null ? `${product.price.toLocaleString('ar-EG')} جنيه` : '—'
-
-    const conditionText = conditionOptions.find(o => o.value === oldCondition)?.label || oldCondition
-
-    const lines = [
-      '🔄 *طلب استبدال جهاز - Boox Store*',
-      '',
-      '🛒 *المنتج الجديد المطلوب:*',
-      `- *الاسم:* ${product?.name}`,
-      `- *الموديل:* ${product?.device_model || product?.model || '—'}`,
-      `- *السعة:* ${product?.storage_size || product?.storage || '—'}`,
-      `- *اللون:* ${product?.color || '—'}`,
-      `- *السعر:* ${targetProductPrice}`,
-      '',
-      '📱 *بيانات جهازي القديم للاستبدال:*',
-      `- *اسم وموديل الجهاز:* ${oldDevice.trim()}`,
-      `- *السعة:* ${oldStorage}`,
-      `- *حالة الجهاز:* ${conditionText}`,
-      `- *صحة البطارية:* ${oldBattery.trim() ? oldBattery.trim() + '%' : 'غير محدد'}`,
-      `- *اسم العميل:* ${customerName.trim() ? customerName.trim() : 'غير محدد'}`,
-      `- *رقم الهاتف للتواصل:* ${customerPhone.trim() ? customerPhone.trim() : 'غير محدد'}`,
-      '',
-      '💬 *أريد فحص جهازي القديم ومعرفة قيمة التقييم وفارق السعر لإتمام الاستبدال.*'
-    ]
-
-    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`
-    window.open(whatsappUrl, '_blank')
-  }
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
-    async function loadProduct() {
+    const controller = new AbortController()
+    let timedOut = false
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 12_000)
+
+    setLoading(true)
+    setError('')
+    setProduct(null)
+
+    async function load() {
       try {
-        const response = await fetch(`/api/products/${identifier}`, { cache: 'no-store' })
-        const payload = (await response.json()) as Product | { error?: string }
-
-        if (!response.ok || Array.isArray(payload) || ('error' in payload && typeof payload.error !== 'undefined')) {
-          setError(!Array.isArray(payload) && 'error' in payload ? payload.error ?? 'المنتج غير موجود' : 'المنتج غير موجود')
-          setProduct(null)
-          return
+        const response = await fetch('/api/products/' + encodeURIComponent(identifier), {
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        const payload: unknown = await response.json().catch(() => null)
+        if (!response.ok || !payload || typeof payload !== 'object' || Array.isArray(payload) || 'error' in payload) {
+          const message = response.status === 404
+            ? 'المنتج مش متاح دلوقتي'
+            : 'حصلت مشكلة وإحنا بنحمّل المنتج. جرّب تاني.'
+          throw new Error(message)
         }
-
-        setProduct(payload as Product)
-      } catch (requestError) {
-        setError(requestError instanceof Error ? requestError.message : 'المنتج غير موجود')
+        if (!controller.signal.aborted) setProduct(payload as Product)
+      } catch (cause) {
+        if (controller.signal.aborted && !timedOut) return
+        setError(timedOut
+          ? 'التحميل أخد وقت أطول من المعتاد. جرّب تاني.'
+          : cause instanceof Error ? cause.message : 'مش قادرين نوصل للمنتج دلوقتي.')
       } finally {
-        setLoading(false)
+        window.clearTimeout(timeout)
+        if (!controller.signal.aborted || timedOut) setLoading(false)
       }
     }
 
-    void loadProduct()
-  }, [identifier])
+    void load()
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [identifier, retry])
 
-  const productImages = useMemo(() => (product?.images ?? []).filter(Boolean), [product])
+  useEffect(() => {
+    if (!product) return
+    const controller = new AbortController()
 
-  const nextImage = () => {
-    setActiveImage((prev) => (prev + 1) % productImages.length)
-  }
+    async function loadRelated() {
+      try {
+        const variantQuery = new URLSearchParams({ limit: '24' })
+        if (product.category) variantQuery.set('category', product.category)
+        if (product.model?.trim()) variantQuery.set('model', product.model.trim())
 
-  const prevImage = () => {
-    setActiveImage((prev) => (prev - 1 + productImages.length) % productImages.length)
-  }
+        const similarQuery = new URLSearchParams({ limit: '8' })
+        if (product.category) similarQuery.set('category', product.category)
+
+        const [variantResponse, similarResponse] = await Promise.all([
+          product.model?.trim()
+            ? fetch('/api/products?' + variantQuery.toString(), { cache: 'no-store', signal: controller.signal })
+            : Promise.resolve(null),
+          product.category
+            ? fetch('/api/products?' + similarQuery.toString(), { cache: 'no-store', signal: controller.signal })
+            : Promise.resolve(null),
+        ])
+
+        const [variantPayload, similarPayload] = await Promise.all(
+          [variantResponse, similarResponse].map(async (response) => {
+            if (!response || !response.ok) return []
+            const data: unknown = await response.json()
+            return Array.isArray(data) ? data as Product[] : []
+          }),
+        )
+        if (controller.signal.aborted) return
+
+        setVariants(variantPayload.filter((item) =>
+          item.id !== product.id && item.model === product.model && item.is_available && item.is_visible,
+        ))
+        setSimilar(similarPayload
+          .filter((item) => item.id !== product.id && item.is_available && item.is_visible)
+          .slice(0, 4))
+      } catch {
+        if (!controller.signal.aborted) {
+          setVariants([])
+          setSimilar([])
+        }
+      }
+    }
+
+    setVariants([])
+    setSimilar([])
+    void loadRelated()
+    return () => controller.abort()
+  }, [product])
+
+  const images = useMemo(() => product ? productImages(product) : [], [product])
+  const price = product ? visiblePrice(product) : null
+  const available = Boolean(product?.is_available && product?.in_stock)
+  const whatsappUrl = product ? buildWhatsAppUrl({ ...product, price_on_inquiry: price === null }) : '#'
+
+  const specs = useMemo<Spec[]>(() => {
+    if (!product) return []
+    const entries: Spec[] = [
+      { label: 'الموديل', value: product.device_model || product.model || '', icon: Smartphone },
+      { label: 'السعة', value: product.storage_size || product.storage || '', icon: HardDrive },
+      { label: 'اللون', value: product.color || '', icon: Palette },
+      { label: 'البطارية', value: typeof product.battery_health === 'number' && product.battery_health > 0 ? product.battery_health + '%' : '', icon: BatteryFull },
+      { label: 'المعالج', value: product.processor || '', icon: Cpu },
+      { label: 'الرام', value: product.ram || '', icon: PackageCheck },
+      { label: 'الشاشة', value: product.screen_size || '', icon: Smartphone },
+      { label: 'الشبكة', value: product.network === 'unlocked' ? 'مفتوح على كل الشبكات' : product.network || '', icon: Wifi },
+    ]
+    return entries.filter((item) => item.value.trim() !== '')
+  }, [product])
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center text-white text-xl" dir="rtl">
-        جاري تحميل المنتج...
-      </div>
+      <main className="boox-product-page" dir="rtl">
+        <div className="boox-product-skeleton" aria-label="جاري تحميل المنتج">
+          <div className="boox-product-skeleton-image" />
+          <div className="boox-product-skeleton-copy"><span /><span /><span /><span /><span /></div>
+        </div>
+      </main>
     )
   }
 
   if (!product || error) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex flex-col items-center justify-center text-white gap-4 px-4 text-center" dir="rtl">
-        <div className="text-5xl">⌁</div>
-        <div className="text-2xl font-bold">المنتج غير موجود</div>
-        <p className="text-gray-400">{error ?? 'الرابط غير صالح أو المنتج غير متاح حاليًا.'}</p>
-        <button
-          onClick={() => router.push('/products')}
-          className="rounded-xl bg-[var(--neon-cyan)] px-5 py-3 font-bold text-black"
-        >
-          رجوع للمنتجات
-        </button>
-      </div>
+      <main className="boox-product-page" dir="rtl">
+        <section className="boox-product-error" role="alert">
+          <div className="boox-product-error-icon"><Smartphone size={34} /></div>
+          <h1>مش قادرين نعرض المنتج</h1>
+          <p>{error || 'المنتج ده مش متاح حالياً.'}</p>
+          <div className="boox-product-error-actions">
+            <button type="button" onClick={() => setRetry((value) => value + 1)}>جرّب تاني</button>
+            <Link href="/products">ارجع للمنتجات</Link>
+          </div>
+        </section>
+      </main>
     )
   }
 
+  const shortDescription = product.short_description?.trim() || product.description?.trim() || ''
+  const warranty = typeof product.warranty_days === 'number' && product.warranty_days > 0
+    ? product.warranty_days + ' يوم'
+    : ''
+  const discount = price !== null && product.original_price && product.original_price > price
+    ? Math.round(((product.original_price - price) / product.original_price) * 100)
+    : 0
+
   return (
-    <div className="min-h-screen bg-[#0a0a0f] px-4 py-8 text-white" dir="rtl">
-      <div className="mx-auto max-w-6xl">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white transition hover:bg-white/10"
-        >
-          رجوع
-        </button>
+    <main className="boox-product-page" dir="rtl">
+      <ProductViewTracker productId={product.id} />
 
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_minmax(0,0.9fr)]">
-          <section className="rounded-[32px] border border-white/10 bg-[#0d1117] p-3 sm:p-4 shadow-[0_0_40px_rgba(0,0,0,0.35)] flex flex-col gap-4">
-            {/* Main Stage Gallery */}
-            <div className="relative h-80 sm:h-[450px] w-full bg-[#f5f5f7] rounded-[24px] border border-white/[0.08] overflow-hidden flex items-center justify-center shadow-[inset_0_2px_10px_rgba(0,0,0,0.06)] group">
-              {/* Subtle lighting overlay */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/40 to-transparent pointer-events-none" />
+      <nav className="boox-product-breadcrumb" aria-label="مسار الصفحة">
+        <Link href="/">الرئيسية</Link><ChevronLeft size={14} />
+        <Link href="/products">المنتجات</Link><ChevronLeft size={14} />
+        <span>{product.name}</span>
+      </nav>
 
-              {/* Product Image */}
-              {productImages[activeImage] ? (
-                <motion.img
-                  key={activeImage}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  src={productImages[activeImage]}
-                  alt={product.name}
-                  className="max-h-[85%] max-w-[85%] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.12)] select-none transition-transform duration-500 hover:scale-105"
-                  style={{ mixBlendMode: 'multiply' }}
-                  draggable={false}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-gray-500 font-bold">لا توجد صور للمنتج</div>
-              )}
-
-              {/* Side Navigation Chevrons */}
-              {productImages.length > 1 && (
-                <>
-                  {/* Right chevron (points right, goes prev in RTL visually) */}
-                  <button
-                    onClick={prevImage}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-white/75 hover:bg-white backdrop-blur-md rounded-full border border-black/10 flex items-center justify-center transition-all duration-300 shadow-md hover:scale-105 active:scale-95 group/btn"
-                    aria-label="الصورة السابقة"
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-black/60 group-hover/btn:text-black">
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </button>
-
-                  {/* Left chevron (points left, goes next in RTL visually) */}
-                  <button
-                    onClick={nextImage}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-white/75 hover:bg-white backdrop-blur-md rounded-full border border-black/10 flex items-center justify-center transition-all duration-300 shadow-md hover:scale-105 active:scale-95 group/btn"
-                    aria-label="الصورة التالية"
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-black/60 group-hover/btn:text-black">
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-
-              {/* Active Dot Indicators */}
-              {productImages.length > 1 && (
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-20 bg-black/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/5">
-                  {productImages.map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setActiveImage(idx)}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === activeImage ? 'w-5 bg-orange-500' : 'w-2 bg-black/25 hover:bg-black/40'
-                      }`}
-                      aria-label={`الذهاب للصورة ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Thumbnails list below */}
-            {productImages.length > 1 ? (
-              <div className="flex flex-wrap gap-2.5 sm:gap-3">
-                {productImages.map((image, index) => (
-                  <button
-                    key={`${image}-${index}`}
-                    onClick={() => setActiveImage(index)}
-                    className={`h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[16px] border transition-all duration-300 flex items-center justify-center p-2 bg-[#f5f5f7] ${
-                      index === activeImage
-                        ? 'border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.25)] scale-102 ring-1 ring-orange-500/30'
-                        : 'border-white/10 opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={image}
-                      alt=""
-                      className="max-h-full max-w-full object-contain"
-                      style={{ mixBlendMode: 'multiply' }}
-                      draggable={false}
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </section>
-
-
-          <section className="rounded-[28px] border border-white/10 bg-[#090d13] p-6 shadow-[0_0_40px_rgba(0,0,0,0.35)]">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-[var(--neon-cyan)]">
-                {product.category_name_ar ?? product.category}
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm">{getConditionLabel(product.condition)}</span>
-            </div>
-
-            <h1 className="text-3xl font-black leading-tight md:text-5xl">{product.name}</h1>
-            <p className="mt-3 text-gray-400">{product.description || 'لا يوجد وصف إضافي للمنتج.'}</p>
-
-            {/* Variants Selector */}
-            {product.category === 'iphone' && (() => {
-              const variants = allProducts.filter(
-                (p) => 
-                  p.is_visible && 
-                  p.is_available && 
-                  p.model === product.model
-              );
-              
-              if (variants.length <= 1) return null;
-
-              return (
-                <div className="mt-6 flex flex-col gap-3" dir="rtl">
-                  <span className="text-xs font-bold text-gray-400">الخيارات المتاحة من هذا الموديل:</span>
-                  <div className="flex flex-wrap gap-2">
-                    {variants.map((v) => {
-                      const isCurrent = v.id === product.id;
-                      const storageText = v.storage_size || v.storage || '';
-                      const colorName = v.color?.split(' ')[0] || '';
-                      const batteryText = v.battery_health ? `بطارية ${v.battery_health}%` : '';
-                      const specsLabel = `${colorName} ${storageText ? '• ' + storageText : ''}`;
-
-                      return isCurrent ? (
-                        <div key={v.id} className="px-4 py-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 font-bold text-xs flex flex-col items-center gap-0.5 cursor-default shadow-[0_0_15px_rgba(34,211,238,0.1)]">
-                          <span>{specsLabel}</span>
-                          {batteryText && <span className="text-[10px] opacity-80">{batteryText}</span>}
-                        </div>
-                      ) : (
-                        <Link
-                          key={v.id}
-                          href={`/products/${v.slug}`}
-                          className="px-4 py-2.5 rounded-2xl bg-white/[0.02] border border-white/5 text-white/70 hover:bg-white/5 hover:text-white hover:border-white/10 transition-all duration-300 font-bold text-xs flex flex-col items-center gap-0.5"
-                        >
-                          <span>{specsLabel}</span>
-                          {batteryText && <span className="text-[10px] opacity-60">{batteryText}</span>}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* TradeLine-style Tabs Selector */}
-            {product.category === 'iphone' && (
-              <div className="mt-6 border-b border-white/10 flex gap-6 text-sm font-bold">
-                <button
-                  onClick={() => setActiveTab('specs')}
-                  className={`pb-3 transition-colors relative ${activeTab === 'specs' ? 'text-[var(--neon-cyan)]' : 'text-gray-400 hover:text-white'}`}
-                >
-                  مواصفات الجهاز
-                  {activeTab === 'specs' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--neon-cyan)] rounded-full animate-pulse" />}
-                </button>
-                <button
-                  onClick={() => setActiveTab('trade')}
-                  className={`pb-3 transition-colors relative ${activeTab === 'trade' ? 'text-[var(--neon-cyan)]' : 'text-gray-400 hover:text-white'}`}
-                >
-                  استبدل بجهازي القديم 🔄
-                  {activeTab === 'trade' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--neon-cyan)] rounded-full animate-pulse" />}
-                </button>
-              </div>
-            )}
-
-
-            {/* Tabs Content */}
-            <div className="mt-6">
-              {product.category !== 'iphone' || activeTab === 'specs' ? (
-                <div className="grid gap-3 sm:grid-cols-2 text-sm bg-white/[0.02] rounded-3xl p-5 border border-white/5">
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الموديل:</span>
-                    <span className="text-white font-bold">{product.device_model || product.model || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">السعة:</span>
-                    <span className="text-white font-bold">{product.storage_size || product.storage || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">اللون:</span>
-                    <span className="text-white font-bold">{product.color || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الحالة:</span>
-                    <span className="text-white font-bold">{getConditionLabel(product.condition)}</span>
-                  </div>
-                  {typeof product.battery_health === 'number' && product.battery_health > 0 ? (
-                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                      <span className="text-gray-400 font-semibold w-24">صحة البطارية:</span>
-                      <span className="text-emerald-400 font-bold">{product.battery_health}%</span>
-                    </div>
-                  ) : null}
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الشبكة:</span>
-                    <span className="text-white font-bold">{product.network === 'unlocked' ? 'مفتوح على كل الشبكات' : product.network || '—'}</span>
-                  </div>
-                  <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.01] border border-white/5">
-                    <span className="text-gray-400 font-semibold w-24">الضمان:</span>
-                    <span className="text-white font-bold">{product.warranty_days ? `${product.warranty_days} يوم` : 'ضمان سنة كاملة ضد عيوب الصناعة'}</span>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleTradeSubmit} className="bg-gradient-to-br from-orange-500/10 via-transparent to-transparent rounded-3xl p-6 border border-orange-500/15 flex flex-col gap-5">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl animate-bounce">🔄</span>
-                    <div className="flex flex-col">
-                      <span className="text-base font-black text-orange-300 leading-tight">استبدال جهازك القديم فوريًا</span>
-                      <span className="text-xs text-gray-400">ادخل بيانات جهازك القديم للاستبدال مع الهاتف الذي تتصفحه الآن</span>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2 text-right">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                        📱 اسم وموديل جهازك القديم *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={oldDevice}
-                        onChange={(e) => setOldDevice(e.target.value)}
-                        placeholder="مثال: iPhone 13 Pro Max"
-                        className="bg-white/[0.02] border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all duration-300 text-right"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                        💾 سعة التخزين الحالي القديم *
-                      </label>
-                      <select
-                        value={oldStorage}
-                        onChange={(e) => setOldStorage(e.target.value)}
-                        className="bg-[#0f141c] border border-white/10 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all duration-300 text-right"
-                      >
-                        <option value="64GB">64 جيجابايت</option>
-                        <option value="128GB">128 جيجابايت</option>
-                        <option value="256GB">256 جيجابايت</option>
-                        <option value="512GB">512 جيجابايت</option>
-                        <option value="1TB">1 تيرا بايت</option>
-                      </select>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                        🔋 نسبة صحة البطارية % (اختياري)
-                      </label>
-                      <input
-                        type="text"
-                        value={oldBattery}
-                        onChange={(e) => setOldBattery(e.target.value)}
-                        placeholder="مثال: 85"
-                        className="bg-white/[0.02] border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all duration-300 text-right"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                        👤 اسمك الكريم (اختياري)
-                      </label>
-                      <input
-                        type="text"
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="مثال: أحمد محمد"
-                        className="bg-white/[0.02] border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all duration-300 text-right"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5 text-right">
-                    <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                      📞 رقم هاتف للتواصل (اختياري)
-                    </label>
-                    <input
-                      type="tel"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="مثال: 01111222333"
-                      className="bg-white/[0.02] border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all duration-300 text-right"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1.5 text-right">
-                    <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                      ✨ حالة جهازك الحالي القديم *
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                      {conditionOptions.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setOldCondition(opt.value)}
-                          className={`p-3 rounded-2xl border text-center transition-all duration-300 text-xs font-semibold flex items-center justify-center ${
-                            oldCondition === opt.value
-                              ? 'bg-orange-500/10 border-orange-500 text-orange-300 shadow-[0_0_15px_rgba(249,115,22,0.15)] font-bold scale-[1.02]'
-                              : 'bg-white/[0.01] border-white/5 text-gray-400 hover:bg-white/5 hover:text-white'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-4 text-center font-black text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 rounded-2xl shadow-[0_4px_25px_rgba(249,115,22,0.25)] transition duration-300 hover:-translate-y-0.5 text-sm flex items-center justify-center gap-2"
-                  >
-                    أرسل طلب الاستبدال لـ بوكس ستور عبر واتساب 🔄
-                  </button>
-                </form>
-              )}
-            </div>
-
-            <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
-              {product.price_on_inquiry || product.price === null ? (
-                <div className="text-2xl font-black text-[var(--neon-cyan)]">اسأل على السعر</div>
-              ) : (
-                <div className="flex items-end gap-3">
-                  <div className="text-4xl font-black text-[var(--neon-cyan)]">{product.price.toLocaleString('ar-EG')} جنيه</div>
-                  {product.original_price ? <div className="pb-1 text-lg text-gray-500 line-through">{product.original_price.toLocaleString('ar-EG')} جنيه</div> : null}
-                </div>
-              )}
-              <div className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-bold ${product.in_stock ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                {product.in_stock ? 'متاح الآن' : 'غير متاح حاليًا'}
-              </div>
-            </div>
-
-            <div className="mt-8 grid gap-3 md:grid-cols-2">
-              <a
-                href={buildWhatsAppUrl(product)}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-2xl bg-gradient-to-r from-[#25D366] to-[#128C7E] px-5 py-4 text-center font-black text-white shadow-[0_0_30px_rgba(37,211,102,0.25)] transition hover:-translate-y-0.5"
-              >
-                اسأل بوكس على واتساب
-              </a>
-              <button
-                onClick={() => router.push('/products')}
-                className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-center font-bold text-white transition hover:bg-white/10"
-              >
-                شوف باقي المنتجات
-              </button>
-            </div>
-          </section>
+      <div className="boox-product-layout">
+        <div className="boox-product-visual-column">
+          <ProductGallery key={product.id} images={images} productName={product.name} />
+          <div className="boox-product-gallery-note"><span>✦</span> اسحب الصورة بإيدك أو لفّها بالماوس وشوف التفاصيل</div>
         </div>
 
-        {/* Other Products Section */}
-        {otherProducts.length > 0 && (
-          <section className="mt-16 border-t border-white/10 pt-16" dir="rtl">
-            <div className="mb-8 flex items-center justify-between">
-              <h2 className="text-2xl md:text-3xl font-black text-white relative pr-4">
-                <span className="absolute right-0 top-0 bottom-0 w-1 bg-cyan-400 rounded-full" />
-                منتجات أخرى قد تعجبك 👀
-              </h2>
-              <Link
-                href="/products"
-                className="text-xs font-bold text-cyan-400 hover:underline hover:text-cyan-300 transition-colors"
-              >
-                عرض كل المنتجات ←
-              </Link>
-            </div>
+        <section className="boox-product-info">
+          <div className="boox-product-labels">
+            {product.category_name_ar && <span className="boox-product-category">{product.category_name_ar}</span>}
+            <span className="boox-product-condition">{getConditionLabel(product.condition)}</span>
+            <span className={'boox-product-stock ' + (available ? 'is-available' : 'is-unavailable')}>
+              <span />{available ? 'متاح حالياً' : 'غير متاح حالياً'}
+            </span>
+          </div>
 
-            <div className="products-grid">
-              {otherProducts.map((p, idx) => (
-                <ProductCard key={p.id} p={p} index={idx} />
-              ))}
+          <h1 className="boox-product-title">{product.name}</h1>
+          {shortDescription && <p className="boox-product-description">{shortDescription}</p>}
+
+          <div className="boox-product-price-panel">
+            {price !== null ? (
+              <>
+                <div className="boox-product-price-row">
+                  <strong>{formatPrice(price)}</strong>
+                  {product.original_price && product.original_price > price && <del>{formatPrice(product.original_price)}</del>}
+                  {discount > 0 && <span className="boox-product-discount">وفر {discount}%</span>}
+                </div>
+                <p>السعر واضح قبل الطلب — من غير مفاجآت</p>
+              </>
+            ) : (
+              <>
+                <strong className="boox-product-ask-price">اسأل بوكس على السعر</strong>
+                <p>ابعتلنا وهنرد عليك بأحدث سعر وتفاصيل الحالة</p>
+              </>
+            )}
+          </div>
+
+          {variants.length > 0 && (
+            <div className="boox-product-variants">
+              <div className="boox-product-section-heading"><h2>اختار النسخة اللي تناسبك</h2><span>{variants.length + 1} اختيار</span></div>
+              <div className="boox-product-variant-list">
+                <span className="boox-product-variant is-selected">
+                  {product.color || 'اللون الحالي'} · {product.storage_size || product.storage || 'السعة الحالية'}
+                  {typeof product.battery_health === 'number' ? ' · بطارية ' + product.battery_health + '%' : ''}
+                </span>
+                {variants.map((variant) => (
+                  <Link key={variant.id} href={getStoreProductHref(variant)} className="boox-product-variant">
+                    {variant.color || 'لون'} · {variant.storage_size || variant.storage || 'سعة'}
+                    {typeof variant.battery_health === 'number' ? ' · بطارية ' + variant.battery_health + '%' : ''}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </section>
+          )}
+
+          <div className="boox-product-key-specs">
+            <div className="boox-product-section-heading"><h2>المهم تعرفه</h2><span>على السريع</span></div>
+            <div className="boox-product-spec-grid">
+              {specs.slice(0, 6).map((item) => {
+                const Icon = item.icon
+                return (
+                  <div className="boox-product-spec" key={item.label}>
+                    <span className="boox-product-spec-icon"><Icon size={17} /></span>
+                    <span className="boox-product-spec-copy"><small>{item.label}</small><strong>{item.value}</strong></span>
+                  </div>
+                )
+              })}
+              {warranty && <div className="boox-product-spec"><span className="boox-product-spec-icon"><ShieldCheck size={17} /></span><span className="boox-product-spec-copy"><small>الضمان</small><strong>{warranty}</strong></span></div>}
+              {product.region && <div className="boox-product-spec"><span className="boox-product-spec-icon"><PackageCheck size={17} /></span><span className="boox-product-spec-copy"><small>النسخة</small><strong>{product.region}</strong></span></div>}
+            </div>
+          </div>
+
+          {Array.isArray(product.highlights) && product.highlights.length > 0 && (
+            <div className="boox-product-highlights">
+              {product.highlights.slice(0, 3).map((item, index) => <span key={index}><Check size={15} />{item}</span>)}
+            </div>
+          )}
+
+          <div className="boox-product-actions">
+            <div className="boox-product-desktop-buy">
+              {available && price !== null ? (
+                <AddToCartBtn product={product} />
+              ) : (
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="boox-product-whatsapp">
+                  <MessageCircle size={19} />{available ? 'اسأل بوكس عن السعر' : 'اسأل بوكس عن التوفر'}
+                </a>
+              )}
+            </div>
+            <div className="boox-product-secondary-actions">
+              <ShareButton title={product.name} text={'شوف ' + product.name + ' من بوكس ستور'} />
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="boox-product-ask-link"><MessageCircle size={16} />اسأل عن المنتج</a>
+              {product.category === 'iphone' && <Link href={'/trade?product=' + encodeURIComponent(product.slug) + '&name=' + encodeURIComponent(product.name)} className="boox-product-trade-link">بدّل جهازك القديم</Link>}
+            </div>
+          </div>
+
+          <div className="boox-product-trust-row">
+            {warranty && <span><ShieldCheck size={16} />ضمان {warranty}</span>}
+            <span><Truck size={16} />تفاصيل التوصيل مع فريقنا</span>
+            <span><Check size={16} />بيانات المنتج المعروضة</span>
+          </div>
+        </section>
+      </div>
+
+      {similar.length > 0 && (
+        <section className="boox-product-related">
+          <div className="boox-product-section-heading">
+            <div><small>ممكن يعجبك كمان</small><h2>اختيارات تانية من بوكس</h2></div>
+            <Link href="/products">شوف كل المنتجات <ArrowRight size={15} /></Link>
+          </div>
+          <div className="boox-product-related-grid">
+            {similar.map((item) => <ProductCard key={item.id} p={item} />)}
+          </div>
+        </section>
+      )}
+
+      <div className="boox-product-mobile-dock">
+        <div className="boox-product-mobile-price"><small>{price !== null ? 'سعر المنتج' : 'السعر'}</small><strong>{price !== null ? formatPrice(price) : 'اسأل بوكس'}</strong></div>
+        {available && price !== null ? (
+          <AddToCartBtn product={product} />
+        ) : (
+          <a href={whatsappUrl} target="_blank" rel="noreferrer" className="boox-product-whatsapp"><MessageCircle size={18} />اسأل بوكس</a>
         )}
       </div>
-    </div>
+    </main>
   )
 }

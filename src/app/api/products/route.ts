@@ -58,6 +58,11 @@ export async function GET(request: NextRequest) {
       where.raw('is_available = true').raw('is_visible = true')
     }
     const category = searchParams.get('category')
+    const model = searchParams.get('model')?.trim() ?? ''
+    if (model.length > 120) {
+      return jsonError('قيمة الموديل طويلة أكثر من اللازم', 400)
+    }
+    if (model) where.eq('model', model)
     if (category) where.eq('category', category)
     if (ids.length > 0) where.in('id', ids)
     if (condition.length === 1) where.eq('condition', condition[0])
