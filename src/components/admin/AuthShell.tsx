@@ -21,7 +21,7 @@ export default function AuthShell({
   return (
     <main
       dir="rtl"
-      className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[#0C0E13] px-4 py-10 sm:px-6"
+      className="adm-auth relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[#0C0E13] px-4 py-10 sm:px-6"
       style={{ fontFamily: 'var(--font-body), system-ui, sans-serif' }}
     >
       {/* Calm colour wash */}

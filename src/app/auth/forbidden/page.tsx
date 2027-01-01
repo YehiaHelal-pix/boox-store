@@ -1,8 +1,9 @@
 import Link from 'next/link'
+import '@/components/admin/admin-auth.css'
 
 export default function ForbiddenPage() {
   return (
-    <div className="min-h-screen bg-[#0C0E13] px-4 py-10" dir="rtl">
+    <div className="adm-auth min-h-screen bg-[#0C0E13] px-4 py-10" dir="rtl">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-xl items-center justify-center">
         <div className="w-full rounded-[32px] border border-red-500/20 bg-[#151922] p-8 text-center shadow-[0_0_50px_rgba(0,0,0,0.45)]">
           <p className="text-sm uppercase tracking-[0.35em] text-red-300">403</p>

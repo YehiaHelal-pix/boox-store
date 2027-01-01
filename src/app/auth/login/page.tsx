@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getAdminAuthState, sanitizeAdminNextPath } from '@/lib/auth/admin'
 import { LoginForm } from '@/app/auth/login/LoginForm'
+import '@/components/admin/admin-auth.css'
 
 interface LoginPageProps {
   searchParams: Promise<{
@@ -50,7 +51,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const topError = mapError(params.error)
 
   return (
-    <div className="min-h-screen bg-[#0C0E13] px-4 py-10" dir="rtl">
+    <div className="adm-auth min-h-screen bg-[#0C0E13] px-4 py-10" dir="rtl">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-6xl items-center justify-center gap-8 lg:grid lg:grid-cols-[minmax(0,1.2fr)_480px]">
         <div className="hidden rounded-[36px] border border-white/10 bg-[radial-gradient(circle_at_top,_rgba(138,123,196,0.16),_transparent_52%),linear-gradient(135deg,rgba(21,25,34,0.96),rgba(12,14,19,0.88))] p-10 lg:block">
           <p className="text-sm uppercase tracking-[0.35em] text-[var(--neon-cyan)]">Boox Store</p>

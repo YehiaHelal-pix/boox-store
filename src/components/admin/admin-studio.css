@@ -3,8 +3,9 @@
    white ink, muted blue-greys, desaturated violet/blue accents,
    neutral shadows (no neon glow, no coloured shadows), frosted
    glass, Arabic RTL, mobile-first (390px) then desktop.
-   Type: Alexandria headlines / IBM Plex Sans Arabic body, real
-   400-900 weights loaded by the admin app (and store gate) layout.
+   Type (owner choice 2027-01-01): Cairo headlines/buttons/large
+   numbers, Readex Pro body/labels/tables/inputs, real weights
+   loaded by the admin app layout via --font-headline/--font-body.
    SVG icons only.
    This file is unlayered and scoped under .admin-studio, so it wins
    over the store globals (imported into layer(base) by the admin
@@ -91,7 +92,7 @@
 .admin-studio > div > main { color: var(--adm-ink); padding: 20px 16px 56px; }
 @media (min-width: 768px) { .admin-studio > div > main { padding: 32px; } }
 @media (min-width: 1024px) { .admin-studio > div > main { padding: 40px; } }
-.admin-studio main :is(h1,h2,h3) { font-family: var(--font-headline), sans-serif; letter-spacing: 0; line-height: var(--adm-leading-title); }
+.admin-studio :is(h1,h2,h3,h4,h5,h6) { font-family: var(--font-headline), sans-serif; letter-spacing: 0; line-height: var(--adm-leading-title); }
 .admin-studio main h2 { font-size: var(--adm-text-card-title); font-weight: 700; }
 .admin-studio main h3 { font-size: var(--adm-text-section); font-weight: 700; }
 /* Calm the heavy utility weights/sizes used across admin pages:
@@ -107,6 +108,12 @@
 }
 .admin-studio main :is(button,a) { -webkit-tap-highlight-color: transparent; }
 .admin-studio main button { min-height: 48px; cursor: pointer; }
+.admin-studio button, .admin-studio .adm-nav-item, .admin-studio .admin-action b { font-family: var(--font-headline), sans-serif; }
+/* Large numbers are Cairo; small body-font text never exceeds
+   Readex Pro's real 700 ceiling (no faux-bold synthesis). */
+.admin-studio .adm-stat .font-black, .admin-studio main td.font-black { font-family: var(--font-headline), sans-serif; font-variant-numeric: tabular-nums; }
+.admin-studio header p.font-black { font-weight: 700; }
+.admin-studio :is(th, label).font-black { font-weight: 700; }
 .admin-studio main button:disabled { cursor: not-allowed; opacity: .55; }
 @media (hover: none) {
   /* Hover-revealed actions must stay reachable by touch. */
@@ -237,6 +244,7 @@
   border: 1px solid var(--adm-line) !important;
   background-color: rgba(255,255,255,.05) !important;
   border-radius: 16px;
+  font-family: var(--font-body), system-ui, sans-serif;
   font-size: 16px; /* prevents iOS focus zoom */
   line-height: 1.6;
   transition: border-color .18s, box-shadow .18s, background .18s;
@@ -273,7 +281,7 @@
   accent-color: var(--adm-violet-text); border-radius: 7px;
 }
 .admin-studio main input[type="color"] { min-height: 56px; padding: 6px; cursor: pointer; }
-.admin-studio main label { font-size: var(--adm-text-label); font-weight: 600; line-height: 1.75; }
+.admin-studio main label { font-family: var(--font-body), system-ui, sans-serif; font-size: var(--adm-text-label); font-weight: 600; line-height: 1.75; }
 .adm-check-row {
   min-height: 60px; border-radius: 16px !important;
   border: 1px solid var(--adm-line-soft) !important;
@@ -322,7 +330,7 @@
   backdrop-filter: blur(16px) saturate(1.05);
   -webkit-backdrop-filter: blur(16px) saturate(1.05);
 }
-.admin-studio main table { border-collapse: collapse; width: 100%; }
+.admin-studio main table { border-collapse: collapse; width: 100%; font-family: var(--font-body), system-ui, sans-serif; }
 .admin-studio main thead th {
   font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: var(--adm-muted);
   background: rgba(255,255,255,.03); white-space: nowrap;

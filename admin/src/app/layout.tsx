@@ -1,19 +1,21 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
+import { Cairo, Readex_Pro } from 'next/font/google'
 import './admin-globals.css'
 
-// Same brand fonts as the storefront: Alexandria headlines, IBM
-// Plex Sans Arabic body. Full real weight range the admin type
-// scale uses (600 semibold included) so the browser never has to
-// synthesise a missing weight.
-const alexandria = Alexandria({
+// Owner-chosen admin pairing (2027-01-01, after comparing live
+// specimens): Cairo for headlines, buttons and large metric
+// numbers; Readex Pro for body text, labels, tables and inputs.
+// Full real weight range the admin type scale uses (600 semibold
+// included) so the browser never has to synthesise a weight.
+// The storefront keeps its own Alexandria/IBM Plex pairing.
+const cairo = Cairo({
   subsets: ['arabic', 'latin'],
-  weight: ['500', '600', '700', '800', '900'],
+  weight: ['400', '600', '700', '800', '900'],
   display: 'swap',
   variable: '--font-headline',
 })
-const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
+const readexPro = Readex_Pro({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '600', '700'],
   display: 'swap',
@@ -35,7 +37,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl" data-theme="dark">
-      <body className={`${alexandria.variable} ${ibmPlexSansArabic.variable}`}>{children}</body>
+      <body className={`${cairo.variable} ${readexPro.variable}`}>{children}</body>
     </html>
   )
 }

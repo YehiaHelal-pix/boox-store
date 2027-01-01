@@ -106,6 +106,12 @@ input.adm-input:hover:not(:focus), textarea.adm-input:hover:not(:focus) {
 }
 @keyframes adm-spin { to { transform: rotate(360deg); } }
 
+/* Owner font pairing on auth surfaces too: Cairo headings/buttons,
+   Readex Pro body/labels/inputs (inherited from the shell). The
+   800 cap keeps font-black on a real Cairo weight. */
+.adm-auth :is(h1, h2, h3, h4, h5, h6), .adm-auth button { font-family: var(--font-headline), sans-serif; }
+.adm-auth .font-black { font-weight: 800; }
+
 @media (prefers-reduced-motion: reduce) {
   .adm-rise, .adm-glow-drift, .adm-spinner { animation: none; }
   .adm-btn-primary { transition: none; }
