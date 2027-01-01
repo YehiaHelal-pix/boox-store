@@ -218,10 +218,6 @@ CREATE INDEX IF NOT EXISTS idx_support_proposals_conversation_id
   ON public.support_proposals (conversation_id)
   WHERE conversation_id IS NOT NULL;
 
--- Account/address/session access path. 0008 owns the table definition.
-CREATE INDEX IF NOT EXISTS idx_customer_addresses_session_created
-  ON public.customer_addresses (session_id, created_at DESC, id DESC);
-
 -- Keep updated_at reliable for address edits.
 DROP TRIGGER IF EXISTS trg_customer_addresses_updated_at ON public.customer_addresses;
 CREATE TRIGGER trg_customer_addresses_updated_at
