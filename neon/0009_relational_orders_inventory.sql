@@ -1,0 +1,229 @@
+-- BOOX STORE 0009: relational order lines, idempotency and inventory ledger.
+-- Depends on 0001..0008. Apply to a reviewed Neon branch first.
+-- Additive only: existing order notes are retained for compatibility.
+-- No historical inventory movements are fabricated from current stock.
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS idempotency_key UUID,
+  ADD COLUMN IF NOT EXISTS subtotal_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS discount_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS coupon_code TEXT;
+
+-- Backfill structured order-level values from the first-line BOOX_ORDER_V1
+-- payload. Invalid/non-UUID keys are intentionally left NULL.
+WITH source_lines AS (
+  SELECT
+    id,
+    created_at,
+    substring(split_part(COALESCE(notes, ''), E'\n', 1)
+      FROM char_length('BOOX_ORDER_V1:') + 1) AS payload_text
+  FROM public.orders
+  WHERE notes LIKE 'BOOX_ORDER_V1:%'
+),
+parsed AS (
+  SELECT
+    id,
+    created_at,
+    CASE
+      WHEN payload_text IS JSON OBJECT THEN payload_text::jsonb
+      ELSE '{}'::jsonb
+    END AS payload
+  FROM source_lines
+),
+candidates AS (
+  SELECT
+    id,
+    created_at,
+    CASE
+      WHEN payload->>'idempotency_key' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      THEN (payload->>'idempotency_key')::uuid
+      ELSE NULL
+    END AS candidate_key,
+    CASE
+      WHEN payload->>'subtotal_cents' ~ '^[0-9]{1,15}$'
+      THEN (payload->>'subtotal_cents')::bigint
+      ELSE NULL
+    END AS subtotal_value,
+    CASE
+      WHEN payload->>'discount_cents' ~ '^[0-9]{1,15}$'
+      THEN (payload->>'discount_cents')::bigint
+      ELSE NULL
+    END AS discount_value,
+    CASE
+      WHEN payload->>'coupon_code' ~ '^[A-Z0-9_-]{3,32}$'
+      THEN payload->>'coupon_code'
+      ELSE NULL
+    END AS coupon_value
+  FROM parsed
+),
+ranked AS (
+  SELECT *,
+    row_number() OVER (
+      PARTITION BY candidate_key
+      ORDER BY created_at ASC, id ASC
+    ) AS key_rank
+  FROM candidates
+)
+UPDATE public.orders AS target
+SET
+  idempotency_key = CASE
+    WHEN ranked.candidate_key IS NOT NULL AND ranked.key_rank = 1
+    THEN ranked.candidate_key
+    ELSE target.idempotency_key
+  END,
+  subtotal_cents = COALESCE(target.subtotal_cents, ranked.subtotal_value),
+  discount_cents = COALESCE(target.discount_cents, ranked.discount_value),
+  coupon_code = COALESCE(target.coupon_code, ranked.coupon_value)
+FROM ranked
+WHERE target.id = ranked.id;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency_key_unique
+  ON public.orders (idempotency_key)
+  WHERE idempotency_key IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_orders_unpaid_reservation_expiry
+  ON public.orders (updated_at ASC, created_at ASC, id ASC)
+  WHERE status = 'pending'
+    AND payment_status IN ('not_submitted', 'rejected')
+    AND notes LIKE 'BOOX_ORDER_V1:%';
+
+-- Each order line is immutable purchase-time data; product_id is nullable
+-- so product deletion never destroys the commercial snapshot.
+CREATE TABLE IF NOT EXISTS public.order_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  line_number SMALLINT NOT NULL CHECK (line_number BETWEEN 1 AND 20),
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  product_name TEXT NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 240),
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
+  unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
+  line_total_cents BIGINT GENERATED ALWAYS AS (unit_price_cents * quantity) STORED,
+  product_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT order_items_order_line_unique UNIQUE (order_id, line_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order_line
+  ON public.order_items (order_id, line_number);
+CREATE INDEX IF NOT EXISTS idx_order_items_product
+  ON public.order_items (product_id)
+  WHERE product_id IS NOT NULL;
+
+-- Legacy order line backfill from the validated metadata already stored
+-- in notes. No order or note is deleted or rewritten.
+WITH source_lines AS (
+  SELECT
+    id AS order_id,
+    substring(split_part(COALESCE(notes, ''), E'\n', 1)
+      FROM char_length('BOOX_ORDER_V1:') + 1) AS payload_text
+  FROM public.orders
+  WHERE notes LIKE 'BOOX_ORDER_V1:%'
+),
+parsed AS (
+  SELECT
+    order_id,
+    CASE
+      WHEN payload_text IS JSON OBJECT THEN payload_text::jsonb
+      ELSE '{}'::jsonb
+    END AS payload
+  FROM source_lines
+),
+line_values AS (
+  SELECT
+    parsed.order_id,
+    item.ordinality::smallint AS line_number,
+    item.value->>'product_id' AS product_id_text,
+    item.value->>'product_name' AS product_name,
+    CASE
+      WHEN item.value->>'quantity' ~ '^[0-9]{1,3}$'
+      THEN (item.value->>'quantity')::integer
+      ELSE NULL
+    END AS quantity,
+    CASE
+      WHEN item.value->>'unit_price' ~ '^[0-9]{1,10}(\.[0-9]{1,2})?$'
+      THEN round((item.value->>'unit_price')::numeric * 100)::bigint
+      ELSE NULL
+    END AS unit_price_cents
+  FROM parsed
+  CROSS JOIN LATERAL jsonb_array_elements(
+    CASE
+      WHEN jsonb_typeof(parsed.payload->'items') = 'array'
+      THEN parsed.payload->'items'
+      ELSE '[]'::jsonb
+    END
+  ) WITH ORDINALITY AS item(value, ordinality)
+)
+INSERT INTO public.order_items
+  (order_id, line_number, product_id, product_name, quantity, unit_price_cents)
+SELECT
+  order_id,
+  line_number,
+  CASE
+    WHEN product_id_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    THEN product_id_text::uuid
+    ELSE NULL
+  END,
+  product_name,
+  quantity,
+  unit_price_cents
+FROM line_values
+WHERE line_number BETWEEN 1 AND 20
+  AND product_name IS NOT NULL
+  AND char_length(product_name) BETWEEN 1 AND 240
+  AND quantity BETWEEN 1 AND 100
+  AND unit_price_cents >= 0
+ON CONFLICT (order_id, line_number) DO NOTHING;
+
+-- A stock movement is the auditable delta, not a duplicate stock balance.
+-- event_id groups all product movements caused by one atomic business event.
+CREATE TABLE IF NOT EXISTS public.inventory_movements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL,
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  product_name TEXT NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 240),
+  movement_type TEXT NOT NULL
+    CHECK (movement_type IN ('reservation', 'release', 'adjustment', 'sale', 'return')),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  stock_before INTEGER NOT NULL CHECK (stock_before >= 0),
+  stock_after INTEGER NOT NULL CHECK (stock_after >= 0),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT inventory_movement_event_product_type_unique
+    UNIQUE (event_id, product_id, movement_type),
+  CONSTRAINT inventory_movement_delta_check CHECK (
+    (movement_type IN ('reservation', 'sale') AND stock_before - quantity = stock_after)
+    OR
+    (movement_type IN ('release', 'return') AND stock_before + quantity = stock_after)
+    OR
+    movement_type = 'adjustment'
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_product_created
+  ON public.inventory_movements (product_id, created_at DESC)
+  WHERE product_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_order_created
+  ON public.inventory_movements (order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_event
+  ON public.inventory_movements (event_id);
+
+-- Missing leading-key indexes for foreign-key maintenance and common joins.
+CREATE INDEX IF NOT EXISTS idx_admin_users_shop_id
+  ON public.admin_users (shop_id);
+CREATE INDEX IF NOT EXISTS idx_support_conversations_order_id
+  ON public.support_conversations (order_id)
+  WHERE order_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_support_proposals_conversation_id
+  ON public.support_proposals (conversation_id)
+  WHERE conversation_id IS NOT NULL;
+
+-- Account/address/session access path. 0008 owns the table definition.
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_session_created
+  ON public.customer_addresses (session_id, created_at DESC, id DESC);
+
+-- Keep updated_at reliable for address edits.
+DROP TRIGGER IF EXISTS trg_customer_addresses_updated_at ON public.customer_addresses;
+CREATE TRIGGER trg_customer_addresses_updated_at
+  BEFORE UPDATE ON public.customer_addresses
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
