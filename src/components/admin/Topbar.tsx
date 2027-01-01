@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Bell, Search, Menu, ChevronDown, ExternalLink, Command, Package, MessageSquareText, Shapes, TicketPercent, PanelsTopLeft, WalletCards } from 'lucide-react'
 
@@ -27,6 +27,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const title = useMemo(() => pageNames[pathname] || (pathname.startsWith('/admin/products/') ? 'تحرير المنتج' : 'إدارة المتجر'), [pathname])
   const results = destinations.filter(item => (item.label + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
 
@@ -40,6 +41,23 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   }, [])
 
   useEffect(() => { setQuery(''); setFocused(false) }, [pathname])
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setFocused(true)
+        searchInputRef.current?.focus()
+      }
+      if (event.key === 'Escape' && document.activeElement === searchInputRef.current) {
+        setQuery('')
+        setFocused(false)
+        searchInputRef.current?.blur()
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   function navigateFirst(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter' && results[0]) { event.preventDefault(); router.push(results[0].href); setQuery(''); setFocused(false) }
@@ -56,7 +74,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         </div>
         <div className="relative hidden w-full max-w-[390px] md:block">
           <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input value={query} onChange={event => { setQuery(event.target.value); setFocused(true) }} onFocus={() => setFocused(true)} onBlur={() => window.setTimeout(() => setFocused(false), 140)} onKeyDown={navigateFirst} placeholder="ابحث عن قسم أو إجراء..." aria-label="البحث في لوحة الإدارة" className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.025] pr-10 pl-14 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/30 focus:bg-white/[0.04]" />
+          <input ref={searchInputRef} role="combobox" aria-autocomplete="list" aria-expanded={focused && Boolean(query.trim())} value={query} onChange={event => { setQuery(event.target.value); setFocused(true) }} onFocus={() => setFocused(true)} onBlur={() => window.setTimeout(() => setFocused(false), 140)} onKeyDown={navigateFirst} placeholder="ابحث عن قسم أو إجراء..." aria-label="البحث في لوحة الإدارة" className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.025] pr-10 pl-14 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/30 focus:bg-white/[0.04]" />
           <kbd className="pointer-events-none absolute left-3 top-1/2 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-600">Enter</kbd>
           {focused && query.trim() && <div className="absolute inset-x-0 top-[calc(100%+9px)] overflow-hidden rounded-2xl border border-white/10 bg-[#101722] p-1.5 shadow-2xl">{results.length ? results.map(item => { const Icon = item.icon; return <button type="button" key={item.href} onMouseDown={event => event.preventDefault()} onClick={() => router.push(item.href)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-xs font-semibold text-slate-300 hover:bg-white/[0.055] hover:text-white"><Icon size={15} className="text-cyan-300" />{item.label}</button> }) : <p className="px-3 py-3 text-xs text-slate-500">لا توجد نتائج مطابقة.</p>}</div>}
         </div>
