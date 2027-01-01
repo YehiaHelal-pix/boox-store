@@ -472,7 +472,7 @@ export async function updateOrderStatusTransaction(
           [
             inventoryEventId,
             previous.id,
-            line.product_id,
+            productId,
             product.name || line.product_name,
             line.quantity,
             before,
@@ -490,7 +490,11 @@ export async function updateOrderStatusTransaction(
       }
 
       for (const line of inventoryLines) {
-        const product = inventory.get(line.product_id)
+        const productId = line.product_id
+        if (!productId) {
+          throw new OrderServiceError('لا يمكن إعادة تفعيل الطلب لعدم توفر تفاصيل مخزون موثوقة.', 409)
+        }
+        const product = inventory.get(productId)
         if (!product) throw new OrderServiceError('أحد المنتجات لم يعد موجوداً.', 409)
         const current = toAvailableStock(product.stock_quantity, product.in_stock)
         if (
@@ -506,7 +510,7 @@ export async function updateOrderStatusTransaction(
           `UPDATE public.products
            SET stock_quantity = $2, in_stock = $3, updated_at = now()
            WHERE id = $1`,
-          [line.product_id, remaining, remaining > 0],
+          [productId, remaining, remaining > 0],
         )
         await client.query(
           `INSERT INTO public.inventory_movements
