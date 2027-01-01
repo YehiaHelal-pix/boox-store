@@ -74,3 +74,44 @@ process.stdout.write('PASS closed conversations display a terminal state and off
 process.stdout.write('PASS failed restores preserve the old id until the customer explicitly starts over\n')
 process.stdout.write('PASS a 409 close race refreshes canonical conversation status\n')
 process.stdout.write('PASS malformed API conversation status is rejected instead of defaulting to active\n')
+
+const customerRoute = read('src/app/api/support/chat/route.ts')
+const lifecycleQueries = read('src/lib/support/queries.ts')
+
+const beginCustomerTurn = extractFunction(
+  lifecycleQueries,
+  'beginCustomerSupportTurn',
+  'export type AssistantSupportTurnCompletion',
+)
+assert.match(beginCustomerTurn, /client\.query\('BEGIN'\)/)
+assert.match(beginCustomerTurn, /support_conversations WHERE id = \$1 FOR UPDATE/)
+assert.match(beginCustomerTurn, /conversation\.customer_phone !== input\.customer_phone/)
+assert.match(beginCustomerTurn, /conversation\.status === 'closed'/)
+assert.match(beginCustomerTurn, /INSERT INTO public\.support_messages[\s\S]*'customer'/)
+assert.match(beginCustomerTurn, /conversation\.status === 'handed_off'/)
+assert.match(beginCustomerTurn, /client\.query\('COMMIT'\)/)
+
+const completeAssistantTurn = extractFunction(
+  lifecycleQueries,
+  'completeAssistantSupportTurn',
+  'export async function listMessagePage',
+)
+assert.match(completeAssistantTurn, /support_conversations WHERE id = \$1 FOR UPDATE/)
+assert.match(completeAssistantTurn, /conversation\.status === 'closed'/)
+assert.match(completeAssistantTurn, /conversation\.status === 'handed_off'/)
+assert.match(completeAssistantTurn, /INSERT INTO public\.support_messages[\s\S]*input\.reply/)
+assert.match(completeAssistantTurn, /INSERT INTO public\.support_handoffs/)
+assert.match(completeAssistantTurn, /SET status = 'handed_off'/)
+assert.match(completeAssistantTurn, /client\.query\('COMMIT'\)/)
+
+assert.match(customerRoute, /beginCustomerSupportTurn\(/)
+assert.match(customerRoute, /completeAssistantSupportTurn\(/)
+assert.match(customerRoute, /completion\.kind === 'closed'/)
+assert.doesNotMatch(customerRoute, /\baddMessage\(/)
+assert.doesNotMatch(customerRoute, /createHandoff\(/)
+assert.doesNotMatch(customerRoute, /updateConversationStatus\(/)
+assert.doesNotMatch(customerRoute, /updateRowById\(/)
+
+process.stdout.write('PASS customer message insert rechecks ownership and status under row lock\n')
+process.stdout.write('PASS assistant completion cannot overwrite human takeover or reopen a closed thread\n')
+process.stdout.write('PASS customer chat route no longer performs unguarded lifecycle writes\n')

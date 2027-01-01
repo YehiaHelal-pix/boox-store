@@ -324,6 +324,191 @@ export async function addAdminReplyToOpenConversation(input: {
   }
 }
 
+export type CustomerSupportTurnStart =
+  | { kind: 'not_found' }
+  | { kind: 'phone_mismatch' }
+  | { kind: 'closed' }
+  | {
+      kind: 'active' | 'handed_off'
+      conversation: SupportConversation
+      history: SupportMessage[]
+    }
+
+/**
+ * Serializes a customer message against admin replies and closure.
+ * The conversation row is locked before history is read or any message
+ * is inserted. A closed thread therefore never receives a new customer
+ * message; a handed-off thread records its acknowledgement atomically.
+ */
+export async function beginCustomerSupportTurn(input: {
+  conversation_id: string
+  customer_phone: string
+  body: string
+  language: SupportLanguage
+  awaiting_admin_acknowledgement: string
+}): Promise<CustomerSupportTurnStart> {
+  const client = await getPool().connect()
+  try {
+    await client.query('BEGIN')
+    const conversationResult = await client.query<SupportConversation>(
+      `SELECT * FROM public.support_conversations WHERE id = $1 FOR UPDATE`,
+      [input.conversation_id],
+    )
+    const conversation = conversationResult.rows[0]
+    if (!conversation) {
+      await client.query('ROLLBACK')
+      return { kind: 'not_found' }
+    }
+    if (conversation.customer_phone !== input.customer_phone) {
+      await client.query('ROLLBACK')
+      return { kind: 'phone_mismatch' }
+    }
+    if (conversation.status === 'closed') {
+      await client.query('ROLLBACK')
+      return { kind: 'closed' }
+    }
+
+    const historyResult = await client.query<SupportMessage>(
+      `SELECT * FROM public.support_messages
+        WHERE conversation_id = $1
+        ORDER BY created_at DESC
+        LIMIT 50`,
+      [input.conversation_id],
+    )
+
+    const customerMessageResult = await client.query<SupportMessage>(
+      `INSERT INTO public.support_messages
+         (conversation_id, role, body, source)
+       VALUES ($1, 'customer', $2, 'customer')
+       RETURNING *`,
+      [input.conversation_id, input.body],
+    )
+    if (!customerMessageResult.rows[0]) throw new Error('تعذر حفظ رسالة العميل')
+
+    if (conversation.status === 'handed_off') {
+      await client.query(
+        `INSERT INTO public.support_messages
+           (conversation_id, role, body, source, source_ref)
+         VALUES ($1, 'system', $2, 'rule', 'awaiting_admin')`,
+        [input.conversation_id, input.awaiting_admin_acknowledgement],
+      )
+    }
+
+    await client.query(
+      `UPDATE public.support_conversations
+          SET language = $2, updated_at = now()
+        WHERE id = $1`,
+      [input.conversation_id, input.language],
+    )
+
+    await client.query('COMMIT')
+    return {
+      kind: conversation.status,
+      conversation: { ...conversation, language: input.language },
+      history: historyResult.rows.reverse(),
+    }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+export type AssistantSupportTurnCompletion =
+  | { kind: 'not_found' }
+  | { kind: 'closed' }
+  | { kind: 'handed_off' }
+  | { kind: 'saved'; status: 'active' | 'handed_off' }
+
+/**
+ * Persists the assistant answer only if the thread is still active.
+ * If an employee took over while the model was answering, the assistant
+ * stores only the waiting acknowledgement. If the thread was closed,
+ * it stores nothing and cannot change the terminal status.
+ */
+export async function completeAssistantSupportTurn(input: {
+  conversation_id: string
+  language: SupportLanguage
+  reply: string
+  source: SupportMessageSource
+  source_ref: string | null
+  handoff_reason: string | null
+  awaiting_admin_acknowledgement: string
+}): Promise<AssistantSupportTurnCompletion> {
+  const client = await getPool().connect()
+  try {
+    await client.query('BEGIN')
+    const conversationResult = await client.query<SupportConversation>(
+      `SELECT * FROM public.support_conversations WHERE id = $1 FOR UPDATE`,
+      [input.conversation_id],
+    )
+    const conversation = conversationResult.rows[0]
+    if (!conversation) {
+      await client.query('ROLLBACK')
+      return { kind: 'not_found' }
+    }
+    if (conversation.status === 'closed') {
+      await client.query('ROLLBACK')
+      return { kind: 'closed' }
+    }
+
+    if (conversation.status === 'handed_off') {
+      await client.query(
+        `INSERT INTO public.support_messages
+           (conversation_id, role, body, source, source_ref)
+         VALUES ($1, 'system', $2, 'rule', 'awaiting_admin')`,
+        [input.conversation_id, input.awaiting_admin_acknowledgement],
+      )
+      await client.query(
+        `UPDATE public.support_conversations SET updated_at = now() WHERE id = $1`,
+        [input.conversation_id],
+      )
+      await client.query('COMMIT')
+      return { kind: 'handed_off' }
+    }
+
+    const assistantMessageResult = await client.query<SupportMessage>(
+      `INSERT INTO public.support_messages
+         (conversation_id, role, body, source, source_ref)
+       VALUES ($1, 'system', $2, $3, $4)
+       RETURNING *`,
+      [input.conversation_id, input.reply, input.source, input.source_ref],
+    )
+    if (!assistantMessageResult.rows[0]) throw new Error('تعذر حفظ رد المساعد')
+
+    if (input.handoff_reason !== null) {
+      await client.query(
+        `INSERT INTO public.support_handoffs (conversation_id, reason, admin_id)
+         VALUES ($1, $2, NULL)`,
+        [input.conversation_id, input.handoff_reason],
+      )
+      await client.query(
+        `UPDATE public.support_conversations
+            SET status = 'handed_off', language = $2, updated_at = now()
+          WHERE id = $1`,
+        [input.conversation_id, input.language],
+      )
+      await client.query('COMMIT')
+      return { kind: 'saved', status: 'handed_off' }
+    }
+
+    await client.query(
+      `UPDATE public.support_conversations
+          SET language = $2, updated_at = now()
+        WHERE id = $1`,
+      [input.conversation_id, input.language],
+    )
+    await client.query('COMMIT')
+    return { kind: 'saved', status: 'active' }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 export interface MessagePage {
   /** Oldest first within the page. */
   messages: SupportMessage[]

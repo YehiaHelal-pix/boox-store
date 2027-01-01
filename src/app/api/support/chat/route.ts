@@ -16,16 +16,12 @@ import { answer } from '@/lib/support/brain'
 import { detectLanguage, normalizeDigits } from '@/lib/support/normalize'
 import { isValidPhone, normalizePhone } from '@/lib/products'
 import {
-  addMessage,
+  beginCustomerSupportTurn,
+  completeAssistantSupportTurn,
   createConversation,
-  createHandoff,
   getConversationById,
-  listMessagePage,
   recordUnmatchedPhrase,
-  updateConversationStatus,
-  CONVERSATION_WRITE_COLUMNS,
 } from '@/lib/support/queries'
-import { updateRowById } from '@/lib/sql-helpers'
 import {
   parseChatPost,
   ValidationError,
@@ -89,73 +85,77 @@ export async function POST(request: NextRequest) {
       if (!conversation) return jsonError('تعذر إنشاء المحادثة', 500)
     }
 
-    // Preserve the conversation language for numeric-only follow-ups such
-    // as a storage value or an order reference.
+    // Preserve the conversation language for numeric-only follow-ups.
     language = detectLanguage(input.message, input.language ?? conversation.language)
-    const conversationPhone = conversation.customer_phone
 
-    // The brain sees the conversation so far (latest page) — never the
-    // message that is being answered.
-    const { messages: history } = await listMessagePage(conversation.id, { limit: 50 })
-
-    const customerMessage = await addMessage({
+    // Insert the customer message while holding the conversation row lock.
+    // The helper rechecks phone ownership and closed status to close the race
+    // between the initial lookup and this write.
+    const started = await beginCustomerSupportTurn({
       conversation_id: conversation.id,
-      role: 'customer',
+      customer_phone: conversation.customer_phone,
       body: input.message.trim(),
-      source: 'customer',
+      language,
+      awaiting_admin_acknowledgement: handoffReply(language),
     })
-    if (!customerMessage) return jsonError('تعذر حفظ الرسالة', 500)
 
-    // Handed off: the admin owns the thread. Acknowledge, do not answer.
-    if (conversation.status === 'handed_off') {
+    if (started.kind === 'not_found') return jsonError('المحادثة غير موجودة', 404)
+    if (started.kind === 'phone_mismatch') {
+      return jsonError('رقم الهاتف لا يطابق صاحب المحادثة', 403)
+    }
+    if (started.kind === 'closed') return jsonError('المحادثة مغلقة', 409)
+
+    const activeConversation = started.conversation
+    const conversationPhone = activeConversation.customer_phone
+
+    // A handed-off thread belongs to the team. The acknowledgement and
+    // customer message were committed together by beginCustomerSupportTurn.
+    if (started.kind === 'handed_off') {
       const ack = handoffReply(language)
-      await addMessage({
-        conversation_id: conversation.id,
-        role: 'system',
-        body: ack,
-        source: 'rule',
-        source_ref: 'awaiting_admin',
-      })
       return NextResponse.json({
-        conversation_id: conversation.id,
+        conversation_id: activeConversation.id,
         reply: ack,
         intent: null,
         action: 'awaiting_admin',
         handoff: true,
         handoff_reason: 'handed_off',
+        phone: conversationPhone,
       })
-    }
-
-    if (language !== conversation.language) {
-      await updateRowById<SupportConversation>(
-        'public.support_conversations',
-        { language },
-        CONVERSATION_WRITE_COLUMNS,
-        conversation.id,
-      )
     }
 
     const result = await answer(input.message, {
-      conversationId: conversation.id,
-      customerPhone: conversation.customer_phone,
+      conversationId: activeConversation.id,
+      customerPhone: activeConversation.customer_phone,
       language,
-      history,
+      history: started.history,
     })
 
-    await addMessage({
-      conversation_id: conversation.id,
-      role: 'system',
-      body: result.reply,
+    // The assistant may have taken long enough for an employee to reply
+    // or close the thread. Persist its answer only after a locked status
+    // check; never overwrite a human takeover or reopen a closed thread.
+    const completion = await completeAssistantSupportTurn({
+      conversation_id: activeConversation.id,
+      language,
+      reply: result.reply,
       source: result.source,
       source_ref: result.sourceRef,
+      handoff_reason: result.action === 'handoff' ? result.handoffReason : null,
+      awaiting_admin_acknowledgement: handoffReply(language),
     })
 
-    if (result.action === 'handoff' && result.handoffReason !== null) {
-      await createHandoff({
-        conversation_id: conversation.id,
-        reason: result.handoffReason,
+    if (completion.kind === 'not_found') return jsonError('المحادثة غير موجودة', 404)
+    if (completion.kind === 'closed') return jsonError('المحادثة مغلقة', 409)
+    if (completion.kind === 'handed_off') {
+      const ack = handoffReply(language)
+      return NextResponse.json({
+        conversation_id: activeConversation.id,
+        reply: ack,
+        intent: null,
+        action: 'awaiting_admin',
+        handoff: true,
+        handoff_reason: 'handed_off',
+        phone: conversationPhone,
       })
-      await updateConversationStatus(conversation.id, 'handed_off')
     }
 
     if (result.proposal !== null) {
@@ -163,7 +163,7 @@ export async function POST(request: NextRequest) {
         await recordUnmatchedPhrase({
           phrase: result.proposal.phrase,
           normalized_phrase: result.proposal.normalizedPhrase,
-          conversation_id: conversation.id,
+          conversation_id: activeConversation.id,
         })
       } catch (error) {
         // A proposal is telemetry, not the answer: log it and keep the
@@ -176,12 +176,12 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      conversation_id: conversation.id,
+      conversation_id: activeConversation.id,
       reply: result.reply,
       intent: result.intent,
       action: result.action,
-      handoff: result.action === 'handoff',
-      handoff_reason: result.handoffReason,
+      handoff: completion.status === 'handed_off',
+      handoff_reason: completion.status === 'handed_off' ? result.handoffReason : null,
       phone: conversationPhone,
     })
   } catch (error) {
