@@ -9,6 +9,7 @@ const address = read('neon/0008_customer_addresses.sql')
 const orders = read('neon/0009_relational_orders_inventory.sql')
 const access = read('neon/v2/0010_boox_app_new_tables_rls.sql')
 const commerce = read('neon/0011_commerce_operations.sql')
+const backoffice = read('neon/0012_backoffice_procurement_loyalty.sql')
 const health = read('neon/diagnostics/boox_commerce_operations_health.sql')
 const architecture = read('BOOX-COMMERCE-DATABASE-ARCHITECTURE.md')
 
@@ -28,18 +29,19 @@ const requiredTables = [
   'promotions', 'promotion_products', 'promotion_categories', 'coupons',
   'coupon_redemptions', 'payment_transactions', 'notification_outbox',
   'notification_attempts', 'shop_settings',
+  'suppliers', 'supplier_products', 'purchase_orders', 'purchase_order_lines', 'goods_receipts', 'goods_receipt_lines', 'supplier_invoices', 'supplier_invoice_lines', 'supplier_payments', 'supplier_payment_events', 'stock_transfers', 'stock_transfer_lines', 'stock_counts', 'stock_count_lines', 'payment_transaction_events', 'refund_events', 'cod_settlement_events', 'installment_application_events', 'installment_contract_events', 'warranty_claim_events', 'coupon_redemption_events', 'carrier_webhook_inbox', 'loyalty_programs', 'loyalty_accounts', 'loyalty_ledger', 'store_credit_accounts', 'store_credit_ledger', 'gift_cards', 'gift_card_transactions', 'customer_notification_preferences', 'customer_consents', 'shipment_packages'
 ]
 
 for (const table of requiredTables) {
-  assert.match(commerce, new RegExp('CREATE TABLE public\\.' + table + '\\s*\\('), 'missing table ' + table)
+  assert.match(commerce + '\\n' + backoffice, new RegExp('CREATE TABLE public\\.' + table + '\\s*\\('), 'missing table ' + table)
 }
 
 assert.match(address, /CREATE TABLE IF NOT EXISTS public\.customer_addresses/)
 assert.match(orders, /CREATE TABLE IF NOT EXISTS public\.order_items/)
 assert.match(orders, /CREATE TABLE IF NOT EXISTS public\.inventory_movements/)
 
-const sameShopForeignKeys = commerce.match(/ADD CONSTRAINT fk_[a-z0-9_]+_same_shop FOREIGN KEY \(shop_id,[a-z0-9_]+\) REFERENCES public\.[a-z0-9_]+\(shop_id,[a-z0-9_]+\)/g) ?? []
-assert.ok(sameShopForeignKeys.length >= 90, 'expected at least 90 composite same-shop FKs, found ' + sameShopForeignKeys.length)
+const sameShopForeignKeys = (commerce + '\\n' + backoffice).match(/ADD CONSTRAINT fk_[a-z0-9_]+_same_shop FOREIGN KEY \(shop_id,[a-z0-9_]+\) REFERENCES public\.[a-z0-9_]+\(shop_id,[a-z0-9_]+\)/g) ?? []
+assert.ok(sameShopForeignKeys.length >= 130, 'expected at least 90 composite same-shop FKs, found ' + sameShopForeignKeys.length)
 
 const tenantDefaultDrops = commerce.match(/ALTER TABLE public\.[a-z0-9_]+ ALTER COLUMN shop_id DROP DEFAULT;/g) ?? []
 assert.ok(tenantDefaultDrops.length >= 75, 'expected at least 75 tenant defaults to be removed, found ' + tenantDefaultDrops.length)
@@ -50,11 +52,11 @@ assert.match(commerce, /CREATE POLICY app_access ON public\.smart_invoice_data[\
 assert.match(commerce, /ALTER TABLE public\.admin_users ALTER COLUMN shop_id SET NOT NULL/)
 assert.match(commerce, /CREATE TABLE public\.shop_settings[\s\S]*?PRIMARY KEY \(shop_id,setting_key\)/)
 
-const indexNames = [...commerce.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+IF\s+NOT\s+EXISTS)?\s+([a-zA-Z0-9_]+)/g)].map((match) => match[1])
+const indexNames = [...(commerce + '\\n' + backoffice).matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+IF\s+NOT\s+EXISTS)?\s+([a-zA-Z0-9_]+)/g)].map((match) => match[1])
 assert.equal(new Set(indexNames).size, indexNames.length, 'duplicate index names are not allowed')
 
 for (const table of [
-  'order_items', 'inventory_movements', 'product_stock_movements', 'part_stock_movements',
+  'admin_activity_log', 'order_items', 'inventory_movements', 'product_stock_movements', 'part_stock_movements',
   'shipment_events', 'order_status_events', 'return_events', 'repair_diagnostics',
   'repair_status_events', 'trade_in_events', 'notification_attempts',
 ]) {
@@ -77,6 +79,9 @@ for (const statement of healthStatements) {
 
 assert.match(access, /customer_addresses_signed_session|customer_addresses/)
 assert.match(orders, /valid_orders AS/)
+for (const table of ['suppliers','purchase_orders','goods_receipts','stock_transfers','stock_counts','loyalty_ledger','store_credit_ledger','gift_card_transactions','customer_consents','payment_transaction_events','refund_events','cod_settlement_events','installment_application_events','installment_contract_events','warranty_claim_events','coupon_redemption_events','supplier_payment_events']) {
+  assert.match(backoffice, new RegExp('ALTER TABLE public\\.' + table + ' ENABLE ROW LEVEL SECURITY'))
+}
 
 console.log('Commerce database schema checks passed: ' +
   requiredTables.length + ' domain tables, ' + sameShopForeignKeys.length +
