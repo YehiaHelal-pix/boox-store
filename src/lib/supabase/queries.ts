@@ -206,12 +206,33 @@ export async function createLead(data: Partial<Lead>) {
 const ORDER_WITH_PRODUCT = `o.*,
   CASE WHEN p.id IS NULL THEN NULL
        ELSE jsonb_build_object('name', p.name, 'slug', p.slug)
-  END AS products`;
+  END AS products,
+  COALESCE(order_item_data.items, '[]'::jsonb) AS order_items`;
 const ORDER_FROM = `FROM public.orders o
-  LEFT JOIN public.products p ON p.id = o.product_id`;
+  LEFT JOIN public.products p ON p.id = o.product_id
+  LEFT JOIN LATERAL (
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'product_id', oi.product_id,
+        'product_name', oi.product_name,
+        'quantity', oi.quantity,
+        'unit_price_cents', oi.unit_price_cents,
+        'line_total_cents', oi.line_total_cents
+      ) ORDER BY oi.line_number
+    ) AS items
+    FROM public.order_items oi
+    WHERE oi.order_id = o.id
+  ) AS order_item_data ON true`;
 
 export type OrderWithProduct = OrderRow & {
   products?: { name: string; slug: string } | null;
+  order_items?: Array<{
+    product_id: string | null
+    product_name: string
+    quantity: number
+    unit_price_cents: number | string
+    line_total_cents: number | string
+  }> | null;
 };
 
 export async function listOrdersWithProduct() {
@@ -301,11 +322,18 @@ export async function getCustomerPaymentTracking(orderNumber: string, customerPh
       o.quantity,
       CASE
         WHEN p.name IS NOT NULL THEN p.name
+        WHEN item_summary.item_count > 1 THEN 'طلب متعدد المنتجات'
+        WHEN item_summary.item_count = 1 THEN item_summary.single_product_name
         WHEN o.product_id IS NULL AND o.notes LIKE 'BOOX_ORDER_V1:%' THEN 'طلب متعدد المنتجات'
         ELSE NULL
       END AS product_name
     FROM public.orders o
     LEFT JOIN public.products p ON p.id = o.product_id
+    LEFT JOIN LATERAL (
+      SELECT count(*)::integer AS item_count, min(product_name) AS single_product_name
+      FROM public.order_items
+      WHERE order_id = o.id
+    ) AS item_summary ON true
     WHERE o.order_number = $1 AND o.customer_phone = $2
   `, [orderNumber, customerPhone]);
 }
