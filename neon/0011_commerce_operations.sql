@@ -1337,7 +1337,98 @@ CREATE POLICY app_access ON public.notification_attempts FOR ALL TO boox_app USI
 
 REVOKE UPDATE, DELETE ON TABLE public.order_items, public.inventory_movements, public.product_stock_movements, public.part_stock_movements, public.shipment_events, public.order_status_events, public.return_events, public.repair_diagnostics, public.repair_status_events, public.trade_in_events, public.notification_attempts FROM boox_app;
 
+
+
+-- Fail-closed inserts: existing rows were backfilled above; every new row must carry
+-- an explicit authenticated shop_id. Never silently write new tenants into BOOX Store.
+ALTER TABLE public.admin_activity_log ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.admin_users ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.callback_requests ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.categories ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.cod_settlements ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.coupon_redemptions ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.coupons ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.customer_addresses ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.customer_profiles ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.customer_sessions ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.dashboard_stats ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.delivery_attempts ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.delivery_carriers ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.delivery_rate_cards ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.delivery_services ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.delivery_zones ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.filter_definitions ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.finance_providers ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.homepage_sections ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.installment_applications ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.installment_contracts ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.installment_documents ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.installment_programs ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.installment_schedule ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.inventory_locations ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.inventory_movements ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.leads ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.maintenance_requests ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.notification_attempts ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.notification_outbox ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.order_items ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.order_status_events ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.orders ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.otp_codes ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.part_stock_balances ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.part_stock_movements ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.payment_transactions ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.product_images ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.product_stock_balances ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.product_stock_movements ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.products ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.promotion_categories ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.promotion_products ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.promotions ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.rate_limit_buckets ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.refunds ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_diagnostics ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_job_parts ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_jobs ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_quote_lines ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_quotes ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_status_events ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.repair_work_logs ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.reservations ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.return_cases ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.return_events ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.return_items ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.service_parts ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.shipment_events ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.shipment_items ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.shipments ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.stock_reservations ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.store_locations ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.support_conversations ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.support_handoffs ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.support_knowledge ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.support_messages ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.support_proposals ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.trade_in_assessments ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.trade_in_credits ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.trade_in_events ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.trade_in_quotes ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.trade_requests ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.verified_otps ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.warranties ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.warranty_claims ALTER COLUMN shop_id DROP DEFAULT;
+ALTER TABLE public.warranty_policies ALTER COLUMN shop_id DROP DEFAULT;
+
+-- Composite tenant keys prevent cross-shop references even if a caller knows a foreign UUID.
+
+
+
 COMMENT ON COLUMN public.delivery_carriers.configuration IS 'Non-secret configuration only. Store API credentials in the deployment secret manager, never in this JSON.';
+COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private object-storage key only, document bytes must stay in private encrypted storage.';
+COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier, never store raw IMEI or serial values here.';
+COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
+COMMENT ON COLUMN public.payment_transactions.proof_object_key IS 'Private object-storage key only, never store a public receipt URL or file bytes.';
+ IS 'Non-secret configuration only. Store API credentials in the deployment secret manager, never in this JSON.';
 COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private object-storage key only, document bytes must stay in private encrypted storage.';
 COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier, never store raw IMEI or serial values here.';
 COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
