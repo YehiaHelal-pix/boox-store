@@ -1,5 +1,5 @@
 -- BOOX STORE 0009: relational order lines, idempotency and inventory ledger.
--- Depends on 0001..0008. Apply to a reviewed Neon branch first.
+-- Requires the core schema from 0001-0004 (products, orders, shop ownership and support tables).
 -- Additive only: existing order notes are retained for compatibility.
 -- No historical inventory movements are fabricated from current stock.
 
