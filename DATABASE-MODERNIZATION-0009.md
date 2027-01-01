@@ -1,6 +1,6 @@
 # BOOX STORE — Database Modernization 0008–0010
 
-**Status: prepared on `boox-store-2`; not applied to either Neon project. No live data was changed.**
+**Status: target selected by owner = `boox-store-v2`; 0008–0010 passed an isolated temporary-branch rehearsal and were discarded. Not applied to production. No live data was changed.**
 
 This document records the read-only audit, the database changes prepared in Git, the security boundary, and the conditions required before any migration can be run.
 
@@ -15,9 +15,9 @@ Two projects with materially different contents were discovered. They must not b
 
 Both were inspected read-only on PostgreSQL 18.7. The v2 project has `customer_profiles`, OTP tables, `rate_limit_buckets`, and a `boox_app` login role. The original project does not show the same security/runtime layout.
 
-The repository migration notes identify `still-grass-94993985` as the canonical project, but its inspected catalog has no products. The v2 project contains 48 products and a separate `boox_app` role; it is therefore a stronger candidate for the store dataset. **That does not prove it is the database used by the live Vercel deployment.**
+The repository migration notes identify `still-grass-94993985` as the historical project, but its inspected catalog has no products. On 2027-01-01 the owner explicitly selected `blue-fog-95735392` as the production database. Its default branch is named `production`, is Ready, and contains 48 products and a separate `boox_app` role. This is now the approved production target. **It still does not prove that the live Vercel deployment's `DATABASE_URL` points to it.**
 
-The current deployment's `DATABASE_URL` could not be independently mapped to either Neon project. A Vercel domain-to-project lookup for `booxstore.dev` was denied (HTTP 403), so production ownership was not inferred from the domain or project name. The true runtime database remains unconfirmed.
+The application code creates its PostgreSQL pool from `process.env.DATABASE_URL`; it does not assert the runtime database name or role. Vercel reports `booxstore.dev` as a verified domain and associates it with project ID `prj_QeP9psFA2g1J6PcaHZuaksMkBZi0`, but project lookup, deployment lookup, and environment-variable listing return not-found/forbidden through the connected Vercel account. The repository is also reported as not linked to a Vercel project. Therefore the deployed `DATABASE_URL` and connected role remain unverified. Do not infer that the website uses v2 from its public product catalogue alone.
 
 ## 2. Read-only audit findings
 
@@ -37,6 +37,7 @@ The current deployment's `DATABASE_URL` could not be independently mapped to eit
 - `boox_app` has explicit, table-specific grants. Default privileges inspected for the public schema do not automatically grant future tables to `boox_app`.
 - `admin_users.shop_id` already has a leading-key index, so the common migration's `IF NOT EXISTS` statement does not duplicate it. The support conversation/proposal foreign keys still lack a leading-key index.
 - `customer_addresses`, `order_items`, and `inventory_movements` do not exist yet.
+- The default `production` branch is currently not protected. The existing backup branch `backup-pre-0007-20270101` is also not protected. Both should be protected before a production rollout.
 
 These are snapshots of the inspected branches and counts at the audit time. They do not prove which database is bound to production.
 
@@ -103,25 +104,45 @@ The v2 project already has broad `app_access` policies on several existing table
 5. Customer-address API sets a session-local RLS context and scopes each read/write to the verified customer session.
 6. New schema types and CI regression checks cover the relational rows, idempotency lookup, inventory ledger, v2 grants/policies, and address API session context.
 
-## 7. Required rollout sequence
+## 7. Rehearsal and production baseline — 2027-01-01
+
+The owner-selected target was inspected again read-only:
+
+- Project `blue-fog-95735392`, branch `br-quiet-bird-bhi2ny7y` (`production`), database `neondb`, PostgreSQL 18.7, region `aws-eu-central-1`.
+- 48 products, 0 orders, 1 admin row, 0 customer sessions. The product table contains one inconsistent test row (`in_stock = true`, `stock_quantity = 0`); it was not changed.
+- `boox_app` exists and has `BYPASSRLS = false`; `neondb_owner` is the owner and has `BYPASSRLS = true`.
+- Production still has no `customer_addresses`, `order_items`, `inventory_movements`, or `orders.idempotency_key`.
+
+### Isolated rehearsal
+
+`0008_customer_addresses.sql`, `0009_relational_orders_inventory.sql`, and `0010_boox_app_new_tables_rls.sql` were executed in order through Neon's temporary migration branch, cloned from the selected production branch. All statements completed. Checks confirmed the three tables, `orders.idempotency_key`, RLS on each new table, and the expected table grants for `boox_app`. The `boox_app` role could read/insert the new order and movement tables and perform CRUD on addresses while retaining `BYPASSRLS = false`.
+
+A two-session RLS test inserted two synthetic customer sessions and two addresses on the temporary branch. With `app.customer_session_id` set to session A, the role saw only A's address; with session B, it saw only B's address; with no session context, it saw zero addresses. All synthetic test rows were deleted. The temporary migration branch was then discarded. A fresh read-only query confirmed production remained unchanged and the temporary branch was gone.
+
+### Existing recovery points
+
+- Existing manual snapshot: `snap-round-fog-bho8755e`, timestamp `2027-01-01T10:48:55Z`, size about 33.9 MB.
+- Existing child branch: `backup-pre-0007-20270101`, created from production at `2027-01-01T10:57:45Z`, size about 33.9 MB.
+- A new manual snapshot request was rejected because the project's snapshot limit is already reached. No snapshot was deleted and no existing recovery point was altered. The existing snapshot predates the backup branch; the backup branch is the later recovery point.
 
 Before running any migration:
 
-1. Confirm the Neon project ID actually used by the live Vercel `DATABASE_URL`. The candidate with 48 products is not proof of runtime binding.
-2. Confirm the target has the required base tables/columns, including `customer_sessions`, `orders.payment_status`, `admin_users.shop_id`, and support tables.
-3. Create/verify a restorable backup or isolated branch belonging to that exact project.
-4. Apply `0008_customer_addresses.sql`.
-5. Apply `0009_relational_orders_inventory.sql`.
-6. Only for `boox-store-v2`, apply `neon/v2/0010_boox_app_new_tables_rls.sql` after confirming the app connects as `boox_app` rather than `neondb_owner`.
-7. Verify schema, constraints, indexes, grants, RLS policies, and address session scoping.
-8. Run integration checks for create order, same-key retry, cancel once, reactivate once, unpaid expiry, product deletion with historical order lines, and movement-ledger reconciliation.
-9. Verify CI/preview first; production rollout is a separate approval.
+1. Obtain access to the Vercel project that owns `booxstore.dev` and inspect Production environment-variable metadata without revealing secret values. Confirm `DATABASE_URL` host/project and the connected database role. It must target `blue-fog-95735392` and use `boox_app`, not `neondb_owner`.
+2. Confirm stable production values for `SESSION_COOKIE_SECRET` (32+ characters), `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (32+ characters), and the required runtime settings. Do not paste secret values into chat.
+3. Protect the `production` branch and the recovery branch; verify the existing snapshot/branch recovery path. The snapshot quota must be resolved before creating another snapshot; do not delete an existing snapshot without explicit approval.
+4. Confirm the target still has the required base tables/columns, including `customer_sessions`, `orders.payment_status`, `admin_users.shop_id`, `public.set_updated_at()`, and support tables.
+5. Apply `0008_customer_addresses.sql`.
+6. Apply `0009_relational_orders_inventory.sql`.
+7. Only on this v2 project, apply `neon/v2/0010_boox_app_new_tables_rls.sql` after confirming the runtime uses `boox_app`.
+8. Verify schema, constraints, indexes, grants, RLS policies, and address session scoping.
+9. Run integration checks for create order, same-key retry, cancel once, reactivate once, unpaid expiry, product deletion with historical order lines, and movement-ledger reconciliation.
+10. Deploy and verify a preview against this target first; only then request separate explicit approval for production deployment and live migration.
 
 A successful TypeScript build does not prove a migration was applied or that the runtime role can access the new tables.
 
 ## 8. Read-only operational verification
 
-`neon/diagnostics/boox_store_post_migration_health.sql` is a post-migration report for the v2 schema. It checks database/role identity, expected tables, missing foreign-key indexes, RLS coverage and policy definitions, PUBLIC grants, product data anomalies, order/item total reconciliation, inventory movement deltas, duplicate default addresses, and table/index growth. It contains read-only SELECT statements and should be run after 0008, 0009, and v2/0010 on the confirmed target.
+`neon/diagnostics/boox_store_post_migration_health.sql` is a post-migration report for the v2 schema. It checks database/role identity, expected tables, missing foreign-key indexes, RLS coverage and policy definitions, PUBLIC grants, product data anomalies, order/item total reconciliation, inventory movement deltas, duplicate default addresses, and table/index growth. It contains read-only SELECT statements and should be run after 0008, 0009, and v2/0010 on the confirmed target. The report itself has not yet been run against a migrated production schema because production migrations remain unapplied.
 
 The v2 production inspection also surfaced one data-quality anomaly: a row named `منتج اختبار حذف 2` had `in_stock = true` while `stock_quantity = 0`. It was not changed or deleted; the source-of-truth decision for that test row remains a manual data-cleanup item.
 
@@ -129,4 +150,4 @@ The v2 production inspection also surfaced one data-quality anomaly: a row named
 
 The schema is additive. Existing order notes remain intact and the application retains a compatibility fallback. Do not drop `order_items`, `inventory_movements`, address records, new columns, or indexes as an automatic rollback after data begins flowing.
 
-No migration was applied, no database backup was created/changed by this work, no live data was mutated, and no merge/deployment was performed. The remaining blocker is confirmation of the actual runtime Neon project.
+No migration was applied to production, no live data was mutated, no merge/deployment was performed, and the temporary rehearsal branch was discarded. Existing snapshot and backup branch were not modified. The remaining blockers are Vercel runtime binding/role verification, production branch protection, and an approved rollout window. The existing CI build is green, but build success does not substitute for database integration tests.
