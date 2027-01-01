@@ -1,10 +1,20 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 export default function BottomNav() {
   const [active, setActive] = useState('home')
+  const pathname = usePathname()
 
   useEffect(() => {
+    if (pathname === '/installments') {
+      setActive('installments')
+      return
+    }
+    if (pathname === '/services') {
+      setActive('services')
+      return
+    }
     const sections = ['home', 'products', 'services', 'maintenance', 'trade', 'contact']
     
     const observer = new IntersectionObserver(entries => {
@@ -21,7 +31,7 @@ export default function BottomNav() {
     })
 
     return () => observer.disconnect()
-  }, [])
+  }, [pathname])
 
   const gSec = (id: string) => {
     setActive(id)
@@ -69,6 +79,21 @@ export default function BottomNav() {
         <div className="bnav-indicator"></div>
       </button>
       
+      <button
+        type="button"
+        className={`bnav-btn ${active === 'installments' ? 'active' : ''}`}
+        id="bn-installments"
+        aria-current={active === 'installments' ? 'page' : undefined}
+        onClick={() => { window.location.href = '/installments' }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M2 9h20M6 15h4" />
+        </svg>
+        <span>تقسيط</span>
+        <div className="bnav-indicator"></div>
+      </button>
+
       <button 
         className={`bnav-btn ${active === 'contact' ? 'active' : ''}`} 
         id="bn-contact" 
