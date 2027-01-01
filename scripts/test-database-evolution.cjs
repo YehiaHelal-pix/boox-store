@@ -56,6 +56,8 @@ assert.ok(v2SecurityMigration.includes('GRANT SELECT, INSERT ON public.order_ite
 assert.ok(v2SecurityMigration.includes('GRANT SELECT, INSERT ON public.inventory_movements TO boox_app'))
 assert.doesNotMatch(v2SecurityMigration, /GRANT .* TO PUBLIC/i)
 assert.ok(addressesApi.includes("set_config('app.customer_session_id', $1, true)"))
+assert.equal(count(addressesApi, "set_config('app.customer_session_id', $1, true)"), 3)
+assert.equal(count(addressesApi, 'pg_advisory_xact_lock(hashtextextended($1, 0))'), 2)
 assert.ok(addressesApi.includes('SESSION_COOKIE_NAME'))
 
 process.stdout.write('PASS additive order schema, relational snapshots, inventory ledger, v2 role grants/RLS, and signed-session address scoping\n')
