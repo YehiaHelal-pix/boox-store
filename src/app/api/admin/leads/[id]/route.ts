@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
 import { updateRowById } from '@/lib/sql-helpers'
-import { LEAD_WRITE_COLUMNS } from '@/lib/supabase/queries'
 import { fail, jsonError } from '@/lib/api-helpers'
 import type { Lead } from '@/types/database'
 
