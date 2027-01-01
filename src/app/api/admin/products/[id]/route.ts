@@ -10,6 +10,7 @@ import {
 } from '@/lib/admin-products'
 import { applyOwnerPricing, mergeProductUpdate, normalizeProductRow, slugify, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
 import { updateRowById } from '@/lib/sql-helpers'
+import { query } from '@/lib/db'
 import { fail, jsonError } from '@/lib/api-helpers'
 import type { ProductRow } from '@/types/database'
 
@@ -69,6 +70,47 @@ export async function PUT(
     return NextResponse.json(normalizeProductRow(data as ProductRow, buildAdminCategoryMap(categories), { isAdmin: true }))
   } catch (error) {
     await removeUploadedProductImages(uploadedImagePaths)
+    return fail(error)
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const access = await requireAdminApiAccess()
+  if ('response' in access) {
+    return access.response
+  }
+
+  try {
+    const { id } = await params
+    const existing = await findAdminProduct(id)
+
+    if (!existing) {
+      return jsonError('المنتج غير موجود', 404)
+    }
+
+    // One atomic delete: product_images rows cascade with the product.
+    // RETURNING proves a row was actually removed (RLS can otherwise
+    // delete zero rows silently and fake success).
+    const deleted = await query<{ id: string }>(
+      'DELETE FROM public.products WHERE id = $1 RETURNING id',
+      [existing.id],
+    )
+    if (deleted.length === 0) {
+      return jsonError('فشل حذف المنتج', 500)
+    }
+
+    await logAdminActivity({
+      action: 'delete_product',
+      entityType: 'product',
+      entityId: existing.id,
+      oldData: existing as unknown as Record<string, unknown>,
+    })
+
+    return NextResponse.json({ ok: true, id: existing.id })
+  } catch (error) {
     return fail(error)
   }
 }

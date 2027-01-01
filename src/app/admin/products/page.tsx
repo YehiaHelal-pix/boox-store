@@ -40,6 +40,8 @@ export default function AdminProductsPage() {
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     fetchProducts()
@@ -68,14 +70,22 @@ export default function AdminProductsPage() {
   })
 
   async function handleDelete(id: string) {
+    setDeleting(true)
+    setDeleteError(null)
     try {
       const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE' })
       if (res.ok) {
-        setProducts(products.filter(p => p.id !== id))
+        setProducts(prev => prev.filter(p => p.id !== id))
         setShowDeleteModal(null)
+      } else {
+        const data = await res.json().catch(() => null)
+        setDeleteError(data?.error ?? 'فشل حذف المنتج، حاول مرة أخرى')
       }
     } catch (err) {
       console.error('Failed to delete product', err)
+      setDeleteError('فشل حذف المنتج، تحقق من الاتصال وحاول مرة أخرى')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -216,7 +226,7 @@ export default function AdminProductsPage() {
                               <IoPencilOutline />
                            </Link>
                            <button 
-                             onClick={() => setShowDeleteModal(p.id)}
+                             onClick={() => { setShowDeleteModal(p.id); setDeleteError(null) }}
                              className="adm-icon-btn p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:bg-rose-500 hover:text-white transition-all" 
                              title="حذف" aria-label="حذف المنتج"
                            >
@@ -252,7 +262,7 @@ export default function AdminProductsPage() {
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-           <div className="adm-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(null)}></div>
+           <div className="adm-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { if (!deleting) { setShowDeleteModal(null); setDeleteError(null) } }}></div>
            <motion.div 
              initial={{ scale: 0.9, opacity: 0 }}
              animate={{ scale: 1, opacity: 1 }}
@@ -265,16 +275,23 @@ export default function AdminProductsPage() {
               <p className="text-gray-400 mt-2 text-sm leading-relaxed">
                 لا يمكن التراجع عن هذه العملية بعد إتمامها. سيتم حذف المنتج نهائياً من قاعدة البيانات.
               </p>
+              {deleteError && (
+                <p role="alert" className="mt-4 text-sm font-bold text-rose-400">{deleteError}</p>
+              )}
               <div className="mt-8 flex gap-3">
-                 <button 
+                 <button
+                   type="button"
+                   disabled={deleting}
                    onClick={() => handleDelete(showDeleteModal)}
-                   className="adm-btn-danger flex-1 text-white font-bold py-3 rounded-2xl transition-colors"
+                   className="adm-btn-danger flex-1 text-white font-bold py-3 rounded-2xl transition-colors disabled:opacity-60"
                  >
-                   نعم، احذف المنتج
+                   {deleting ? 'جارٍ الحذف…' : 'نعم، احذف المنتج'}
                  </button>
-                 <button 
-                   onClick={() => setShowDeleteModal(null)}
-                   className="adm-btn-ghost flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-2xl border border-white/5 transition-colors"
+                 <button
+                   type="button"
+                   disabled={deleting}
+                   onClick={() => { setShowDeleteModal(null); setDeleteError(null) }}
+                   className="adm-btn-ghost flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-2xl border border-white/5 transition-colors disabled:opacity-60"
                  >
                    تراجع
                  </button>
