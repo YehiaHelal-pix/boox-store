@@ -661,6 +661,9 @@ CREATE INDEX idx_gift_cards_shop_status ON public.gift_cards(shop_id,status,expi
 CREATE INDEX idx_customer_consents_shop_status ON public.customer_consents(shop_id,recipient,consent_type,occurred_at DESC);
 CREATE INDEX idx_shipment_packages_shop_shipment ON public.shipment_packages(shop_id,shipment_id,package_number);
 
+CREATE UNIQUE INDEX uq_cod_settlements_shop_id ON public.cod_settlements(shop_id,id);
+CREATE UNIQUE INDEX uq_coupon_redemptions_shop_id ON public.coupon_redemptions(shop_id,id);
+CREATE UNIQUE INDEX uq_warranty_claims_shop_id ON public.warranty_claims(shop_id,id);
 CREATE UNIQUE INDEX uq_payment_transactions_shop_id ON public.payment_transactions(shop_id,id);
 CREATE UNIQUE INDEX uq_suppliers_shop_id ON public.suppliers(shop_id,id);
 CREATE UNIQUE INDEX uq_supplier_products_shop_id ON public.supplier_products(shop_id,id);
