@@ -39,7 +39,7 @@ The new tables are related to the existing `orders`, `order_items`, `products`, 
 
 Migration `0011` adds a `shop_id` foreign key to 26 existing business tables and gives the new operational tables the same scope. The existing Boox Store shop is stamped as the default value for existing single-shop records. The RLS policy itself is fail-closed: without a transaction-local `app.shop_id`, the application role sees no shop rows.
 
-Policies use the transaction-local PostgreSQL setting `app.shop_id` with no default fallback. Missing or empty context returns no rows and rejects writes. Every database transaction must set this value after resolving the authenticated shop on the server; do not take a shop ID directly from an untrusted request body. This is deliberately fail-closed.
+Policies use the transaction-local PostgreSQL setting `app.shop_id` with no default fallback. Missing or empty context returns no rows and rejects writes. The `shops` identity table and `smart_invoice_data` are scoped to the selected shop as well. Every database transaction must set this value after resolving the authenticated shop on the server; do not take a shop ID directly from an untrusted request body. This is deliberately fail-closed.
 
 Customer address rows have an additional condition: `app.customer_session_id` must match the server-verified customer session. This is in addition to shop scope.
 
@@ -62,7 +62,9 @@ These tables are intentionally not silently made the new source of truth yet:
 On an isolated temporary branch cloned from the owner-selected production branch:
 
 - Dependencies `0008`, `0009`, `v2/0010` and the commerce foundation `0011` completed as a 522-statement migration.
-- 50 new operational tables were present; 80 public tables had RLS enabled; 77 public columns were shop-scoped.
+- 50 new operational tables were present in the initial operations rehearsal; the expanded tenant-closure pass adds `shop_settings`. All public tables had RLS enabled; 77 public columns are shop-scoped.
+- All 77 fixed-shop defaults were removed; 94 composite same-shop foreign keys were added with matching unique parent indexes.
+- `shops`, `smart_invoice_data`, `shop_settings`, and legacy `site_settings` policies were explicitly scoped; legacy settings remain restricted to the original Boox Store.
 - The read-only foreign-key/index audit returned zero foreign-key columns without a leading-key index.
 - Tenant policies were hardened to fail closed: no `app.shop_id` means zero visible shop rows. The app-context adapter is therefore a mandatory prerequisite to production rollout.
 - `boox_app` had the required CRUD grants and still had `BYPASSRLS = false`.
