@@ -139,7 +139,7 @@ ON CONFLICT (order_id, line_number) DO NOTHING;
 CREATE TABLE IF NOT EXISTS public.inventory_movements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id UUID NOT NULL,
-  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
+  order_id UUID REFERENCES public.orders(id) ON DELETE RESTRICT,
   product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
   product_name TEXT NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 240),
   movement_type TEXT NOT NULL
@@ -150,11 +150,17 @@ CREATE TABLE IF NOT EXISTS public.inventory_movements (
   note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT inventory_movement_event_product_type_unique UNIQUE (event_id, product_id, movement_type),
+  CONSTRAINT inventory_movement_reference_check CHECK (
+    (movement_type = 'adjustment' AND order_id IS NULL)
+    OR (movement_type <> 'adjustment' AND order_id IS NOT NULL)
+  ),
   CONSTRAINT inventory_movement_delta_check CHECK (
     (movement_type IN ('reservation', 'sale') AND stock_before - quantity = stock_after)
     OR
     (movement_type IN ('release', 'return') AND stock_before + quantity = stock_after)
-    OR movement_type = 'adjustment'
+    OR
+    (movement_type = 'adjustment' AND stock_before <> stock_after
+      AND abs(stock_after - stock_before) = quantity)
   )
 );
 
