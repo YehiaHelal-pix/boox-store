@@ -140,6 +140,7 @@ export async function DELETE(request: NextRequest) {
     try {
       await client.query('BEGIN')
       await client.query("SELECT set_config('app.customer_session_id', $1, true)", [sessionId])
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [sessionId])
       const removed = await client.query(
         'DELETE FROM public.customer_addresses WHERE id = $1 AND session_id = $2 RETURNING id, is_default',
         [id, sessionId],
