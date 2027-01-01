@@ -97,7 +97,6 @@ export default function ProductsCatalog() {
     return () => window.clearTimeout(timer)
   }, [searchDraft, activeSearch, pathname, router, searchParams])
   const activeMinPrice = Number(searchParams.get('min_price') ?? 0)
-  const activeMaxPrice = Number(searchParams.get('max_price') ?? 250000)
   const activeBattery = Number(searchParams.get('battery_min') ?? 0)
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false)
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
@@ -111,8 +110,9 @@ export default function ProductsCatalog() {
 
   const maxCatalogPrice = useMemo(() => {
     const prices = products.map((product) => toNumber(product.price) ?? 0)
-    return Math.max(250000, ...prices)
+    return Math.max(1_000_000, ...prices)
   }, [products])
+  const activeMaxPrice = Number(searchParams.get('max_price') ?? maxCatalogPrice)
 
   const availableColors = useMemo(() => Array.from(new Set(products.map((product) => product.color))).filter(Boolean), [products])
 
