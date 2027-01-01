@@ -6,6 +6,7 @@ import { queryOne } from '@/lib/db'
 import { insertRow, selectRows, updateRowById } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/rate-limit'
+import { boundedText, isPlainRecord, validatedUploadedImageUrls } from '@/lib/public-request-validation'
 import type { MaintenanceRequest } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -40,30 +41,38 @@ export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'maintenance', 10, 60_000)
   if (limited) return limited
   try {
-    const body = (await request.json()) as Partial<MaintenanceRequest>
+    const payload: unknown = await request.json()
+    if (!isPlainRecord(payload)) return jsonError('بيانات طلب الصيانة غير صالحة', 400)
 
-    if (!body.customer_name?.trim()) {
-      return jsonError('الاسم مطلوب', 400)
-    }
-    if (!body.customer_phone?.trim() || !isValidPhone(body.customer_phone)) {
+    const customerName = boundedText(payload.customer_name, 120, { required: true })
+    const customerPhone = boundedText(payload.customer_phone, 40, { required: true })
+    const deviceModel = boundedText(payload.device_model, 160, { required: true })
+    const issueDescription = boundedText(payload.issue_description, 2000, { required: true })
+    const notes = payload.notes === undefined || payload.notes === null
+      ? null
+      : boundedText(payload.notes, 3000)
+    const mediaUrls = validatedUploadedImageUrls(payload.media_urls, 'maintenance')
+
+    if (!customerName) return jsonError('الاسم مطلوب أو أطول من المسموح', 400)
+    if (!customerPhone || !isValidPhone(customerPhone)) {
       return jsonError('من فضلك أدخل رقم هاتف صحيح', 400)
     }
-    if (!body.device_model?.trim()) {
-      return jsonError('اختار نوع الجهاز', 400)
+    if (!deviceModel) return jsonError('موديل الجهاز مطلوب أو غير صالح', 400)
+    if (!issueDescription) return jsonError('وصف المشكلة مطلوب أو أطول من المسموح', 400)
+    if (payload.notes !== undefined && payload.notes !== null && notes === null) {
+      return jsonError('الملاحظات غير صالحة أو طويلة أكثر من اللازم', 400)
     }
-    if (!body.issue_description?.trim()) {
-      return jsonError('اكتب وصف المشكلة', 400)
-    }
+    if (mediaUrls === null) return jsonError('قائمة الصور غير صالحة', 400)
 
     const data = await insertRow<MaintenanceRequest>(
       'public.maintenance_requests',
       {
-        customer_name: body.customer_name.trim(),
-        customer_phone: body.customer_phone.trim(),
-        device_model: body.device_model.trim(),
-        issue_description: body.issue_description.trim(),
-        notes: body.notes?.trim() || null,
-        media_urls: body.media_urls ?? [],
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        device_model: deviceModel,
+        issue_description: issueDescription,
+        notes,
+        media_urls: mediaUrls,
       },
       MAINTENANCE_WRITE_COLUMNS,
     )
