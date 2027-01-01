@@ -658,6 +658,9 @@ export async function expireUnpaidOrderReservations(options: {
         const productNames = new Map<string, string>()
         let invalid = false
         for (const item of inventoryLines) {
+          // A deleted catalogue product is already gone from stock; its order
+          // snapshot remains valid, but there is no inventory row to release.
+          if (item.product_id === null) continue
           if (
             !item ||
             typeof item.product_id !== 'string' ||
@@ -678,7 +681,7 @@ export async function expireUnpaidOrderReservations(options: {
           productNames.set(item.product_id, item.product_name)
         }
 
-        if (invalid || quantities.size === 0) {
+        if (invalid) {
           await deferInvalidReservationForReview(client, order, 'invalid_quantity', ttlMinutes)
           result.skipped_invalid_orders += 1
           await client.query('COMMIT')
