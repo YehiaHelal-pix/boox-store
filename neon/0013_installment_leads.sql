@@ -79,4 +79,4 @@ COMMENT ON TABLE public.installment_leads IS
 COMMENT ON COLUMN public.installment_leads.preferred_tenor_months IS
  'Customer preference for follow-up only, it is not an available bank program or financing promise.';
 COMMENT ON COLUMN public.installment_leads.preferred_card_issuer IS
- 'Customer-declared card issuer preference only; it does not imply a bank partnership or eligibility.';
+ 'Customer-declared card issuer preference only, it does not imply a bank partnership or eligibility.';
