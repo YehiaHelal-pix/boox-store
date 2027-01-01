@@ -1,125 +1,126 @@
-# BOOX STORE — Database Modernization 0008/0009
+# BOOX STORE — Database Modernization 0008–0010
 
-**Status: prepared on `boox-store-2`; not applied to either Neon production project.**
+**Status: prepared on `boox-store-2`; not applied to either Neon project. No live data was changed.**
 
-This document records the database work, its evidence boundary, and the controlled rollout required before the application can depend on the new schema.
+This document records the read-only audit, the database changes prepared in Git, the security boundary, and the conditions required before any migration can be run.
 
-## 1. Database identity and evidence
+## 1. Database identity — two different Neon projects
 
-The repository's `NEON-MIGRATION-PLAN.md` and rebuild notes identify the canonical Boox Store database as:
+Two projects with materially different contents were discovered. They must not be treated as the same database.
 
-- Neon project: `boox-store`
-- Project ID: `still-grass-94993985`
-- Branch ID inspected: `br-royal-firefly-bg6xem88`
-- Database: `neondb`
-- PostgreSQL: `18.7`
+| Project | Project ID | Public tables | Products | Orders | Customer sessions | RLS |
+|---|---|---:|---:|---:|---:|---|
+| `boox-store` | `still-grass-94993985` | 23 | 0 | 0 | 0 | Disabled on all 23 tables |
+| `boox-store-v2` | `blue-fog-95735392` | 27 | 48 | 0 | 0 | Enabled on all 27 tables |
 
-A second Neon project named `boox-store-v2` also exists (`blue-fog-95735392`) and has a different schema and backup branch. The current Vercel runtime's `DATABASE_URL` could not be independently tied to either project from the connected deployment context. Therefore, neither project's production schema has been changed.
+Both were inspected read-only on PostgreSQL 18.7. The v2 project has `customer_profiles`, OTP tables, `rate_limit_buckets`, and a `boox_app` login role. The original project does not show the same security/runtime layout.
 
-Read-only inspection of the repository-designated `boox-store` database found:
+The repository migration notes identify `still-grass-94993985` as the canonical project, but its inspected catalog has no products. The v2 project contains 48 products and a separate `boox_app` role; it is therefore a stronger candidate for the store dataset. **That does not prove it is the database used by the live Vercel deployment.**
 
-- 23 tables in `public`.
-- No `public` table had RLS enabled.
-- No table ACL entry granted privileges to `PUBLIC`; the tables were owned by `neondb_owner`.
-- 13 foreign keys were inspected; three lacked a leading-key index: `admin_users.shop_id`, `support_conversations.order_id`, and `support_proposals.conversation_id`.
-- Exactly zero orders and zero customer sessions were present at the time of the read-only count.
-- No `pg_stat_statements` extension was installed, so query-level latency analysis was not available from this inspection.
+The current deployment's `DATABASE_URL` could not be independently mapped to either Neon project. A Vercel domain-to-project lookup for `booxstore.dev` was denied (HTTP 403), so production ownership was not inferred from the domain or project name. The true runtime database remains unconfirmed.
 
-These observations describe the inspected project and timestamp only. They do not prove which project is currently serving the public site.
+## 2. Read-only audit findings
 
-## 2. Migration 0008 — customer address book
+### Original `boox-store` project
+
+- 23 tables in `public`; 0 products, 0 orders, and 0 customer sessions at inspection time.
+- RLS disabled on all 23 public tables.
+- No `PUBLIC` table ACL grants were observed; tables were owned by `neondb_owner`.
+- Three of 13 inspected foreign-key columns lacked a leading-key index: `admin_users.shop_id`, `support_conversations.order_id`, and `support_proposals.conversation_id`.
+- Only `pg_trgm` and `plpgsql` extensions were present in the inspected database; `pg_stat_statements` was not present, so query-level latency statistics were unavailable.
+
+### `boox-store-v2` project
+
+- 27 public tables; 48 products and 0 orders/customer sessions at inspection time.
+- RLS enabled on all 27 tables; policies for `boox_app` include broad `USING (true) WITH CHECK (true)` access on sensitive tables. RLS is enabled but not forced.
+- `boox_app` is a non-superuser login role with `BYPASSRLS = false`. `neondb_owner` has `BYPASSRLS = true`, so the runtime connection must be confirmed before treating RLS as an effective database boundary.
+- `boox_app` has explicit, table-specific grants. Default privileges inspected for the public schema do not automatically grant future tables to `boox_app`.
+- `admin_users.shop_id` already has a leading-key index, so the common migration's `IF NOT EXISTS` statement does not duplicate it. The support conversation/proposal foreign keys still lack a leading-key index.
+- `customer_addresses`, `order_items`, and `inventory_movements` do not exist yet.
+
+These are snapshots of the inspected branches and counts at the audit time. They do not prove which database is bound to production.
+
+## 3. Migration 0008 — customer address book
 
 `neon/0008_customer_addresses.sql` adds:
 
-- `customer_addresses`, bound to the server-signed `customer_sessions.session_id` (TEXT).
-- Validated recipient/address fields and paired latitude/longitude constraints.
+- `customer_addresses`, linked to the server-signed `customer_sessions.session_id` (TEXT).
+- Recipient and delivery-address fields with bounded text validation.
+- Paired latitude/longitude checks and geographic range checks.
 - A session-scoped lookup index and a partial unique index enforcing one default address per session.
 - An `updated_at` trigger using the existing `public.set_updated_at()` function.
 
-This migration has not been applied to Neon. The new account page and address API require it before runtime use.
+The account API now sets the transaction-local PostgreSQL setting `app.customer_session_id` from a server-verified HttpOnly session cookie before reading or changing addresses. That gives the v2 RLS policy a database-verifiable session context. The API also filters every operation by the same session ID, serializes default-address writes, and does not accept a session ID from the browser body.
 
-## 3. Migration 0009 — relational orders and inventory ledger
+## 4. Migration 0009 — relational orders and inventory ledger
 
-`neon/0009_relational_orders_inventory.sql` is additive and preserves the existing `BOOX_ORDER_V1:` metadata in `orders.notes` for compatibility.
+`neon/0009_relational_orders_inventory.sql` is additive and keeps `BOOX_ORDER_V1:` data in `orders.notes` for backwards compatibility.
 
 ### Orders and idempotency
 
-Adds `orders.idempotency_key UUID`, `subtotal_cents`, `discount_cents`, and `coupon_code`. Existing version-1 order metadata is parsed and backfilled conservatively. Invalid keys are left NULL; duplicate legacy keys are assigned only to the oldest order before the unique partial index is created.
+Adds `orders.idempotency_key UUID`, `subtotal_cents`, `discount_cents`, and `coupon_code`, with nonnegative/format constraints. Version-1 metadata is parsed and backfilled conservatively. Invalid keys remain NULL; if legacy duplicates exist, the oldest order retains the key before the unique partial index is created.
 
-The checkout service now looks up retries by the indexed UUID column instead of scanning free-form notes. It still writes the version-1 notes payload as a compatibility fallback.
+The checkout service now finds retries through the indexed UUID column instead of scanning free-form notes. It continues writing the version-1 notes payload as a compatibility fallback until all readers have moved.
 
 ### Relational order items
 
-Creates `order_items` with:
+Creates `order_items` with an immutable purchase-time name, nullable product reference, line number, quantity, integer-cent unit price, generated line total, and JSONB snapshot for model/storage/colour/condition.
 
-- A stable line number per order.
-- Product ID (nullable after product deletion) plus the immutable product-name snapshot.
-- Quantity and unit price stored as integer cents.
-- Generated `line_total_cents`.
-- A JSONB product snapshot for model, storage, colour, and condition.
-
-Legacy lines are backfilled from valid order-note metadata. The migration does not rewrite or delete old order notes.
-
-Admin order queries and customer payment tracking now read relational order items first. The existing notes parser remains a fallback for historical records.
+Legacy item snapshots are backfilled from valid order notes without rewriting or deleting those notes. Admin order queries and customer payment tracking read relational order items first, then fall back to the old notes representation.
 
 ### Inventory movement ledger
 
 Creates `inventory_movements` with an event UUID, optional order reference for manual adjustments, product snapshot, movement type, quantity, and before/after stock values.
 
-Movement invariants are enforced in SQL:
-
+SQL invariants:
 - Reservation/sale: `stock_before - quantity = stock_after`.
 - Release/return: `stock_before + quantity = stock_after`.
-- Adjustment: no order reference, a non-zero delta, and quantity equal to the absolute delta.
+- Adjustment: no order reference, non-zero delta, and quantity equal to the absolute delta.
 
-Order creation writes its line items and reservation movements in the same transaction as the order, stock decrement, and coupon usage. Cancellation, reactivation, and unpaid-reservation expiry write the matching release/reservation movements in their own order transaction.
+Order creation writes item rows and reservation movements in the same transaction as the order, stock decrement, and coupon usage. Cancellation, reactivation, and unpaid-reservation expiry write corresponding release/reservation movements in their transaction.
 
-**Historical ledger entries are deliberately not fabricated.** A current stock balance is not proof of which historical orders caused it. The ledger begins recording movements once the migration and compatible application code are deployed.
+**No historical inventory movements are fabricated.** A present-day stock balance is not reliable proof of which legacy orders caused it. The ledger starts with new movements after the schema and compatible application code are both active.
 
-### Indexes
+## 5. v2-specific security migration 0010
 
-The migration adds:
+`neon/v2/0010_boox_app_new_tables_rls.sql` is explicitly for `blue-fog-95735392`; it must not be run against the older project without reviewing its role and RLS architecture.
 
-- A unique partial index for order idempotency keys.
-- A partial index for unpaid reservation expiry scans.
-- Order-item indexes by order/line and product.
-- Inventory movement indexes by product/time, order/time, and event.
-- The three missing foreign-key leading-key indexes identified in the read-only audit.
+It grants `boox_app` only the table privileges the new application paths need:
+- `customer_addresses`: SELECT, INSERT, UPDATE, DELETE.
+- `order_items`: SELECT, INSERT.
+- `inventory_movements`: SELECT, INSERT.
 
-## 4. Application changes
+It enables RLS on each new table. Address rows are restricted by `app.customer_session_id`, which the API sets transaction-locally from the verified cookie. The order and inventory ledger tables receive the same server-role access pattern already used by the v2 schema; they are not exposed to `PUBLIC`.
 
-The application code on `boox-store-2` now:
+The v2 project already has broad `app_access` policies on several existing tables. This migration does not claim to retrofit tenant isolation across all existing tables. A separate RLS review is required if the architecture will ever host multiple unrelated stores/tenants in the same database.
 
-1. Uses `orders.idempotency_key` for retry lookup.
-2. Writes `order_items` and stock reservation movements atomically with order creation.
-3. Reads relational order items before falling back to `orders.notes`.
-4. Writes movement records for cancellation, reactivation, and unpaid reservation expiry.
-5. Handles deleted catalogue products without inventing a stock row or blocking unrelated inventory releases.
+## 6. Application changes on `boox-store-2`
 
-## 5. Required deployment order
+1. Checkout retry lookup uses the indexed `orders.idempotency_key`.
+2. Order creation writes relational line snapshots and inventory reservation events atomically.
+3. Admin and customer tracking queries read relational order items first, with legacy fallback.
+4. Cancellation/reactivation/expiry record inventory movements.
+5. Customer-address API sets a session-local RLS context and scopes each read/write to the verified customer session.
+6. New schema types and CI regression checks cover the relational rows, idempotency lookup, inventory ledger, v2 grants/policies, and address API session context.
 
-Do not point the live application at this schema until the following are completed against the confirmed runtime database:
+## 7. Required rollout sequence
 
-1. Confirm the Neon project ID used by the production `DATABASE_URL`. Do not infer it from project names.
-2. Confirm the base migrations `0001`–`0004` are present, including `customer_sessions`, `orders.payment_status`, `admin_users.shop_id`, and the support tables.
-3. Create/verify a restorable backup or isolated branch for that exact project.
-4. Apply `0008_customer_addresses.sql` before enabling the account address book.
-5. Apply `0009_relational_orders_inventory.sql` and verify the new columns, constraints, indexes, and foreign keys.
-6. Test a real preview flow: create order, retry with the same idempotency key, cancel once, reactivate once, expire an unpaid reservation, delete a product with historical order lines, and inspect the movement ledger after each step.
-7. Verify CI and preview behavior before separately approving production rollout.
+Before running any migration:
 
-A successful TypeScript build alone is not a database migration test.
+1. Confirm the Neon project ID actually used by the live Vercel `DATABASE_URL`. The candidate with 48 products is not proof of runtime binding.
+2. Confirm the target has the required base tables/columns, including `customer_sessions`, `orders.payment_status`, `admin_users.shop_id`, and support tables.
+3. Create/verify a restorable backup or isolated branch belonging to that exact project.
+4. Apply `0008_customer_addresses.sql`.
+5. Apply `0009_relational_orders_inventory.sql`.
+6. Only for `boox-store-v2`, apply `neon/v2/0010_boox_app_new_tables_rls.sql` after confirming the app connects as `boox_app` rather than `neondb_owner`.
+7. Verify schema, constraints, indexes, grants, RLS policies, and address session scoping.
+8. Run integration checks for create order, same-key retry, cancel once, reactivate once, unpaid expiry, product deletion with historical order lines, and movement-ledger reconciliation.
+9. Verify CI/preview first; production rollout is a separate approval.
 
-## 6. Security boundary still open
+A successful TypeScript build does not prove a migration was applied or that the runtime role can access the new tables.
 
-The audited database had RLS disabled on all 23 public tables. Its owner-only ACLs prevented `PUBLIC` access, but the inspected application connection role was `neondb_owner`, not a restricted runtime role.
+## 8. Rollback posture and current boundary
 
-Do not enable RLS without a verified per-request tenant/customer identity design and matching policies; doing so prematurely can lock the application out. Do not create a login role or rotate `DATABASE_URL` without a credential generated and stored through the approved secret-management path.
+The schema is additive. Existing order notes remain intact and the application retains a compatibility fallback. Do not drop `order_items`, `inventory_movements`, address records, new columns, or indexes as an automatic rollback after data begins flowing.
 
-The next security work should be a separate least-privilege runtime-role design and RLS policy review. It is not silently bundled into this migration.
-
-## 7. Rollback posture
-
-The schema changes are additive. The application retains the old order-note representation, so reverting application code to a version that reads notes remains possible after the migrations. Do not drop `order_items`, `inventory_movements`, the new indexes, or address records as an automatic rollback: the new ledger and address data become business records once production use begins.
-
-No migration, backup, live data mutation, merge, or deployment has been performed by this work.
+No migration was applied, no database backup was created/changed by this work, no live data was mutated, and no merge/deployment was performed. The remaining blocker is confirmation of the actual runtime Neon project.
