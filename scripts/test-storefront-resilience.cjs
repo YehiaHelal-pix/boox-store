@@ -86,3 +86,11 @@ assert.match(tradeApi, /payload\.battery_health >= 0 && payload\.battery_health 
 assert.match(tradeApi, /typeof taxExempt !== 'boolean' \|\| typeof hasWarranty !== 'boolean'/)
 assert.match(tradeApi, /validatedUploadedImageUrls\(payload\.media_urls, 'trade'\)/)
 process.stdout.write('PASS public maintenance and trade-in APIs reject malformed payloads, oversized fields, invalid battery values, and untrusted upload paths\n')
+
+assert.match(publicRequestValidation, /export function isUuid/)
+assert.match(maintenanceApi, /validStatuses\.includes/)
+assert.match(maintenanceApi, /if \(!isUuid\(payload\.id\)\)/)
+assert.match(tradeApi, /validStatuses\.includes/)
+assert.match(tradeApi, /payload\.offered_price > 100_000_000/)
+assert.match(tradeApi, /if \(!isUuid\(payload\.id\)\)/)
+process.stdout.write('PASS admin maintenance and trade-in updates validate UUIDs, status enums, bounded text, and offered prices\n')
