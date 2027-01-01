@@ -1554,3 +1554,44 @@ COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private ob
 COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier, never store raw IMEI or serial values here.';
 COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
 COMMENT ON COLUMN public.payment_transactions.proof_object_key IS 'Private object-storage key only, never store a public receipt URL or file bytes.';
+
+
+-- Tenant-owned settings are separate from the legacy platform settings table.
+CREATE TABLE public.shop_settings (
+ shop_id UUID NOT NULL REFERENCES public.shops(id) ON DELETE RESTRICT,
+ setting_key TEXT NOT NULL CHECK (char_length(setting_key) BETWEEN 1 AND 120),
+ value JSONB NOT NULL DEFAULT '{}'::jsonb,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY (shop_id,setting_key)
+);
+CREATE INDEX idx_shop_settings_updated ON public.shop_settings(shop_id,updated_at DESC);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.shop_settings TO boox_app;
+ALTER TABLE public.shop_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS app_access ON public.shop_settings;
+CREATE POLICY app_access ON public.shop_settings FOR ALL TO boox_app
+ USING (shop_id = NULLIF(current_setting('app.shop_id',true),'')::uuid)
+ WITH CHECK (shop_id = NULLIF(current_setting('app.shop_id',true),'')::uuid);
+CREATE TRIGGER trg_shop_settings_updated_at BEFORE UPDATE ON public.shop_settings
+ FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Tenant bootstrap records are visible only after the server establishes the
+-- authenticated shop context. A shop cannot enumerate other shop identities.
+DROP POLICY IF EXISTS app_access ON public.shops;
+CREATE POLICY app_access ON public.shops FOR ALL TO boox_app
+ USING (id = NULLIF(current_setting('app.shop_id',true),'')::uuid)
+ WITH CHECK (id = NULLIF(current_setting('app.shop_id',true),'')::uuid);
+
+-- smart_invoice_data is keyed by the owning shop ID.
+DROP POLICY IF EXISTS app_access ON public.smart_invoice_data;
+CREATE POLICY app_access ON public.smart_invoice_data FOR ALL TO boox_app
+ USING (id = NULLIF(current_setting('app.shop_id',true),'')::uuid)
+ WITH CHECK (id = NULLIF(current_setting('app.shop_id',true),'')::uuid);
+
+-- Keep legacy site_settings available only to the original Boox Store while
+-- old routes are migrated to shop_settings. Other shops cannot read/write it.
+DROP POLICY IF EXISTS app_access ON public.site_settings;
+CREATE POLICY legacy_boox_store_settings ON public.site_settings FOR ALL TO boox_app
+ USING (NULLIF(current_setting('app.shop_id',true),'')::uuid = '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid)
+ WITH CHECK (NULLIF(current_setting('app.shop_id',true),'')::uuid = '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid);
+
+ALTER TABLE public.admin_users ALTER COLUMN shop_id SET NOT NULL;
