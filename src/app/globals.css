@@ -643,7 +643,7 @@
 
     /* ── MAIN ── */
     main {
-      padding-top: 80px;
+      padding-top: 0;
       padding-bottom: 90px
     }
 
@@ -4848,3 +4848,216 @@ body {
 }
 
 
+
+
+/* ── BOOX REAL-SIZE DYNAMIC ISLAND SEARCH ──
+   The collapsed hardware-like capsule is 126 × 37 CSS px. The wider
+   search surface is visually revealed with transform/opacity only. */
+.boox-header {
+  padding-block-start: 6px;
+}
+
+.boox-search {
+  position: fixed;
+  inset-block-start: max(6px, env(safe-area-inset-top, 0px));
+  inset-inline-start: 50%;
+  z-index: 180;
+  width: min(380px, calc(100vw - 32px));
+  height: 48px;
+  transform: translateX(-50%);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.boox-search.is-expanded {
+  pointer-events: auto;
+}
+
+.boox-search-shell {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  width: 100%;
+  height: 48px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(31 32 37 / 96%) 0%, rgb(5 5 7 / 99%) 25%, #000 100%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 12%) inset,
+    0 -1px 0 rgb(255 255 255 / 4%) inset,
+    0 5px 10px rgb(0 0 0 / 35%),
+    0 16px 34px rgb(0 0 0 / 26%);
+  transform: translate(-50%, -50%) scale(.34, .78);
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+}
+
+.boox-search.is-expanded .boox-search-shell {
+  transform: translate(-50%, -50%) scale(1, 1);
+}
+
+.boox-search-shell::after {
+  content: '';
+  position: absolute;
+  inset: 1px 18% auto;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 19%), transparent);
+}
+
+.boox-island-trigger {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 2;
+  width: 132px;
+  height: 38px;
+  padding: 0 17px 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f5f5f7;
+  font: 600 12px/1 var(--font-body), sans-serif;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  opacity: 1;
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.boox-island-trigger:focus-visible {
+  outline: 2px solid rgb(160 190 255 / 85%);
+  outline-offset: 3px;
+}
+
+.boox-island-trigger svg {
+  flex: 0 0 auto;
+  color: #cbd5f2;
+}
+
+.boox-island-lens {
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-block-start: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgb(115 150 230 / 55%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #90baff 0 15%, #284b89 42%, #081329 100%);
+  box-shadow:
+    0 0 0 2px #15161a,
+    0 0 7px rgb(75 130 255 / 24%),
+    inset 0 0 2px rgb(255 255 255 / 55%);
+}
+
+.boox-search.is-expanded .boox-island-trigger {
+  opacity: 0;
+  transform: translate(-50%, -56%);
+  pointer-events: none;
+}
+
+.boox-search-expanded {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  min-width: 0;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #dce3f8;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.boox-search.is-expanded .boox-search-expanded {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.boox-search-expanded > svg {
+  flex: 0 0 auto;
+  color: #cbd5f2;
+}
+
+.boox-search-expanded input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #f5f5f7;
+  font: 500 14px/1.4 var(--font-body), sans-serif;
+  direction: inherit;
+}
+
+.boox-search-expanded input::placeholder {
+  color: rgb(245 245 247 / 47%);
+}
+
+.boox-search-results {
+  inset-block-start: calc(100% + 8px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 760px) {
+  .boox-header {
+    padding: 4px 10px 0;
+  }
+
+  .boox-header-inner {
+    min-height: 58px;
+  }
+
+  .boox-search {
+    inset-block-start: max(5px, env(safe-area-inset-top, 0px));
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .boox-search-shell {
+    transform: translate(-50%, -50%) scale(.35, .78);
+  }
+
+  .boox-search.is-expanded .boox-search-shell {
+    transform: translate(-50%, -50%) scale(1, 1);
+  }
+}
+
+@media (max-width: 360px) {
+  .boox-search {
+    width: calc(100vw - 24px);
+  }
+
+  .boox-search-shell {
+    transform: translate(-50%, -50%) scale(.38, .78);
+  }
+
+  .boox-search.is-expanded .boox-search-shell {
+    transform: translate(-50%, -50%) scale(1, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boox-search-shell,
+  .boox-island-trigger,
+  .boox-search-expanded {
+    transition: none !important;
+  }
+}
