@@ -1,7 +1,7 @@
 # Boox Store — Commerce Operations Database Foundation
 
 **Scope:** Neon project `boox-store-v2` (`blue-fog-95735392`), PostgreSQL 18.7.  
-**Migration chain:** `0008` → `0009` → `v2/0010` → `0011`.  
+**Migration chain:** `0008` → `0009` → `v2/0010` → `0011` → `0012` → `0013` (installment enquiries).  
 **Status:** Schema and isolated tests completed. Production database has not been migrated, application code has not been switched, and no deployment has been made.
 
 ## 1. What the database now models
@@ -16,7 +16,7 @@ The existing product, order, customer, maintenance-request, trade-request, payme
 | Repair workshop | `service_parts`, `part_stock_balances`, `part_stock_movements`, `repair_jobs`, `repair_diagnostics`, `repair_quotes`, `repair_quote_lines`, `repair_work_logs`, `repair_job_parts`, `repair_status_events` | Device intake, diagnosis, estimate versions and acceptance, technician work, spare-part usage and job history |
 | Warranty | `warranty_policies`, `warranties`, `warranty_claims` | Warranty rules and validity, device/order association, claims and covered repair value |
 | Trade-in / exchange | `trade_in_assessments`, `trade_in_quotes`, `trade_in_events`, `trade_in_credits` | Device inspection and grading, valuation versions, customer decision history and credit applied to a new order |
-| Installments | `finance_providers`, `installment_programs`, `installment_applications`, `installment_documents`, `installment_contracts`, `installment_schedule` | Bank/issuer programs, supported card networks, duration and fees, applications, private document references, approvals and due dates |
+| Installments | `finance_providers`, `installment_programs`, `installment_applications`, `installment_documents`, `installment_contracts`, `installment_schedule`, `installment_leads` | Bank/issuer program configuration, applications/contracts, private document references and a separate public enquiry intake that does not claim approval or bank partnership |
 | Marketing | `promotions`, `promotion_products`, `promotion_categories`, `coupons`, `coupon_redemptions` | Campaign windows, eligible catalog scope, stacking/priority rules, code limits and order-level redemption records |
 | Financial and messaging | `payment_transactions`, `notification_outbox`, `notification_attempts` | Idempotent collections/refunds/deposits/COD/installment transactions and retryable customer communications |
 | Procurement and stock control | `suppliers`, `supplier_products`, `purchase_orders`, `goods_receipts`, supplier invoices/payments, `stock_transfers`, `stock_counts` | Supplier catalogue, purchase approvals, partial receiving/rejections, payable tracking, inter-location transfers and count reconciliation |
@@ -65,8 +65,8 @@ These tables are intentionally not silently made the new source of truth yet:
 On an isolated temporary branch cloned from the owner-selected production branch:
 
 - Dependencies `0008`, `0009`, `v2/0010` and the commerce foundation `0011` completed as a 522-statement migration.
-- 50 operational tables were added in the core operations layer, `shop_settings` was added for tenant configuration, and 32 backoffice/retention/event tables were added in 0012. The 0011 core schema has 81 public tables; 0012 adds 32, bringing the full schema to 113 public tables. All 113 public tables have RLS enabled. The tenant scope covers 78 columns after 0011 and expands to 110 shop_id columns after 0012.
-- All 77 fixed-shop defaults were removed; 94 composite same-shop foreign keys in 0011, expanding to 139 after 0012 were added with matching unique parent indexes.
+- 50 operational tables were added in the core operations layer, `shop_settings` was added for tenant configuration, and 32 backoffice/retention/event tables were added in 0012. The 0011 core schema has 81 public tables; 0012 adds 32 and 0013 adds one installment-enquiry table, bringing the final rehearsal to 114 public tables. All 114 public tables have RLS enabled. The tenant scope covers 78 columns after 0011, expands to 110 after 0012, and to 111 after 0013.
+- All 77 fixed-shop defaults were removed; 94 composite same-shop foreign keys in 0011, expanding to 139 after 0012 and 140 after 0013 were added with matching unique parent indexes.
 - `shops`, `smart_invoice_data`, `shop_settings`, and legacy `site_settings` policies were explicitly scoped; legacy settings remain restricted to the original Boox Store.
 - The read-only foreign-key/index audit returned zero foreign-key columns without a leading-key index.
 - Tenant policies were hardened to fail closed: no `app.shop_id` means zero visible shop rows. The app-context adapter is therefore a mandatory prerequisite to production rollout.
@@ -78,11 +78,19 @@ On an isolated temporary branch cloned from the owner-selected production branch
 
 All synthetic test rows were created only on temporary branches. The final temporary migration branch is discarded after verification.
 
-## 6. Production boundary and next engineering work
+## 6. Installment enquiry boundary (0013)
+
+The customer-facing `/installments` page records an `installment_leads` enquiry only. The customer may specify a preferred card issuer and a preferred tenor for follow-up. These are preferences, not a listed offer or a confirmed bank partnership. No bank provider/program is seeded by this migration.
+
+The public API validates the Egyptian mobile, records explicit contact consent, resolves the BOOX tenant from the server-only `BOOX_STORE_SHOP_ID` environment value, and writes through `withTenantTransaction`. The adapter requires `current_user = 'boox_app'`, `BYPASSRLS = false`, and transaction-local `app.shop_id`. The table does not collect full card numbers, CVV, PIN, OTP, national ID numbers or document images. It is insert/select only for the application role; staff changes must be added through a separately authorized admin service and audit trail.
+
+Before the enquiry endpoint can accept writes in production, apply migration 0013 after the existing chain and set `BOOX_STORE_SHOP_ID` to the real BOOX shop UUID in the server environment. The app's deployed `DATABASE_URL` must authenticate as `boox_app`, not the owner role. This is a hard fail-closed gate; without it the API returns a service-unavailable response rather than writing without tenant context.
+
+## 7. Production boundary and next engineering work
 
 The live production branch remains unchanged. Before any live migration:
 
-1. Confirm the deployed Vercel `DATABASE_URL` points to project `blue-fog-95735392` and uses `boox_app`, not `neondb_owner`.
+1. Confirm the deployed Vercel `DATABASE_URL` points to project `blue-fog-95735392` and uses `boox_app`, not `neondb_owner`; set the server-only `BOOX_STORE_SHOP_ID` to the actual BOOX shop UUID.
 2. Verify stable `SESSION_COOKIE_SECRET`, Neon Auth secrets and the production app's environment configuration without exposing secret values.
 3. Confirm the current backup branch and recovery procedure. The Neon Free plan does not support branch protection; treat that as an operational limitation.
 4. Apply `0008` → `0009` → `v2/0010` → `0011` in an approved production window, then run the operations health report.
