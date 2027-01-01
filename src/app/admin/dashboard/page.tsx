@@ -508,7 +508,8 @@ export default function PremiumAdminDashboard() {
                       <button
                         onClick={async () => {
                           try {
-                            await adminFetch(`/api/admin/activity/${log.id}`, { method: 'DELETE' })
+                            if (!window.confirm('هل تريد حذف سجل النشاط هذا نهائيًا؟')) return
+                            await adminFetch(`/api/admin/activity/${log.id}?confirm=delete`, { method: 'DELETE' })
                             setLogs(prev => prev.filter(l => l.id !== log.id))
                             showToast('تم حذف السجل', 'success')
                           } catch (err: any) { showToast(err.message, 'error') }
@@ -536,7 +537,7 @@ export default function PremiumAdminDashboard() {
                     onClick={async () => {
                       if (!confirm('هل تريد حذف كل سجلات النشاط؟')) return
                       try {
-                        await adminFetch('/api/admin/activity', { method: 'DELETE' })
+                        await adminFetch('/api/admin/activity?confirm=clear-all', { method: 'DELETE' })
                         setLogs([])
                         showToast('تم مسح كل السجلات', 'success')
                       } catch (err: any) { showToast(err.message, 'error') }
@@ -560,7 +561,8 @@ export default function PremiumAdminDashboard() {
                   <button
                     onClick={async () => {
                       try {
-                        await adminFetch(`/api/admin/activity/${log.id}`, { method: 'DELETE' })
+                        if (!window.confirm('هل تريد حذف سجل النشاط هذا نهائيًا؟')) return
+                            await adminFetch(`/api/admin/activity/${log.id}?confirm=delete`, { method: 'DELETE' })
                         setLogs(prev => prev.filter(l => l.id !== log.id))
                         showToast('تم حذف السجل', 'success')
                       } catch (err: any) { showToast(err.message, 'error') }

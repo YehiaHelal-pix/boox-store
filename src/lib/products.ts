@@ -1,5 +1,7 @@
+import { parseOrderNotes } from '@/lib/order-notes'
 import type {
   Category,
+  OrderItemSnapshot,
   DashboardStats,
   Order,
   OrderRow,
@@ -166,12 +168,47 @@ export function normalizeProductRow(
   }
 }
 
-export function normalizeOrderRow(row: OrderRow & { products?: Pick<ProductRow, 'name' | 'slug'> | null }): Order {
+export function normalizeOrderRow(row: OrderRow & {
+  products?: Pick<ProductRow, 'name' | 'slug'> | null
+  order_items?: Array<{
+    product_id: string | null
+    product_name: string
+    quantity: number
+    unit_price_cents: number | string
+    line_total_cents: number | string
+  }> | null
+}): Order {
+  const parsedNotes = parseOrderNotes(row.notes)
+  const metadata = parsedNotes.metadata
+  const relationalItems = row.order_items?.map((item) => ({
+    product_id: item.product_id ?? '',
+    product_name: item.product_name,
+    quantity: Number(item.quantity),
+    unit_price: Number(item.unit_price_cents) / 100,
+    line_total: Number(item.line_total_cents) / 100,
+  })) ?? []
+  const items: OrderItemSnapshot[] | null = relationalItems.length > 0
+    ? relationalItems
+    : metadata?.items ?? null
+  const subtotalCents = row.subtotal_cents === null || row.subtotal_cents === undefined
+    ? metadata?.subtotal_cents ?? null
+    : Number(row.subtotal_cents)
+  const discountCents = row.discount_cents === null || row.discount_cents === undefined
+    ? metadata?.discount_cents ?? 0
+    : Number(row.discount_cents)
+  const productName = row.products?.name
+    ?? (items?.length === 1 ? items[0].product_name : items && items.length > 1 ? `عدة منتجات (${items.length})` : null)
+
   return {
     ...row,
+    notes: parsedNotes.customerNotes,
     quantity: row.quantity ?? 1,
     total_price: toNumber(row.total_price),
-    product_name: row.products?.name ?? null,
+    subtotal_price: subtotalCents === null ? toNumber(row.total_price) : subtotalCents / 100,
+    discount_amount: discountCents / 100,
+    coupon_code: row.coupon_code ?? metadata?.coupon_code ?? null,
+    items,
+    product_name: productName,
     product_slug: row.products?.slug ?? null,
   }
 }

@@ -115,7 +115,7 @@ export default function Contact() {
         <div className="site-footer-brandmark">
           <span className="site-footer-brand-wordmark">Boox Store</span>
           <span className="site-footer-brand-logo">
-            <Image src="/assets/boox-logo-outline.png" alt="Boox Store Logo" width={356} height={400} />
+            <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store Logo" width={356} height={400} />
           </span>
         </div>
         <p className="site-footer-brand-copy">{en ? 'Your destination for Apple devices and services in Egypt, with responsive service and clear options.' : 'وجهتك لأجهزة وخدمات أبل في مصر، بخدمة سريعة وخيارات واضحة.'}</p>

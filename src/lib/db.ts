@@ -16,8 +16,9 @@ export function getPool(): Pool {
   if (!pool) {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      max: 10,
-      idleTimeoutMillis: 30_000,
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      statement_timeout: 8_000,
       connectionTimeoutMillis: 5_000,
     });
   }

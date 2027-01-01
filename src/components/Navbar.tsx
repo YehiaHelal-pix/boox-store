@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Moon, Search, Sun, X } from 'lucide-react'
+import { Moon, Search, Sun, UserRound, X } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
 import type { Product } from '@/types/database'
 import { getStoreProductHref } from '@/lib/products'
@@ -26,6 +26,8 @@ export default function Navbar() {
   const [language, setLanguage] = useState<'ar' | 'en'>('ar')
   const wrapperRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const searchProductsLoaded = useRef(false)
+  const searchProductsLoading = useRef(false)
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('boox-theme')
@@ -38,18 +40,30 @@ export default function Navbar() {
     document.documentElement.dir = initialLanguage === 'ar' ? 'rtl' : 'ltr'
   }, [])
 
-  useEffect(() => {
+  async function loadSearchProducts() {
+    if (searchProductsLoaded.current || searchProductsLoading.current) return
+    searchProductsLoading.current = true
     const controller = new AbortController()
-    void fetch('/api/products', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return []
-        const data: unknown = await response.json()
-        return Array.isArray(data) ? (data as Product[]) : []
+    const timeout = window.setTimeout(() => controller.abort(), 8_000)
+    try {
+      const response = await fetch('/api/products?limit=50', {
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
       })
-      .then(setProducts)
-      .catch(() => undefined)
-    return () => controller.abort()
-  }, [])
+      if (!response.ok) return
+      const data: unknown = await response.json()
+      if (Array.isArray(data)) {
+        setProducts(data as Product[])
+        searchProductsLoaded.current = true
+      }
+    } catch {
+      // Suggestions are optional; the full product catalog remains usable.
+    } finally {
+      window.clearTimeout(timeout)
+      searchProductsLoading.current = false
+    }
+  }
 
   const term = searchValue.trim().toLocaleLowerCase()
   const suggestions = term
@@ -81,7 +95,8 @@ export default function Navbar() {
 
   function openSearch() {
     setExpanded(true)
-    window.setTimeout(() => inputRef.current?.focus(), 80)
+    void loadSearchProducts()
+    window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   useEffect(() => {
@@ -94,6 +109,10 @@ export default function Navbar() {
 
   return (
     <>
+      <div className="boox-dynamic-island" aria-hidden="true">
+        <span className="boox-dynamic-island-camera" />
+        <span className="boox-dynamic-island-status" />
+      </div>
       <header className="boox-header">
         <div className="boox-header-inner">
           <Link href="/" className="boox-brand" aria-label="بوكس ستور، الرئيسية">
@@ -114,7 +133,6 @@ export default function Navbar() {
             role="search"
             aria-label={language === 'ar' ? 'بحث المنتجات' : 'Product search'}
           >
-            <span className="boox-search-shell" aria-hidden="true" />
             {!expanded ? (
               <button
                 type="button"
@@ -124,8 +142,7 @@ export default function Navbar() {
                 aria-label={language === 'ar' ? 'افتح البحث' : 'Open search'}
               >
                 <Search size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>{language === 'ar' ? 'ابحث' : 'Search'}</span>
-                <span className="boox-island-lens" aria-hidden="true" />
+                <span>{language === 'ar' ? 'ابحث عن جهاز أو موديل' : 'Search devices and models'}</span>
               </button>
             ) : (
               <div className="boox-search-expanded">
@@ -204,6 +221,8 @@ export default function Navbar() {
           <nav className="boox-header-actions" aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
             <Link href="/products" className="boox-header-link">{language === 'ar' ? 'المنتجات' : 'Products'}</Link>
             <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الخدمات' : 'Services'}</Link>
+            <Link href="/installments" className="boox-header-link boox-finance-nav-link">{language === 'ar' ? 'التقسيط' : 'Installments'}</Link>
+            <Link href="/account" className="boox-header-link inline-flex items-center gap-1.5"><UserRound size={16} aria-hidden="true" />{language === 'ar' ? 'حسابي' : 'Account'}</Link>
             <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
             <button
               type="button"

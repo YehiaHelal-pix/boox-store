@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { query } from '@/lib/db'
-import { deleteRowById, selectRows } from '@/lib/sql-helpers'
+import { selectRows } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
 import type { AdminActivityLog } from '@/types/database'
 
@@ -28,11 +28,13 @@ export async function DELETE(request: NextRequest) {
   const access = await requireAdminApiAccess()
   if ('response' in access) return access.response
 
+  // Bulk deletion is intentionally gated by an explicit confirmation token.
+  if (request.nextUrl.searchParams.get('confirm') !== 'clear-all') {
+    return jsonError('يلزم تأكيد صريح لمسح سجل النشاط بالكامل', 400)
+  }
+
   try {
-    // The original deleted with .gte('id', <zero UUID>) — every row.
-    await query(`DELETE FROM public.admin_activity_log WHERE "id" >= $1`, [
-      '00000000-0000-0000-0000-000000000000',
-    ])
+    await query('DELETE FROM public.admin_activity_log')
     return NextResponse.json({ success: true })
   } catch (error) {
     return fail(error)

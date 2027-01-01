@@ -25,7 +25,7 @@
 /* ── Hero ── */
 .catalog-hero {
   position: relative;
-  padding: 56px 20px 40px;
+  padding: 28px 16px 28px;
   text-align: center;
   overflow: hidden;
 }
@@ -761,3 +761,13 @@
 @media (min-width: 900px) { .catalog-products .products-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1280px) { .catalog-products .products-grid { grid-template-columns: repeat(4, 1fr); } }
 
+
+@media (max-width: 760px) {
+  .catalog-hero { padding: 22px 14px 24px; }
+  .catalog-hero .hero-logo { width: 82px; height: 82px; object-fit: contain; }
+  .catalog-hero-title { font-size: clamp(1.65rem, 7vw, 2.25rem); }
+  .catalog-hero-subtitle { margin-bottom: 14px; }
+  .catalog-hero-stats { padding: 12px 18px; gap: 14px; }
+  .catalog-container { padding-inline: 14px; }
+  .catalog-products { min-height: 240px; padding: 10px; }
+}

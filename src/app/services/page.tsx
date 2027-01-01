@@ -269,7 +269,7 @@ export default function ServicesPage() {
         {/* EXACT Homepage Hero Logo & Title */}
         <div className="text-center mb-8">
           <Image 
-            src="/assets/boox-logo-outline.png" 
+            src="/assets/boox-store-logo-neon.png" 
             alt="Boox Store Logo" 
             width={120} height={120} 
             className="hero-logo mx-auto"

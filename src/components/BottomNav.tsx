@@ -69,6 +69,22 @@ export default function BottomNav() {
         <div className="bnav-indicator"></div>
       </button>
       
+      <a href="/account" className="bnav-btn" aria-label="حسابي الشخصي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+        <span>حسابي</span>
+      </a>
+
+      <a href="/installments" className="bnav-btn" aria-label="التقسيط بفيزا المشتريات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M2 10h20M6 16h4" />
+        </svg>
+        <span>تقسيط</span>
+      </a>
+      
       <button 
         className={`bnav-btn ${active === 'contact' ? 'active' : ''}`} 
         id="bn-contact" 

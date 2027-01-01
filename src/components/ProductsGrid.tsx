@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useProducts } from '@/hooks/useProducts'
 import ProductCard from './ProductCard'
@@ -17,8 +16,7 @@ const visiblePrice = (product: Product): number | null =>
     : null
 
 export default function ProductsGrid() {
-  const { products, loading, error } = useProducts()
-  const reduceMotion = useReducedMotion() === true
+  const { products, loading, error, refresh } = useProducts()
   const language = useSiteLanguage()
   const en = language === 'en'
   const [category, setCategory] = useState('all')
@@ -127,21 +125,25 @@ export default function ProductsGrid() {
       </div>
       <div className="boox-desktop-filters">{filters}</div>
       {loading ? <p className="boox-catalog-message" role="status">{en ? 'Loading products' : 'جارٍ تحميل المنتجات'}</p>
-        : error ? <p className="boox-catalog-message" role="alert">{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
+        : error ? (
+          <div className="catalog-load-error" role="alert">
+            <p>{en ? 'Products could not be loaded. Check your connection and try again.' : 'تعذر تحميل المنتجات. تحقق من الاتصال ثم أعد المحاولة.'}</p>
+            <button type="button" onClick={() => void refresh()}>{en ? 'Try again' : 'إعادة المحاولة'}</button>
+          </div>
+        )
         : filtered.length === 0 ? <p className="boox-catalog-message">{en ? 'No matching products. Try changing the filters.' : 'لا توجد منتجات مطابقة. جرّب تعديل الفلاتر.'}</p>
-        : <motion.div layout={!reduceMotion} className="products-grid boox-product-grid">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((product) => <motion.div key={product.id} layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: .98 }} transition={{ duration: reduceMotion ? 0 : .18 }}><ProductCard p={product} /></motion.div>)}
-          </AnimatePresence>
-        </motion.div>}
-      <AnimatePresence>
-        {filtersOpen && <motion.div className="boox-filter-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setFiltersOpen(false) }}>
-          <motion.section className="boox-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-title" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}>
+        : <div className="products-grid boox-product-grid">
+            {filtered.map((product) => <div key={product.id}><ProductCard p={product} /></div>)}
+          </div>}
+      {filtersOpen && (
+        <div className="boox-filter-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setFiltersOpen(false) }}>
+          <section className="boox-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-title">
             <header><h2 id="filter-title">{en ? 'Filter products' : 'تصفية المنتجات'}</h2><button type="button" onClick={() => setFiltersOpen(false)} aria-label={en ? 'Close filters' : 'إغلاق الفلاتر'}><X /></button></header>
             {filters}<button type="button" className="boox-primary-action" onClick={() => setFiltersOpen(false)}>{en ? `Show ${filtered.length} products` : `عرض ${filtered.length} منتج`}</button>
-          </motion.section>
-        </motion.div>}
-      </AnimatePresence>
+          </section>
+        </div>
+      )}
+
     </section>
   )
 }

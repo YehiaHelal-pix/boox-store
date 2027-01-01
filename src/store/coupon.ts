@@ -1,16 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Coupon } from '@/lib/coupons'
 
-export interface Coupon {
-  code: string
-  discount_type: 'percentage' | 'fixed'
-  discount_value: number
-  min_order?: number
-  max_uses?: number
-  used_count: number
-  is_active: boolean
-  expires_at?: string
-}
+export type { Coupon }
 
 interface CouponStore {
   appliedCoupon: Coupon | null
@@ -39,9 +31,3 @@ export const useCoupon = create<CouponStore>()(
   )
 )
 
-// Default coupons (admin can manage these)
-export const DEFAULT_COUPONS: Coupon[] = [
-  { code: 'BOOX10', discount_type: 'percentage', discount_value: 10, min_order: 500, is_active: true, used_count: 0 },
-  { code: 'WELCOME', discount_type: 'fixed', discount_value: 100, min_order: 1000, is_active: true, used_count: 0 },
-  { code: 'VIP20', discount_type: 'percentage', discount_value: 20, min_order: 2000, is_active: true, used_count: 0 },
-]

@@ -122,6 +122,10 @@ export interface OrderRow {
   payment_rejection_reason: string | null
   payment_verified_by: string | null
   payment_verified_at: string | null
+  idempotency_key?: string | null
+  subtotal_cents?: number | string | null
+  discount_cents?: number | string | null
+  coupon_code?: string | null
 }
 
 export type CustomerPaymentTracking = Pick<
@@ -138,9 +142,50 @@ export type CustomerPaymentTracking = Pick<
   product_name: string | null
 }
 
+export interface OrderItemSnapshot {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price: number
+  line_total: number
+}
+
+export interface PersistedOrderItem {
+  id: string
+  order_id: string
+  line_number: number
+  product_id: string | null
+  product_name: string
+  quantity: number
+  unit_price_cents: number | string
+  line_total_cents: number | string
+  product_snapshot: Record<string, unknown>
+  created_at: string
+}
+
+export type InventoryMovementType = 'reservation' | 'release' | 'adjustment' | 'sale' | 'return'
+
+export interface InventoryMovement {
+  id: string
+  event_id: string
+  order_id: string
+  product_id: string | null
+  product_name: string
+  movement_type: InventoryMovementType
+  quantity: number
+  stock_before: number
+  stock_after: number
+  note: string | null
+  created_at: string
+}
+
 export interface Order extends Omit<OrderRow, 'quantity' | 'total_price'> {
   quantity: number
   total_price: number | null
+  subtotal_price: number | null
+  discount_amount: number
+  coupon_code: string | null
+  items: OrderItemSnapshot[] | null
   product_name: string | null
   product_slug: string | null
 }

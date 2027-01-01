@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
 import { query } from '@/lib/db'
+import { normalizeFilterWritePayload, FilterInputError } from '@/lib/admin-filters'
 import { insertRow } from '@/lib/sql-helpers'
 import { FILTER_WRITE_COLUMNS } from '@/lib/supabase/queries'
 import { fail, jsonError } from '@/lib/api-helpers'
@@ -9,8 +10,6 @@ import type { FilterDefinition } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
-// A filter definition with its category's Arabic name, the shape the old
-// select('*, category:categories(name_ar)') returned.
 type FilterDefinitionWithCategory = FilterDefinition & {
   category: { name_ar: string | null } | null
 }
@@ -29,7 +28,9 @@ export async function GET(request: NextRequest) {
       LEFT JOIN public.categories c ON c.id = fd.category_id
       ORDER BY fd.display_order ASC
     `)
-    return NextResponse.json(rows)
+    return NextResponse.json(rows, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    })
   } catch (error) {
     return fail(error)
   }
@@ -39,22 +40,23 @@ export async function POST(request: NextRequest) {
   const access = await requireAdminApiAccess()
   if ('response' in access) return access.response
 
-  let body: Record<string, unknown>
+  let body: unknown
   try {
-    body = (await request.json()) as Record<string, unknown>
+    body = await request.json()
   } catch {
-    return jsonError('Internal Server Error', 500)
+    return jsonError('بيانات الطلب غير صالحة.', 400)
   }
 
   try {
+    const payload = normalizeFilterWritePayload(body)
     const data = await insertRow<FilterDefinition>(
       'public.filter_definitions',
-      body,
+      payload,
       FILTER_WRITE_COLUMNS,
     )
 
     if (!data) {
-      return jsonError('فشل إنشاء الفلتر', 500)
+      return jsonError('فشل إنشاء الفلتر.', 500)
     }
 
     await logAdminActivity({
@@ -66,6 +68,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 })
   } catch (error) {
+    if (error instanceof FilterInputError) {
+      return jsonError(error.message, 400)
+    }
     return fail(error)
   }
 }
