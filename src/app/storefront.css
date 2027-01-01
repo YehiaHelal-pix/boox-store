@@ -1966,18 +1966,14 @@ html[data-theme='light'] .boox-support-page .bg-\[\#F5F5F7\] { background:#24252
   .boox-chat-fab { left:14px !important; right:auto !important; }
 }
 .boox-footer-address { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--store-line); border-radius:999px; color:var(--store-white); font-weight:700; }
-.boox-maintenance-address { display:inline-flex; align-items:center; gap:8px; margin-top:14px; min-height:44px; padding:0 18px; border:1px solid var(--store-line); border-radius:999px; color:var(--store-white); font-weight:700; }
 @media (max-width:680px) {
   .boox-model-selector { grid-template-columns:1fr !important; padding:20px 16px; }
   .boox-model-selector-controls, .boox-model-selector-controls label { width:100%; }
-  .boox-maintenance-address { display:flex; width:fit-content; max-width:100%; line-height:1.6; }
 }
-.boox-maintenance-address { height:auto; padding-block:10px; border-radius:22px; }
 @media (max-width:680px) {
   .boox-model-selector-controls select { width:100%; }
   .boox-catalog-container, .catalog-container { width:min(100% - 28px, 1360px); }
 }
-.boox-maintenance-copy > div:has(> .boox-maintenance-address) { display:block; width:100%; }
 
 /* Footer social icons (2026-12-31): the iOS-style artwork from the
    home Contact section, restored to the footer shown on every page.
