@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { 
   IoGridOutline, 
@@ -34,10 +35,10 @@ export default function Sidebar() {
     <aside className="w-72 hidden lg:flex flex-col h-screen sticky top-0 border-l border-white/5 bg-[#06090f]/50 backdrop-blur-xl z-50">
       <div className="p-8 border-b border-white/5">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-black text-black text-xl">B</div>
+          <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={76} height={51} className="h-auto w-[76px] drop-shadow-[0_0_14px_rgba(139,92,246,0.55)]" />
           <div>
-            <h1 className="text-white font-black text-lg leading-none">Boox Store</h1>
-            <p className="text-[var(--neon-cyan)] text-[10px] font-bold uppercase tracking-widest mt-1">Admin Panel</p>
+            <h1 className="text-white font-black text-lg leading-none" style={{ fontFamily: 'var(--font-headline), sans-serif' }}>لوحة المالك</h1>
+            <p className="text-cyan-300 text-[10px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
           </div>
         </Link>
       </div>
@@ -47,23 +48,23 @@ export default function Sidebar() {
           const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
           return (
             <Link key={item.href} href={item.href}>
-              <div className={`relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
-                isActive ? 'text-white' : 'text-gray-500 hover:text-white'
+              <div className={`relative flex min-h-[52px] items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
+                isActive ? 'text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}>
                 {isActive && (
                   <motion.div 
                     layoutId="active-nav"
-                    className="absolute inset-0 bg-white/5 border border-white/10 rounded-2xl"
+                    className="absolute inset-0 rounded-2xl border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.28),rgba(14,165,233,0.16))] shadow-[0_10px_30px_rgba(99,102,241,0.25)]"
                     transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                   />
                 )}
-                <item.icon className={`text-xl relative z-10 transition-colors ${isActive ? 'text-cyan-400' : 'group-hover:text-cyan-400'}`} />
+                <item.icon className={`text-xl relative z-10 transition-colors ${isActive ? 'text-cyan-300' : 'group-hover:text-violet-300'}`} />
                 <span className="font-bold text-sm relative z-10">{item.label}</span>
                 {isActive && (
                    <motion.div 
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]"
+                    className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.9)]"
                    />
                 )}
               </div>
@@ -74,14 +75,14 @@ export default function Sidebar() {
 
       <div className="p-6 border-t border-white/5 space-y-2">
         <Link href="/admin/settings">
-           <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-500 hover:text-white transition-colors group">
-              <IoSettingsOutline className="text-xl group-hover:text-cyan-400" />
+           <div className="flex min-h-[52px] items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
+              <IoSettingsOutline className="text-xl group-hover:text-violet-300" />
               <span className="font-bold text-sm">الإعدادات</span>
            </div>
         </Link>
         <button 
           onClick={() => window.location.assign('/auth/logout')}
-          className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-rose-500/70 hover:text-rose-400 transition-colors group hover:bg-rose-500/5"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3.5 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10"
         >
           <IoLogOutOutline className="text-xl" />
           <span className="font-bold text-sm">تسجيل الخروج</span>

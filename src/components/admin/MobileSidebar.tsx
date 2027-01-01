@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { 
   IoGridOutline, 
@@ -55,20 +56,20 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 bottom-0 w-80 bg-[#06090f] border-l border-white/5 flex flex-col z-50 lg:hidden"
+            className="fixed top-0 right-0 bottom-0 flex w-[85vw] max-w-80 flex-col border-l border-white/10 bg-[rgba(8,8,16,0.92)] shadow-[0_0_80px_rgba(99,102,241,0.25)] backdrop-blur-2xl z-50 lg:hidden"
           >
             {/* Header */}
             <div className="p-6 border-b border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-black text-black text-lg">B</div>
+                <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={64} height={43} className="h-auto w-16 drop-shadow-[0_0_14px_rgba(139,92,246,0.55)]" />
                 <div>
-                  <h1 className="text-white font-black text-md leading-none">Boox Store</h1>
-                  <p className="text-[var(--neon-cyan)] text-[9px] font-bold uppercase tracking-widest mt-1">Admin Panel</p>
+                  <h1 className="text-white font-black text-md leading-none" style={{ fontFamily: 'var(--font-headline), sans-serif' }}>لوحة المالك</h1>
+                  <p className="text-cyan-300 text-[9px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
                 </div>
               </div>
               <button 
                 onClick={onClose}
-                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                className="grid h-11 w-11 place-items-center rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
                 aria-label="إغلاق القائمة"
               >
                 <IoCloseOutline className="text-2xl" />
@@ -81,13 +82,13 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
                 const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
                 return (
                   <Link key={item.href} href={item.href} onClick={onClose}>
-                    <div className={`relative flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group ${
-                      isActive ? 'text-white bg-white/5 border border-white/10' : 'text-gray-500 hover:text-white'
+                    <div className={`relative flex min-h-[52px] items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group ${
+                      isActive ? 'text-white border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.28),rgba(14,165,233,0.16))]' : 'text-gray-400 hover:text-white hover:bg-white/5'
                     }`}>
-                      <item.icon className={`text-xl transition-colors ${isActive ? 'text-cyan-400' : 'group-hover:text-cyan-400'}`} />
+                      <item.icon className={`text-xl transition-colors ${isActive ? 'text-cyan-300' : 'group-hover:text-violet-300'}`} />
                       <span className="font-bold text-sm">{item.label}</span>
                       {isActive && (
-                         <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                         <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.9)]" />
                       )}
                     </div>
                   </Link>
@@ -98,8 +99,8 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
             {/* Bottom Actions */}
             <div className="p-6 border-t border-white/5 space-y-2">
               <Link href="/admin/settings" onClick={onClose}>
-                 <div className="flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-500 hover:text-white transition-colors group">
-                    <IoSettingsOutline className="text-xl group-hover:text-cyan-400" />
+                 <div className="flex min-h-[52px] items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
+                    <IoSettingsOutline className="text-xl group-hover:text-violet-300" />
                     <span className="font-bold text-sm">الإعدادات</span>
                  </div>
               </Link>
@@ -108,7 +109,7 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
                   onClose();
                   window.location.assign('/auth/logout');
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-rose-500/70 hover:text-rose-400 transition-colors group hover:bg-rose-500/5 text-right"
+                className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10 text-right"
               >
                 <IoLogOutOutline className="text-xl" />
                 <span className="font-bold text-sm">تسجيل الخروج</span>

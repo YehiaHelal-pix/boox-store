@@ -1,22 +1,22 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Store, Phone, MapPin, Link, Mail, Lock } from 'lucide-react'
+import { Eye, EyeOff, Store, Phone, MapPin, Link, Mail, Lock, KeyRound, ShieldAlert, CheckCircle2 } from 'lucide-react'
 
 function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
       disabled={pending}
-      className="mt-6 w-full rounded-2xl bg-[var(--neon-cyan)] px-4 py-4 text-base font-black text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 flex items-center justify-center gap-2"
+      className="adm-btn-primary mt-7"
     >
       {pending ? (
         <>
-          <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+          <span className="adm-spinner" aria-hidden />
           <span>جاري تهيئة متجرك الجديد...</span>
         </>
       ) : (
-        '🚀 إنشاء متجري وتفعيل النظام'
+        'إنشاء حساب المالك وتفعيل اللوحة'
       )}
     </button>
   )
@@ -97,148 +97,157 @@ export function RegisterForm() {
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="w-full max-w-lg rounded-[32px] border border-white/10 bg-[#0b0f16]/90 backdrop-blur-md p-8 shadow-[0_0_50px_rgba(0,0,0,0.5)] text-right font-sans"
+      className="text-right"
     >
-      <h2 className="text-2xl font-black text-white">ابدأ متجرك الإلكتروني</h2>
-      <p className="mt-1 text-xs text-gray-400">
-        أدخل بيانات متجرك وحساب الإدارة لإنشاء لوحة التحكم فوراً.
-      </p>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
-          ⚠️ {error}
+        <div role="alert" className="mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3.5 text-sm font-bold text-rose-200">
+          <ShieldAlert size={18} className="shrink-0" />
+          {error}
         </div>
       )}
 
       {success && (
-        <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">
-          🎉 {success}
+        <div role="status" className="mb-5 flex items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3.5 text-sm font-bold text-emerald-200">
+          <CheckCircle2 size={18} className="shrink-0" />
+          {success}
         </div>
       )}
 
       {/* حقول المتجر */}
-      <div className="mt-6 space-y-4">
+      <h2 className="text-base font-black text-white">بيانات المتجر</h2>
+      <div className="mt-4 space-y-5">
         <div>
-          <label className="block text-xs font-bold text-white mb-2">اسم المحل / العلامة التجارية</label>
+          <label htmlFor="shop-name" className="block text-sm font-bold text-white mb-2">اسم المحل / العلامة التجارية</label>
           <div className="relative">
             <input
+              id="shop-name"
               type="text"
               required
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
-              placeholder="مثال: البركة ستور"
+              className="adm-input"
+              placeholder="مثال: Boox Store"
             />
-            <Store size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Store size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-white mb-1">رابط المحل الفريد (Slug)</label>
-          <p className="text-[10px] text-gray-400 mb-2">الاسم بالإنجليزية الذي سيظهر برابط فواتيرك (مثال: `albaraka` ليكون الرابط `/share/invoice?shop=albaraka`):</p>
+          <label htmlFor="shop-slug" className="block text-sm font-bold text-white mb-1">رابط المحل الفريد (Slug)</label>
+          <p className="text-xs leading-6 text-slate-400 mb-2">الاسم بالإنجليزية الذي سيظهر في روابط فواتيرك، مثال: boox-store</p>
           <div className="relative">
             <input
+              id="shop-slug"
               type="text"
               required
               dir="ltr"
               value={shopSlug}
               onChange={(e) => handleSlugChange(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
-              placeholder="albaraka-store"
+              className="adm-input"
+              placeholder="boox-store"
             />
-            <Link size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Link size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
           <div>
-            <label className="block text-xs font-bold text-white mb-2">رقم الواتساب للمحل</label>
+            <label htmlFor="shop-phone" className="block text-sm font-bold text-white mb-2">رقم الواتساب للمحل</label>
             <div className="relative">
               <input
+              id="shop-phone"
                 type="tel"
                 required
                 value={shopPhone}
                 onChange={(e) => setShopPhone(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
+                className="adm-input"
                 placeholder="201012345678"
               />
-              <Phone size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Phone size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-white mb-2">عنوان المحل بالتفصيل</label>
+            <label htmlFor="shop-address" className="block text-sm font-bold text-white mb-2">عنوان المحل بالتفصيل</label>
             <div className="relative">
               <input
+              id="shop-address"
                 type="text"
                 required
                 value={shopAddress}
                 onChange={(e) => setShopAddress(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
-                placeholder="المنصورة - شارع الجيش"
+                className="adm-input"
+                placeholder="عنوان المحل"
               />
-              <MapPin size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <MapPin size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
             </div>
           </div>
         </div>
 
       </div>
 
-      <div className="my-6 border-t border-white/10"></div>
+      <div className="my-7 h-px bg-gradient-to-l from-transparent via-violet-400/40 to-transparent"></div>
 
       {/* حقول حساب الإدارة */}
-      <h3 className="text-sm font-bold text-white mb-1">بيانات حساب الإدارة</h3>
-      <p className="text-[10px] text-gray-400 mb-4">هذه البيانات التي ستستخدمها لتسجيل الدخول إلى لوحة التحكم الخاصة بمحلك.</p>
+      <h3 className="text-base font-black text-white mb-1">بيانات حساب المالك</h3>
+      <p className="text-xs leading-6 text-slate-400 mb-4">هذه البيانات التي ستستخدمها لتسجيل الدخول إلى لوحة التحكم الخاصة بمحلك.</p>
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div>
-          <label className="block text-xs font-bold text-white mb-2">البريد الإلكتروني للقرير</label>
+          <label htmlFor="owner-email" className="block text-sm font-bold text-white mb-2">البريد الإلكتروني للمالك</label>
           <div className="relative">
             <input
+              id="owner-email"
               type="email"
               required
               dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
-              placeholder="admin@albaraka.com"
+              className="adm-input"
+              placeholder="owner@booxstore.dev"
             />
-            <Mail size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Mail size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-white mb-2">كلمة المرور</label>
+          <label htmlFor="owner-password" className="block text-sm font-bold text-white mb-2">كلمة المرور</label>
           <div className="relative">
             <input
+              id="owner-password"
               type={showPassword ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-white/5 pr-10 pl-12 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
+              className="adm-input pl-14"
               placeholder="اكتب كلمة مرور قوية"
             />
-            <Lock size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Lock size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label="إظهار كلمة المرور"
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+              aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-slate-400 transition hover:bg-white/5 hover:text-white"
             >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </div>
         <div>
-          <label className="block text-xs font-bold text-white mb-2">رمز إنشاء المالك</label>
-          <input
+          <label htmlFor="bootstrap-code" className="block text-sm font-bold text-white mb-2">رمز إنشاء المالك</label>
+          <div className="relative">
+            <KeyRound size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
+            <input
+              id="bootstrap-code"
             type="password"
             required
             dir="ltr"
             value={bootstrapCode}
             onChange={(e) => setBootstrapCode(e.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
-            placeholder="الرمز المضبوط في إعدادات النشر"
-          />
+            className="adm-input"
+            placeholder="رمز إقلاع المالك"
+            />
+          </div>
         </div>
       </div>
 

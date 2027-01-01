@@ -1,17 +1,20 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail, ShieldAlert } from 'lucide-react'
 import { authClient } from '@/lib/auth/client'
 
 function SubmitButton({ pending }: { pending: boolean }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="mt-6 w-full rounded-2xl bg-[var(--neon-cyan)] px-4 py-4 text-base font-black text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {pending ? 'جارٍ تسجيل الدخول...' : 'دخول لوحة الإدارة'}
+    <button type="submit" disabled={pending} className="adm-btn-primary mt-7">
+      {pending ? (
+        <>
+          <span className="adm-spinner" aria-hidden />
+          جارٍ تسجيل الدخول...
+        </>
+      ) : (
+        'دخول لوحة الإدارة'
+      )}
     </button>
   )
 }
@@ -30,9 +33,9 @@ function VisibilityButton({
       type="button"
       aria-label={label}
       onClick={onToggle}
-      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-white"
+      className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-slate-400 transition hover:bg-white/5 hover:text-white"
     >
-      {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      {shown ? <EyeOff size={19} /> : <Eye size={19} />}
     </button>
   )
 }
@@ -87,22 +90,21 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
   }
 
   return (
-    <form
-      onSubmit={(event) => void handleSubmit(event)}
-      className="w-full max-w-md rounded-[32px] border border-white/10 bg-[#0b0f16] p-8 shadow-[0_0_50px_rgba(0,0,0,0.45)]"
-    >
-      <p className="text-sm uppercase tracking-[0.35em] text-[var(--neon-cyan)]">Boox Admin</p>
-      <h1 className="mt-3 text-3xl font-black text-white">تسجيل دخول الإدارة</h1>
-      <p className="mt-2 text-sm leading-7 text-gray-400">
-        اكتب إيميل الأدمن وكلمة المرور. بعد تسجيل الدخول يتم التحقق من جدول `admin_users` قبل
-        فتح لوحة التحكم.
-      </p>
+    <form onSubmit={(event) => void handleSubmit(event)}>
+      {error ? (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3.5 text-sm font-bold text-rose-200"
+        >
+          <ShieldAlert size={18} className="shrink-0" />
+          {error}
+        </div>
+      ) : null}
 
-      {error ? <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div> : null}
-
-      <label className="mt-4 block text-sm font-bold text-white">
-        إيميل الأدمن
-        <div className="relative mt-2">
+      <label className="block text-sm font-bold text-white">
+        إيميل المالك
+        <span className="relative mt-2 block">
+          <Mail size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
           <input
             type="email"
             name="email"
@@ -112,22 +114,23 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
             spellCheck={false}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-4 text-white outline-none focus:border-[var(--neon-cyan)]"
-            placeholder="admin@booxstore.com"
+            className="adm-input text-left"
+            placeholder="owner@booxstore.dev"
           />
-        </div>
+        </span>
       </label>
 
-      <label className="mt-4 block text-sm font-bold text-white">
-        كلمة مرور الأدمن
-        <div className="relative mt-2">
+      <label className="mt-5 block text-sm font-bold text-white">
+        كلمة المرور
+        <span className="relative mt-2 block">
+          <Lock size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
           <input
             type={showPassword ? 'text' : 'password'}
             name="password"
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-4 pl-12 text-white outline-none focus:border-[var(--neon-cyan)]"
+            className="adm-input pl-14"
             placeholder="اكتب كلمة المرور"
           />
           <VisibilityButton
@@ -135,10 +138,15 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
             onToggle={() => setShowPassword((value) => !value)}
             label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
           />
-        </div>
+        </span>
       </label>
 
       <SubmitButton pending={pending} />
+
+      <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs leading-6 text-slate-400">
+        <Lock size={13} className="shrink-0" />
+        الدخول للمالك فقط، والجلسة محمية ومشفرة.
+      </p>
     </form>
   )
 }

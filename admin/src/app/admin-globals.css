@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@source '../../../src';
+@import '../../../src/app/globals.css';
+
+/* The separate admin app reuses the single implementation in ../src.
+   Tailwind v4 auto content detection only scans this app's root, so
+   utility classes used in ../src were never generated and admin pages
+   rendered unstyled. Import Tailwind here with an explicit @source
+   for the shared source tree (the @tailwind directives inside the
+   store globals do not honour @source). */
+
+/* Boox admin identity: dark premium with violet/blue neon glow.
+   The store globals desaturate the neon tokens to grey; the owner
+   panel restores the brand glow (admin app only). */
+:root {
+  --neon-cyan: #22d3ee;
+  --neon-violet: #8b5cf6;
+  --neon-1: #8b5cf6;
+  --neon-2: #22d3ee;
+  --neon-3: #3b82f6;
+  --adm-violet: #8b5cf6;
+  --adm-blue: #3b82f6;
+  --adm-cyan: #22d3ee;
+  --adm-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 45%, #0ea5e9 100%);
+}
+
