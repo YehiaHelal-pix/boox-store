@@ -23,9 +23,9 @@ import Image from 'next/image'
 
 interface Product {
   id: string
-  name: string
-  category_name_ar: string
-  price: number
+  name: string | null
+  category_name_ar: string | null
+  price: number | null
   original_price?: number
   image_url: string
   in_stock: boolean
@@ -61,8 +61,8 @@ export default function AdminProductsPage() {
   }
 
   const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || 
-                         p.category_name_ar.toLowerCase().includes(search.toLowerCase())
+    const q = search.toLowerCase()
+    const matchesSearch = (p.name ?? '').toLowerCase().includes(q) || (p.category_name_ar ?? '').toLowerCase().includes(q)
     const matchesCategory = filterCategory === 'all' || p.category_name_ar === filterCategory
     return matchesSearch && matchesCategory
   })
@@ -169,7 +169,7 @@ export default function AdminProductsPage() {
                           <div className="relative w-12 h-12 rounded-xl bg-white/[0.03] border border-white/5 overflow-hidden flex items-center justify-center p-1 group-hover:border-cyan-400/30 transition-colors">
                             <Image 
                               src={p.image_url || '/placeholder.png'} 
-                              alt={p.name} 
+                              alt={p.name ?? 'منتج'} 
                               width={40} 
                               height={40} 
                               className="object-contain drop-shadow-lg"
@@ -183,11 +183,11 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="px-6 py-4" data-label="القسم">
                         <span className="adm-badge adm-badge-violet">
-                          {p.category_name_ar}
+                          {p.category_name_ar ?? 'غير مصنّف'}
                         </span>
                       </td>
                       <td className="px-6 py-4 font-black text-sm text-cyan-400" data-label="السعر">
-                        {p.price.toLocaleString('ar-EG')} ج.م
+                        {p.price != null && p.price > 0 ? `${p.price.toLocaleString('ar-EG')} ج.م` : 'اطلب عرض سعر'}
                       </td>
                       <td className="px-6 py-4" data-label="التوفر">
                         <div className="flex justify-center">
