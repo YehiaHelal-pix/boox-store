@@ -5093,7 +5093,13 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .boox-search,
-  .boox-search-expanded {
+  .boox-search.is-expanded .boox-island-trigger {
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+}
+
+.boox-search-expanded {
     transition: none !important;
   }
 }

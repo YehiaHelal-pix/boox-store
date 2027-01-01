@@ -16,7 +16,7 @@ const visiblePrice = (product: Product): number | null =>
     : null
 
 export default function ProductsGrid() {
-  const { products, loading, error } = useProducts()
+  const { products, loading, error, refresh } = useProducts()
   const language = useSiteLanguage()
   const en = language === 'en'
   const [category, setCategory] = useState('all')
@@ -125,7 +125,12 @@ export default function ProductsGrid() {
       </div>
       <div className="boox-desktop-filters">{filters}</div>
       {loading ? <p className="boox-catalog-message" role="status">{en ? 'Loading products' : 'جارٍ تحميل المنتجات'}</p>
-        : error ? <p className="boox-catalog-message" role="alert">{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
+        : error ? (
+          <div className="catalog-load-error" role="alert">
+            <p>{en ? 'Products could not be loaded. Check your connection and try again.' : 'تعذر تحميل المنتجات. تحقق من الاتصال ثم أعد المحاولة.'}</p>
+            <button type="button" onClick={() => void refresh()}>{en ? 'Try again' : 'إعادة المحاولة'}</button>
+          </div>
+        )
         : filtered.length === 0 ? <p className="boox-catalog-message">{en ? 'No matching products. Try changing the filters.' : 'لا توجد منتجات مطابقة. جرّب تعديل الفلاتر.'}</p>
         : <div className="products-grid boox-product-grid">
             {filtered.map((product) => <div key={product.id}><ProductCard p={product} /></div>)}

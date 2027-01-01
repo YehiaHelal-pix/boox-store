@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
 
     const { where: whereSql, params } = where.build()
     const rows = await query<ProductRow>(
-      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC${limit === null ? '' : ` LIMIT ${params.length + 1}`}`,
+      `SELECT * FROM public.products ${whereSql} ORDER BY created_at DESC${limit === null ? '' : ` LIMIT $${params.length + 1}`}`,
       limit === null ? params : [...params, limit],
     )
 
