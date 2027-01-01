@@ -5,7 +5,7 @@ import { Filter, Search, SlidersHorizontal, X, ChevronDown, Grid3X3, LayoutGrid,
 import Image from 'next/image'
 import ProductGrid from './ProductGrid'
 import ProductSkeleton from './ProductSkeleton'
-import { CONDITION_LABELS, STORAGE_OPTIONS, matchesSearch, toNumber } from '@/lib/products'
+import { CONDITION_LABELS, STORAGE_OPTIONS, toNumber } from '@/lib/products'
 import { useProducts } from '@/hooks/useProducts'
 import type { Category, Product, ProductCondition } from '@/types/database'
 
@@ -143,36 +143,8 @@ export default function ProductsCatalog() {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  const filteredProducts = useMemo(() => {
-    let result = products.filter((product) => {
-      if (activeCategory && product.category !== activeCategory) return false
-      if (activeCondition.length > 0 && !activeCondition.includes(product.condition)) return false
-      if (activeColors.length > 0 && !activeColors.includes(product.color)) return false
-      if (activeStorages.length > 0 && !activeStorages.includes(product.storage_size)) return false
-      if ((product.price ?? 0) < activeMinPrice) return false
-      if ((product.price ?? 0) > activeMaxPrice) return false
-      if ((product.battery_health ?? 0) < activeBattery) return false
-      if (!matchesSearch(product, activeSearch.toLowerCase())) return false
-      return true
-    })
-
-    // Sort
-    switch (sortBy) {
-      case 'price_asc':
-        result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
-        break
-      case 'price_desc':
-        result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
-        break
-      case 'name':
-        result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
-        break
-      default:
-        break
-    }
-
-    return result
-  }, [products, activeCategory, activeCondition, activeColors, activeStorages, activeMinPrice, activeMaxPrice, activeBattery, activeSearch, sortBy])
+  // Filtering and ordering are already applied in the bounded database query.
+  const filteredProducts = products
 
   const activeChips = [
     activeCategory
