@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   line_number SMALLINT NOT NULL CHECK (line_number BETWEEN 1 AND 20),
   product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
-  product_name TEXT NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 240),
+  product_name TEXT NOT NULL CHECK (char_length(product_name) > 0),
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
   unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
   line_total_cents BIGINT GENERATED ALWAYS AS (unit_price_cents * quantity) STORED,
@@ -129,7 +129,7 @@ SELECT
 FROM line_values
 WHERE line_number BETWEEN 1 AND 20
   AND product_name IS NOT NULL
-  AND char_length(product_name) BETWEEN 1 AND 240
+  AND char_length(product_name) > 0
   AND quantity BETWEEN 1 AND 100
   AND unit_price_cents >= 0
 ON CONFLICT (order_id, line_number) DO NOTHING;
