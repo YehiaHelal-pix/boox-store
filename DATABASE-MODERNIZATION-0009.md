@@ -122,14 +122,15 @@ A two-session RLS test inserted two synthetic customer sessions and two addresse
 ### Existing recovery points
 
 - Existing manual snapshot: `snap-round-fog-bho8755e`, timestamp `2027-01-01T10:48:55Z`, size about 33.9 MB.
-- Existing child branch: `backup-pre-0007-20270101`, created from production at `2027-01-01T10:57:45Z`, size about 33.9 MB.
-- A new manual snapshot request was rejected because the project's snapshot limit is already reached. No snapshot was deleted and no existing recovery point was altered. The existing snapshot predates the backup branch; the backup branch is the later recovery point.
+- Older snapshot: `snap-round-fog-bho8755e`, timestamp `2027-01-01T10:48:55Z` (about 33.9 MB), and older branch `backup-pre-0007-20270101` at `2027-01-01T10:57:45Z`. Read-only comparison showed the older branch is NOT a current-production backup: it has 0 products, 0 admin rows, and 21 public tables versus 48 products, 1 admin row, and 27 public tables on production.
+- Created a new exact point-in-time child branch `backup-pre-0008-0010-20270101` (`br-dry-field-bhz4tn0o`) from production at parent LSN `0/2D622B8`, timestamp `2027-01-01T16:14:06Z`. It is Ready and has no compute attached (`no_compute=true`), so it is a current recovery branch without extra compute usage.
+- A new manual snapshot request was rejected because the project's snapshot limit is already reached. No snapshot was deleted. An attempt to protect the new backup branch was rejected because branch protection is unavailable on the current Free plan. The production branch is also unprotected; treat this as an operational limitation, not a verified protection control.
 
 Before running any migration:
 
 1. Obtain access to the Vercel project that owns `booxstore.dev` and inspect Production environment-variable metadata without revealing secret values. Confirm `DATABASE_URL` host/project and the connected database role. It must target `blue-fog-95735392` and use `boox_app`, not `neondb_owner`.
 2. Confirm stable production values for `SESSION_COOKIE_SECRET` (32+ characters), `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (32+ characters), and the required runtime settings. Do not paste secret values into chat.
-3. Protect the `production` branch and the recovery branch; verify the existing snapshot/branch recovery path. The snapshot quota must be resolved before creating another snapshot; do not delete an existing snapshot without explicit approval.
+3. Use the new `backup-pre-0008-0010-20270101` branch as the current pre-migration recovery point. The older `backup-pre-0007-20270101` branch is stale and must not be treated as a current backup. Branch protection is unavailable on the current Neon Free plan (confirmed by API); production and backup are therefore not protected against accidental branch-level changes. Do not delete existing snapshots or branches without explicit approval.
 4. Confirm the target still has the required base tables/columns, including `customer_sessions`, `orders.payment_status`, `admin_users.shop_id`, `public.set_updated_at()`, and support tables.
 5. Apply `0008_customer_addresses.sql`.
 6. Apply `0009_relational_orders_inventory.sql`.
@@ -150,4 +151,4 @@ The v2 production inspection also surfaced one data-quality anomaly: a row named
 
 The schema is additive. Existing order notes remain intact and the application retains a compatibility fallback. Do not drop `order_items`, `inventory_movements`, address records, new columns, or indexes as an automatic rollback after data begins flowing.
 
-No migration was applied to production, no live data was mutated, no merge/deployment was performed, and the temporary rehearsal branch was discarded. Existing snapshot and backup branch were not modified. The remaining blockers are Vercel runtime binding/role verification, production branch protection, and an approved rollout window. The existing CI build is green, but build success does not substitute for database integration tests.
+No migration was applied to production, no live data was mutated, no merge/deployment was performed, and the temporary rehearsal branch was discarded. Existing older snapshot/branch were not modified. A new current-state backup branch was created without a compute; branch protection was attempted but the Free plan rejected it. The remaining blockers are Vercel runtime binding/role verification, a protection/recovery-control decision, and an approved rollout window. The existing CI build is green, but build success does not substitute for database integration tests.
