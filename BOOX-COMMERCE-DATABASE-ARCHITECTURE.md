@@ -37,15 +37,15 @@ The new tables are related to the existing `orders`, `order_items`, `products`, 
 
 ## 3. Shop isolation and database permissions
 
-Migration `0011` adds a `shop_id` foreign key to 26 existing business tables and gives the new operational tables the same scope. The existing Boox Store shop is the default scope for backwards compatibility.
+Migration `0011` adds a `shop_id` foreign key to 26 existing business tables and gives the new operational tables the same scope. The existing Boox Store shop is stamped as the default value for existing single-shop records. The RLS policy itself is fail-closed: without a transaction-local `app.shop_id`, the application role sees no shop rows.
 
-Policies use the transaction-local PostgreSQL setting `app.shop_id`. When a request operates on another shop, the server must set that value inside the transaction after resolving the authenticated shop. Do not take a shop ID directly from an untrusted request body.
+Policies use the transaction-local PostgreSQL setting `app.shop_id` with no default fallback. Missing or empty context returns no rows and rejects writes. Every database transaction must set this value after resolving the authenticated shop on the server; do not take a shop ID directly from an untrusted request body. This is deliberately fail-closed.
 
 Customer address rows have an additional condition: `app.customer_session_id` must match the server-verified customer session. This is in addition to shop scope.
 
 The application role `boox_app` was verified with `BYPASSRLS = false`. The database owner role is privileged and must not be used for application traffic. The schema test also confirmed that append-only ledgers are insertable but not updateable/deletable by `boox_app`.
 
-**Boundary:** This establishes database row scope and defense in depth. It is not permission to use one shared DB role as the only authentication boundary for an eventual multi-store platform. Application authorization must derive the shop context from an authenticated server-side session.
+**Cutover gate:** The current `src/lib/db.ts` pool does not yet establish `app.shop_id` for every transaction, and existing routes use that pool directly. Consequently, this migration must NOT be applied to production until a server-side tenant-aware transaction layer is implemented and all queries are routed through it. Without that application change, the fail-closed policies intentionally block the existing app role from reading/writing shop data. Application authorization must derive the shop context from an authenticated server-side session.
 
 ## 4. Compatibility and cutover rules
 
@@ -64,6 +64,7 @@ On an isolated temporary branch cloned from the owner-selected production branch
 - Dependencies `0008`, `0009`, `v2/0010` and the commerce foundation `0011` completed as a 522-statement migration.
 - 50 new operational tables were present; 80 public tables had RLS enabled; 77 public columns were shop-scoped.
 - The read-only foreign-key/index audit returned zero foreign-key columns without a leading-key index.
+- Tenant policies were hardened to fail closed: no `app.shop_id` means zero visible shop rows. The app-context adapter is therefore a mandatory prerequisite to production rollout.
 - `boox_app` had the required CRUD grants and still had `BYPASSRLS = false`.
 - Customer session A could read only its own address, session B could read only its own address, and a request with no customer-session context saw zero address rows.
 - A non-matching `app.shop_id` saw zero shipment and repair rows.
