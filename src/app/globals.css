@@ -4854,8 +4854,7 @@ body {
    The collapsed hardware-like capsule is 126 × 37 CSS px. The wider
    search surface is visually revealed with transform/opacity only. */
 .boox-header {
-  padding-block-start: 6px;
-}
+  padding-block-start: 0;}
 
 .boox-search {
   position: fixed;
@@ -5019,7 +5018,7 @@ body {
 
 @media (max-width: 760px) {
   .boox-header {
-    padding: 4px 10px 0;
+    padding: 0 10px;
   }
 
   .boox-header-inner {
@@ -5047,6 +5046,16 @@ body {
 
   .boox-search-shell {
     transform: translate(-50%, -50%) scale(.38, .78);
+  }
+
+  .boox-search.is-expanded .boox-search-shell {
+    transform: translate(-50%, -50%) scale(1, 1);
+  }
+}
+
+@media (max-width: 340px) {
+  .boox-search-shell {
+    transform: translate(-50%, -50%) scale(.43, .78);
   }
 
   .boox-search.is-expanded .boox-search-shell {

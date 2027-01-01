@@ -86,7 +86,7 @@ export default function Navbar() {
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node) && !searchValue.trim()) setExpanded(false)
+      if (!wrapperRef.current?.contains(event.target as Node)) setExpanded(false)
     }
     document.addEventListener('mousedown', handleOutsideClick)
     return () => document.removeEventListener('mousedown', handleOutsideClick)
