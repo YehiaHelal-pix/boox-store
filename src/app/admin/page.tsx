@@ -1,266 +1,148 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { 
-  IoCubeOutline, 
-  IoPeopleOutline, 
-  IoChatbubblesOutline, 
-  IoTrendingUpOutline,
-  IoArrowForwardOutline,
-  IoTimeOutline,
-  IoHomeOutline,
-  IoLayersOutline,
-  IoWalletOutline
-} from 'react-icons/io5'
 import Link from 'next/link'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  ArrowUpLeft, ArrowUpRight, Boxes, CheckCircle2, CircleAlert, Clock3,
+  LayoutDashboard, Package, Plus, RefreshCw, Shapes, ShoppingBag,
+  TicketPercent, WalletCards, MessageSquareText, PanelsTopLeft, Activity
+} from 'lucide-react'
 
-interface Stats {
-  totalProducts: number
-  activeLeads: number
-  totalCategories: number
-  recentInquiries: number
+type Stats = {
+  active_products: number
+  total_products: number
+  pending_orders: number
+  total_orders: number
+  completed_orders: number
 }
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1
-    }
+const initialStats: Stats = { active_products: 0, total_products: 0, pending_orders: 0, total_orders: 0, completed_orders: 0 }
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat('ar-EG').format(value)
+}
+
+function MetricCard({ label, value, note, icon: Icon, tone }: {
+  label: string; value: number; note: string; icon: typeof Package; tone: 'cyan' | 'violet' | 'amber' | 'emerald'
+}) {
+  const tones = {
+    cyan: 'border-cyan-300/15 bg-cyan-300/[0.07] text-cyan-200',
+    violet: 'border-violet-300/15 bg-violet-300/[0.07] text-violet-200',
+    amber: 'border-amber-300/15 bg-amber-300/[0.07] text-amber-200',
+    emerald: 'border-emerald-300/15 bg-emerald-300/[0.07] text-emerald-200',
   }
+  return (
+    <article className="group relative overflow-hidden rounded-2xl border border-white/[0.075] bg-[#0d131e]/85 p-5 transition duration-300 hover:-translate-y-0.5 hover:border-white/[0.13] hover:bg-[#101927]">
+      <div className="absolute -left-10 -top-12 h-28 w-28 rounded-full bg-white/[0.025] blur-2xl transition group-hover:bg-white/[0.045]" />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className={`grid h-11 w-11 place-items-center rounded-[14px] border ${tones[tone]}`}><Icon size={19} strokeWidth={1.9} /></div>
+        <span className="rounded-lg border border-white/[0.06] bg-white/[0.025] px-2 py-1 text-[10px] font-semibold text-slate-500">مؤشر مباشر</span>
+      </div>
+      <p className="relative mt-5 text-xs font-semibold text-slate-500">{label}</p>
+      <div className="relative mt-1 flex items-end justify-between gap-2">
+        <strong className="text-[2rem] font-black leading-none tracking-tight text-white tabular-nums">{formatNumber(value)}</strong>
+        <span className="mb-1 text-[10px] text-slate-600">{note}</span>
+      </div>
+    </article>
+  )
 }
 
-const item = {
-  hidden: { y: 20, opacity: 0 },
-  show: { y: 0, opacity: 1 }
-}
+const actions = [
+  { href: '/admin/products/new', label: 'إضافة منتج', description: 'أضف منتجًا جديدًا إلى الكتالوج', icon: Plus, accent: 'text-cyan-200 bg-cyan-300/10 border-cyan-300/15' },
+  { href: '/admin/products', label: 'إدارة المنتجات', description: 'راجع المخزون والظهور والأسعار', icon: Package, accent: 'text-blue-200 bg-blue-300/10 border-blue-300/15' },
+  { href: '/admin/leads', label: 'متابعة العملاء', description: 'افتح الطلبات والاستفسارات الواردة', icon: MessageSquareText, accent: 'text-violet-200 bg-violet-300/10 border-violet-300/15' },
+  { href: '/admin/coupons', label: 'العروض والكوبونات', description: 'تحكم في أكواد الخصم وشروطها', icon: TicketPercent, accent: 'text-amber-200 bg-amber-300/10 border-amber-300/15' },
+]
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<Stats>({
-    totalProducts: 0,
-    activeLeads: 0,
-    totalCategories: 0,
-    recentInquiries: 0
-  })
+  const [stats, setStats] = useState<Stats>(initialStats)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    async function fetchStats() {
-      try {
-        const res = await fetch('/api/dashboard/stats')
-        const data = await res.json()
-        if (!data.error) {
-          setStats({
-            totalProducts: data.total_products || 0,
-            activeLeads: data.active_leads || 0,
-            totalCategories: data.total_categories || 0,
-            recentInquiries: data.recent_leads || 0
-          })
-        }
-      } catch (err) {
-        console.error('Failed to fetch stats', err)
-      } finally {
-        setLoading(false)
-      }
+  const loadStats = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch('/api/dashboard/stats', { cache: 'no-store' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'تعذر تحميل مؤشرات المتجر.')
+      setStats({
+        active_products: Number(data.active_products ?? 0),
+        total_products: Number(data.total_products ?? 0),
+        pending_orders: Number(data.pending_orders ?? 0),
+        total_orders: Number(data.total_orders ?? 0),
+        completed_orders: Number(data.completed_orders ?? 0),
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'حدث خطأ أثناء تحميل البيانات.')
+    } finally {
+      setLoading(false)
     }
-    fetchStats()
   }, [])
 
+  useEffect(() => { void loadStats() }, [loadStats])
+
+  const activeRatio = stats.total_products > 0 ? Math.min(100, Math.round(stats.active_products / stats.total_products * 100)) : 0
+  const completionRatio = stats.total_orders > 0 ? Math.min(100, Math.round(stats.completed_orders / stats.total_orders * 100)) : 0
+
   return (
-    <div className="space-y-8">
-      {/* Welcome Glass Banner */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative rounded-[32px] overflow-hidden border border-white/5 bg-[#0b0f16]/60 backdrop-blur-md p-8 md:p-10 shadow-2xl"
-      >
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-cyan-500/10 to-blue-600/10 rounded-full blur-3xl -z-10"></div>
-        <div className="absolute bottom-0 left-0 w-60 h-60 bg-gradient-to-br from-purple-500/10 to-indigo-600/10 rounded-full blur-3xl -z-10"></div>
-        
-        <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
-          أهلاً بك في لوحة الإدارة 👋
-        </h1>
-        <p className="text-gray-400 mt-3 text-sm md:text-base leading-relaxed max-w-2xl font-medium">
-          مرحباً بك مجدداً! إليك نظرة سريعة ومبسطة على أداء متجر <span className="text-cyan-400 font-bold">Boox Store</span> اليوم. يمكنك إعداد الفواتير، طباعة الإيصالات، وتعديل بيانات المخزن والمحتوى بكل أريحية.
-        </p>
-      </motion.div>
-
-      {/* Stats Grid */}
-      <motion.div 
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-      >
-        <StatCard 
-          title="إجمالي المنتجات" 
-          value={stats.totalProducts} 
-          icon={IoCubeOutline} 
-          color="cyan" 
-          trend="+3 منتجات جديدة"
-        />
-        <StatCard 
-          title="طلبات التواصل" 
-          value={stats.activeLeads} 
-          icon={IoChatbubblesOutline} 
-          color="purple" 
-          trend="+12 ساعة الأخيرة"
-        />
-        <StatCard 
-          title="التصنيفات" 
-          value={stats.totalCategories} 
-          icon={IoTrendingUpOutline} 
-          color="emerald" 
-          trend="مستقر"
-        />
-        <StatCard 
-          title="معدل التحويل" 
-          value="4.8%" 
-          icon={IoPeopleOutline} 
-          color="blue" 
-          trend="+0.2% عن الشهر الماضي"
-        />
-      </motion.div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Inquiries */}
-        <motion.div 
-          variants={item}
-          initial="hidden"
-          animate="show"
-          className="lg:col-span-2 rounded-[32px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-md p-6 md:p-8 shadow-xl"
-        >
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-xl font-black text-white">آخر استفسارات العملاء</h2>
-              <p className="text-xs text-gray-500 mt-1">آخر 5 طلبات تواصل عبر المتجر</p>
-            </div>
-            <Link href="/admin/leads" className="flex items-center gap-1.5 text-xs text-cyan-400 font-bold hover:underline">
-              عرض الكل <IoArrowForwardOutline className="rotate-180 text-sm" />
-            </Link>
+    <div className="space-y-7">
+      <section className="relative isolate overflow-hidden rounded-[26px] border border-white/[0.085] bg-gradient-to-br from-[#111d2b] via-[#0d1521] to-[#0b111b] p-6 sm:p-8 lg:p-9">
+        <div aria-hidden="true" className="absolute -left-16 -top-24 -z-10 h-80 w-80 rounded-full bg-cyan-400/[0.11] blur-[90px]" />
+        <div aria-hidden="true" className="absolute bottom-[-9rem] right-[35%] -z-10 h-72 w-72 rounded-full bg-blue-500/[0.09] blur-[85px]" />
+        <div className="flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/15 bg-cyan-300/[0.07] px-3 py-1.5 text-[10px] font-bold tracking-wide text-cyan-200"><Activity size={13} /> مركز العمليات · BOOX STORE</div>
+            <h2 className="text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl lg:text-[2.15rem]">إدارة متجرك، <span className="text-cyan-200">بوضوح وتحكم.</span></h2>
+            <p className="mt-3 max-w-xl text-xs leading-7 text-slate-400 sm:text-sm">ملخص تشغيلي سريع لأهم مؤشرات المتجر، مع وصول مباشر إلى المهام اليومية. الأرقام هنا تُحمّل من واجهة الإدارة الفعلية.</p>
           </div>
-
-          <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/[0.07] transition-all duration-300">
-                <div className="w-11 h-11 rounded-xl bg-cyan-400/10 flex items-center justify-center text-cyan-400">
-                  <IoChatbubblesOutline className="text-lg" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-white text-sm truncate">أحمد محمد</h3>
-                  <p className="text-xs text-gray-500 mt-0.5 truncate">استفسار عن iPhone 15 Pro Max - 256GB</p>
-                </div>
-                <div className="text-left shrink-0">
-                  <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1 justify-end">
-                    <IoTimeOutline /> منذ 5 دقائق
-                  </span>
-                  <div className="mt-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-black inline-block">نشط</div>
-                </div>
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/" target="_blank" className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-bold text-slate-300 transition hover:border-white/20 hover:bg-white/[0.07]"><ArrowUpLeft size={15} /> معاينة المتجر</Link>
+            <button type="button" onClick={() => void loadStats()} disabled={loading} className="inline-flex h-11 items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300 px-4 text-xs font-extrabold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-wait disabled:opacity-60"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> تحديث المؤشرات</button>
           </div>
-        </motion.div>
+        </div>
+        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/[0.07] pt-5 text-[10px] font-medium text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> لوحة الإدارة متاحة</span>
+          <span>المصدر: بيانات المتجر</span>
+          <span>يتم التحديث عند الطلب</span>
+        </div>
+      </section>
 
-        {/* Quick Actions Panel */}
-        <motion.div 
-          variants={item}
-          initial="hidden"
-          animate="show"
-          className="space-y-6"
-        >
-          <div className="rounded-[32px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-md p-6 md:p-8 shadow-xl">
-             <h2 className="text-xl font-black text-white mb-6">إجراءات سريعة</h2>
-             <div className="grid gap-3">
-               <QuickActionLink 
-                 href="/admin/accounts" 
-                 label="حساباتي وفواتير المحل" 
-                 description="إدارة المبيعات، المشتريات، الأقساط وطباعة الفواتير"
-                 icon={IoWalletOutline} 
-                 color="blue" 
-               />
-               <QuickActionLink 
-                 href="/admin/products/new" 
-                 label="إضافة منتج جديد" 
-                 description="أدخل تفاصيل ومواصفات المنتج وصوره في المخزن"
-                 icon={IoCubeOutline} 
-                 color="cyan" 
-               />
-               <QuickActionLink 
-                 href="/admin/homepage" 
-                 label="تعديل الصفحة الرئيسية" 
-                 description="تحديث البانرات والإعلانات المعروضة للعملاء"
-                 icon={IoHomeOutline} 
-                 color="purple" 
-               />
-               <QuickActionLink 
-                 href="/admin/categories" 
-                 label="إدارة التصنيفات" 
-                 description="إضافة وتعديل الأقسام الرئيسية لمنتجات الموقع"
-                 icon={IoLayersOutline} 
-                 color="emerald" 
-               />
-             </div>
-          </div>
+      {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-300/15 bg-rose-300/[0.06] px-4 py-3 text-xs text-rose-200"><span className="flex items-center gap-2"><CircleAlert size={16} />{error}</span><button type="button" onClick={() => void loadStats()} className="font-bold underline underline-offset-4">إعادة المحاولة</button></div>}
 
-          <div className="rounded-[32px] border border-cyan-400/10 bg-cyan-400/5 p-6 md:p-8 relative overflow-hidden group">
-            <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-cyan-400/10 rounded-full blur-3xl group-hover:bg-cyan-400/20 transition-all duration-500"></div>
-            <h3 className="text-md font-black text-white relative z-10">نصيحة اليوم 💡</h3>
-            <p className="text-xs text-gray-400 mt-2.5 leading-relaxed relative z-10 font-medium">
-              الصور عالية الجودة تزيد من نسبة المبيعات بنسبة 40%. تأكد دائماً من إضافة 3 صور على الأقل وبجودة واضحة لكل منتج جديد تضعه في المخزن.
-            </p>
+      <section aria-label="مؤشرات المتجر">
+        <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.15em] text-slate-600">STORE PERFORMANCE</p><h3 className="mt-1 text-base font-extrabold text-white">المؤشرات الرئيسية</h3></div><span className="text-[10px] text-slate-600">القيم من الخادم</span></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="إجمالي المنتجات" value={stats.total_products} note="منتج مسجل" icon={Package} tone="cyan" />
+          <MetricCard label="المنتجات النشطة" value={stats.active_products} note="متاح للعرض" icon={Boxes} tone="violet" />
+          <MetricCard label="إجمالي الطلبات" value={stats.total_orders} note="طلب مسجل" icon={ShoppingBag} tone="amber" />
+          <MetricCard label="طلبات قيد المتابعة" value={stats.pending_orders} note="تحتاج مراجعة" icon={Clock3} tone="emerald" />
+        </div>
+        {loading && <p className="mt-3 text-[10px] text-slate-600">جارٍ مزامنة المؤشرات...</p>}
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-[1.05fr_.95fr]">
+        <div className="rounded-2xl border border-white/[0.075] bg-[#0d131e]/80 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.14em] text-slate-600">QUICK ACCESS</p><h3 className="mt-1 text-base font-extrabold text-white">اختصارات العمل</h3></div><LayoutDashboard size={18} className="text-slate-600" /></div>
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            {actions.map(action => { const Icon = action.icon; return <Link key={action.href} href={action.href} className="group flex min-h-[76px] items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.018] p-3.5 transition hover:border-white/[0.13] hover:bg-white/[0.04]"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${action.accent}`}><Icon size={17} /></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-200 group-hover:text-white">{action.label}</span><span className="mt-1 block text-[10px] leading-5 text-slate-600">{action.description}</span></span><ArrowUpRight size={14} className="shrink-0 text-slate-700 transition group-hover:-translate-x-0.5 group-hover:text-cyan-200" /></Link> })}
           </div>
-        </motion.div>
-      </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.075] bg-[#0d131e]/80 p-5 sm:p-6">
+          <div className="flex items-center justify-between"><div><p className="text-[10px] font-bold tracking-[.14em] text-slate-600">OPERATIONAL SNAPSHOT</p><h3 className="mt-1 text-base font-extrabold text-white">ملخص التشغيل</h3></div><CheckCircle2 size={18} className="text-emerald-300/70" /></div>
+          <div className="mt-6 space-y-6">
+            <div><div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold text-slate-400">نسبة المنتجات النشطة</span><strong className="text-white tabular-nums">{formatNumber(activeRatio)}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-gradient-to-l from-cyan-300 to-blue-500 transition-all duration-700" style={{ width: `${activeRatio}%` }} /></div><p className="mt-2 text-[10px] text-slate-600">{formatNumber(stats.active_products)} من {formatNumber(stats.total_products)} منتج</p></div>
+            <div><div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold text-slate-400">الطلبات المكتملة</span><strong className="text-white tabular-nums">{formatNumber(completionRatio)}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-gradient-to-l from-emerald-300 to-teal-500 transition-all duration-700" style={{ width: `${completionRatio}%` }} /></div><p className="mt-2 text-[10px] text-slate-600">{formatNumber(stats.completed_orders)} من {formatNumber(stats.total_orders)} طلب</p></div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-4">
+            <Link href="/admin/categories" className="flex items-center gap-2 rounded-lg px-2 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-white/[0.035] hover:text-slate-200"><Shapes size={14} /> التصنيفات</Link>
+            <Link href="/admin/homepage" className="flex items-center gap-2 rounded-lg px-2 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-white/[0.035] hover:text-slate-200"><PanelsTopLeft size={14} /> محتوى الواجهة</Link>
+            <Link href="/admin/accounts" className="flex items-center gap-2 rounded-lg px-2 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-white/[0.035] hover:text-slate-200"><WalletCards size={14} /> الحسابات</Link>
+            <Link href="/admin/leads" className="flex items-center gap-2 rounded-lg px-2 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-white/[0.035] hover:text-slate-200"><MessageSquareText size={14} /> العملاء</Link>
+          </div>
+        </div>
+      </section>
     </div>
-  )
-}
-
-function StatCard({ title, value, icon: Icon, color, trend }: any) {
-  const colors: any = {
-    cyan: 'from-cyan-400 to-blue-500 shadow-cyan-500/10',
-    purple: 'from-fuchsia-500 to-purple-600 shadow-purple-500/10',
-    emerald: 'from-emerald-400 to-teal-500 shadow-emerald-500/10',
-    blue: 'from-blue-500 to-indigo-600 shadow-blue-500/10',
-  }
-
-  return (
-    <motion.div 
-      variants={item}
-      className="rounded-[32px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-md p-6 md:p-8 group hover:border-white/10 hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]"
-    >
-      <div className="flex items-center justify-between mb-4">
-        <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${colors[color]} flex items-center justify-center text-black shadow-lg`}>
-          <Icon className="text-xl" />
-        </div>
-        <span className="text-[10px] font-bold text-gray-500">{trend}</span>
-      </div>
-      <h3 className="text-gray-400 text-xs font-bold">{title}</h3>
-      <p className="text-2xl md:text-3xl font-black text-white mt-1 tracking-tight">{value}</p>
-    </motion.div>
-  )
-}
-
-function QuickActionLink({ href, label, description, icon: Icon, color }: any) {
-  const colors: any = {
-    cyan: 'bg-cyan-400/5 text-cyan-400 border-cyan-400/10 hover:bg-cyan-400/10 hover:border-cyan-400/30 hover:shadow-[0_0_20px_rgba(34,211,238,0.12)]',
-    purple: 'bg-purple-500/5 text-purple-400 border-purple-500/10 hover:bg-purple-500/10 hover:border-purple-500/30 hover:shadow-[0_0_20px_rgba(168,85,247,0.12)]',
-    emerald: 'bg-emerald-500/5 text-emerald-400 border-emerald-500/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 hover:shadow-[0_0_20px_rgba(16,185,129,0.12)]',
-    blue: 'bg-blue-500/5 text-blue-400 border-blue-500/10 hover:bg-blue-500/10 hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.12)]',
-  }
-  return (
-    <Link href={href}>
-      <div className={`flex items-start gap-4 p-4.5 rounded-2xl border transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] ${colors[color]} group`}>
-        <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 group-hover:border-white/10 shrink-0">
-          <Icon className="text-xl" />
-        </div>
-        <div className="min-w-0">
-          <span className="font-bold text-sm block text-white">{label}</span>
-          <span className="text-[10px] text-gray-500 font-medium block mt-0.5 leading-normal truncate">{description}</span>
-        </div>
-      </div>
-    </Link>
   )
 }

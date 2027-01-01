@@ -1,73 +1,73 @@
 'use client'
 
-import { IoNotificationsOutline, IoSearchOutline, IoPersonCircleOutline, IoMenuOutline } from 'react-icons/io5'
-import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { Bell, Search, Menu, ChevronDown, ExternalLink, Command, Package, MessageSquareText, Shapes, TicketPercent, PanelsTopLeft, WalletCards } from 'lucide-react'
 
-interface TopbarProps {
-  onMenuClick?: () => void;
+const destinations = [
+  { href: '/admin', label: 'نظرة عامة', icon: Command, keywords: 'dashboard home' },
+  { href: '/admin/products', label: 'المنتجات', icon: Package, keywords: 'products stock inventory' },
+  { href: '/admin/categories', label: 'التصنيفات', icon: Shapes, keywords: 'categories' },
+  { href: '/admin/homepage', label: 'محتوى الواجهة', icon: PanelsTopLeft, keywords: 'homepage banners' },
+  { href: '/admin/leads', label: 'الطلبات والاستفسارات', icon: MessageSquareText, keywords: 'orders leads customers' },
+  { href: '/admin/accounts', label: 'الحسابات والفواتير', icon: WalletCards, keywords: 'accounts invoices' },
+  { href: '/admin/coupons', label: 'الكوبونات والعروض', icon: TicketPercent, keywords: 'coupons discounts' },
+]
+const pageNames: Record<string, string> = {
+  '/admin': 'نظرة عامة', '/admin/products': 'المنتجات', '/admin/categories': 'التصنيفات',
+  '/admin/filters': 'الفلاتر والمواصفات', '/admin/homepage': 'محتوى الواجهة',
+  '/admin/leads': 'الطلبات والاستفسارات', '/admin/accounts': 'الحسابات والفواتير',
+  '/admin/coupons': 'الكوبونات والعروض',
 }
 
-export default function Topbar({ onMenuClick }: TopbarProps) {
+export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
+  const pathname = usePathname()
+  const router = useRouter()
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
+  const title = useMemo(() => pageNames[pathname] || (pathname.startsWith('/admin/products/') ? 'تحرير المنتج' : 'إدارة المتجر'), [pathname])
+  const results = destinations.filter(item => (item.label + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
 
   useEffect(() => {
-    fetch('/api/admin/session')
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { email?: string | null } | null) => {
-        setUserEmail(data?.email ?? null)
-      })
-      .catch(() => setUserEmail(null))
+    const controller = new AbortController()
+    fetch('/api/admin/session', { cache: 'no-store', signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then((data: { email?: string | null } | null) => setUserEmail(data?.email ?? null))
+      .catch(() => {})
+    return () => controller.abort()
   }, [])
 
+  useEffect(() => { setQuery(''); setFocused(false) }, [pathname])
+
+  function navigateFirst(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && results[0]) { event.preventDefault(); router.push(results[0].href); setQuery(''); setFocused(false) }
+    if (event.key === 'Escape') { setQuery(''); setFocused(false) }
+  }
+
   return (
-    <header className="h-20 border-b border-white/5 bg-[#06090f]/30 backdrop-blur-md sticky top-0 z-40 px-4 md:px-8 lg:px-10">
-      <div className="flex items-center justify-between w-full h-full max-w-7xl mx-auto">
-        
-        {/* Left/Start Side: Mobile menu icon and search on larger screens */}
-        <div className="flex items-center gap-3 lg:gap-4 flex-1">
-          <button 
-            onClick={onMenuClick}
-            className="p-2 -mr-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all lg:hidden"
-            aria-label="القائمة"
-          >
-            <IoMenuOutline className="text-2xl" />
-          </button>
-
-          <div className="relative max-w-md w-full hidden md:block">
-            <IoSearchOutline className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-lg" />
-            <input 
-              type="text" 
-              placeholder="بحث في لوحة التحكم..." 
-              className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 pr-12 pl-4 text-sm text-white outline-none focus:border-cyan-400/50 transition-colors"
-            />
-          </div>
+    <header className="sticky top-0 z-30 border-b border-white/[0.065] bg-[#090d15]/80 px-4 backdrop-blur-2xl sm:px-6 lg:px-9">
+      <div className="mx-auto flex h-[4.6rem] max-w-[1600px] items-center gap-3">
+        <button type="button" onClick={onMenuClick} aria-label="فتح القائمة" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.025] text-slate-300 transition hover:border-cyan-300/20 hover:text-cyan-200 lg:hidden"><Menu size={19} /></button>
+        <div className="min-w-0 flex-1">
+          <p className="hidden text-[10px] font-bold tracking-[.15em] text-slate-600 sm:block">BOOX STORE / ADMINISTRATION</p>
+          <h1 className="truncate text-sm font-extrabold text-white sm:mt-1 sm:text-base">{title}</h1>
         </div>
-
-        {/* Center Side: Logo and brand name (Visible on mobile/tablet only) */}
-        <div className="flex items-center gap-2 lg:hidden flex-1 justify-center">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-black text-black text-sm">B</div>
-          <span className="text-white font-black text-sm">Boox Store</span>
+        <div className="relative hidden w-full max-w-[390px] md:block">
+          <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input value={query} onChange={event => { setQuery(event.target.value); setFocused(true) }} onFocus={() => setFocused(true)} onBlur={() => window.setTimeout(() => setFocused(false), 140)} onKeyDown={navigateFirst} placeholder="ابحث عن قسم أو إجراء..." aria-label="البحث في لوحة الإدارة" className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.025] pr-10 pl-14 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/30 focus:bg-white/[0.04]" />
+          <kbd className="pointer-events-none absolute left-3 top-1/2 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-600">Enter</kbd>
+          {focused && query.trim() && <div className="absolute inset-x-0 top-[calc(100%+9px)] overflow-hidden rounded-2xl border border-white/10 bg-[#101722] p-1.5 shadow-2xl">{results.length ? results.map(item => { const Icon = item.icon; return <button type="button" key={item.href} onMouseDown={event => event.preventDefault()} onClick={() => router.push(item.href)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-xs font-semibold text-slate-300 hover:bg-white/[0.055] hover:text-white"><Icon size={15} className="text-cyan-300" />{item.label}</button> }) : <p className="px-3 py-3 text-xs text-slate-500">لا توجد نتائج مطابقة.</p>}</div>}
         </div>
-
-        {/* Right Side: Icons, Profile */}
-        <div className="flex items-center gap-2 md:gap-6 flex-1 lg:flex-initial justify-end">
-          <button className="relative p-2 text-gray-400 hover:text-white transition-colors">
-            <IoNotificationsOutline className="text-2xl" />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full border-2 border-[#06090f]"></span>
-          </button>
-
-          <div className="h-8 w-[1px] bg-white/10 hidden sm:block"></div>
-
-          <div className="flex items-center gap-3">
-            <div className="text-left hidden sm:block">
-              <p className="text-[10px] text-gray-500 font-bold text-left leading-none">أدمن المتجر</p>
-              <p className="text-xs text-white font-black mt-1 leading-none">{userEmail || 'تحميل...'}</p>
-            </div>
-            <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 overflow-hidden">
-              <IoPersonCircleOutline className="text-2xl" />
-            </div>
-          </div>
+        <Link href="/admin/leads" aria-label="الطلبات والاستفسارات" title="الطلبات والاستفسارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.025] text-slate-400 transition hover:border-cyan-300/20 hover:text-cyan-200"><Bell size={17} /></Link>
+        <span className="hidden h-7 w-px bg-white/10 sm:block" />
+        <div className="hidden min-w-0 items-center gap-2.5 sm:flex">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-cyan-300/15 bg-gradient-to-br from-cyan-300/15 to-blue-500/10 text-xs font-black text-cyan-200">{userEmail?.slice(0, 1).toUpperCase() || 'A'}</div>
+          <div className="min-w-0 max-w-[190px]"><p className="text-[10px] font-bold text-slate-500">مسؤول المتجر</p><p className="mt-0.5 truncate text-[11px] font-semibold text-slate-300" dir="ltr">{userEmail || 'جاري التحقق...'}</p></div>
+          <ChevronDown size={13} className="text-slate-600" />
         </div>
+        <Link href="/" target="_blank" rel="noreferrer" aria-label="فتح المتجر" title="فتح المتجر" className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] text-slate-500 transition hover:border-white/15 hover:text-white sm:grid"><ExternalLink size={16} /></Link>
       </div>
     </header>
   )
