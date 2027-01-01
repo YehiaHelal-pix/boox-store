@@ -131,7 +131,7 @@ parsed AS (
 line_values AS (
   SELECT
     parsed.order_id,
-    item.ordinality::smallint AS line_number,
+    item.ordinality AS line_number,
     item.value->>'product_id' AS product_id_text,
     item.value->>'product_name' AS product_name,
     CASE
@@ -157,10 +157,71 @@ INSERT INTO public.order_items
   (order_id, line_number, product_id, product_name, quantity, unit_price_cents)
 SELECT
   order_id,
-  line_number,
+  line_number::smallint,
   CASE
-    WHEN product_id_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
-    THEN product_id_text::uuid
+    WHEN product_id_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+  product_name,
+  quantity,
+  unit_price_cents
+FROM line_values
+WHERE line_number BETWEEN 1 AND 20
+  AND product_name IS NOT NULL
+  AND char_length(product_name) BETWEEN 1 AND 240
+  AND quantity BETWEEN 1 AND 100
+  AND unit_price_cents >= 0
+ON CONFLICT (order_id, line_number) DO NOTHING;
+
+-- A stock movement is the auditable delta, not a duplicate stock balance.
+-- event_id groups all product movements caused by one atomic business event.
+CREATE TABLE IF NOT EXISTS public.inventory_movements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL,
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  product_name TEXT NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 240),
+  movement_type TEXT NOT NULL
+    CHECK (movement_type IN ('reservation', 'release', 'adjustment', 'sale', 'return')),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  stock_before INTEGER NOT NULL CHECK (stock_before >= 0),
+  stock_after INTEGER NOT NULL CHECK (stock_after >= 0),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT inventory_movement_event_product_type_unique
+    UNIQUE (event_id, product_id, movement_type),
+  CONSTRAINT inventory_movement_delta_check CHECK (
+    (movement_type IN ('reservation', 'sale') AND stock_before - quantity = stock_after)
+    OR
+    (movement_type IN ('release', 'return') AND stock_before + quantity = stock_after)
+    OR
+    movement_type = 'adjustment'
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_product_created
+  ON public.inventory_movements (product_id, created_at DESC)
+  WHERE product_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_order_created
+  ON public.inventory_movements (order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_event
+  ON public.inventory_movements (event_id);
+
+-- Missing leading-key indexes for foreign-key maintenance and common joins.
+CREATE INDEX IF NOT EXISTS idx_admin_users_shop_id
+  ON public.admin_users (shop_id);
+CREATE INDEX IF NOT EXISTS idx_support_conversations_order_id
+  ON public.support_conversations (order_id)
+  WHERE order_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_support_proposals_conversation_id
+  ON public.support_proposals (conversation_id)
+  WHERE conversation_id IS NOT NULL;
+
+-- Keep updated_at reliable for address edits.
+DROP TRIGGER IF EXISTS trg_customer_addresses_updated_at ON public.customer_addresses;
+CREATE TRIGGER trg_customer_addresses_updated_at
+  BEFORE UPDATE ON public.customer_addresses
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+    THEN (SELECT product.id FROM public.products AS product WHERE product.id = product_id_text::uuid)
     ELSE NULL
   END,
   product_name,
