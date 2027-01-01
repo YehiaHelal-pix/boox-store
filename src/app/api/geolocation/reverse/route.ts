@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const response = await fetch(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'BooxStore/1.0 (customer address lookup; support@booxstore.dev)',
+        'User-Agent': 'BooxStore/1.0 (customer address lookup)',
       },
       signal: controller.signal,
       cache: 'no-store',
