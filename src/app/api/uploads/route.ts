@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { MAX_UPLOAD_FILES, UploadValidationError, saveUploadedFiles } from '@/lib/uploads'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/rate-limit'
+import { requireAdminApiAccess } from '@/lib/auth/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,7 +35,20 @@ export async function POST(request: NextRequest) {
       return jsonError(`الحد الأقصى ${MAX_UPLOAD_FILES} ملفات في المرة الواحدة`, 400)
     }
 
-    const subdir = (formData.get('subdir') as string | null)?.trim() || 'uploads'
+    const rawSubdir = formData.get('subdir')
+    if (rawSubdir !== null && typeof rawSubdir !== 'string') {
+      return jsonError('مجلد الرفع غير صالح', 400)
+    }
+    const subdir = (rawSubdir ?? 'uploads').trim() || 'uploads'
+    // Product assets are administrative content; public forms must never be
+    // able to write into the product-image namespace.
+    if (subdir === 'products') {
+      const access = await requireAdminApiAccess()
+      if ('response' in access) return access.response
+    }
+    if (!['uploads', 'maintenance', 'trade', 'products'].includes(subdir)) {
+      return jsonError('مجلد الرفع غير مسموح به', 400)
+    }
     const { urls } = await saveUploadedFiles(files, subdir)
 
     return NextResponse.json({ urls }, { status: 201 })
