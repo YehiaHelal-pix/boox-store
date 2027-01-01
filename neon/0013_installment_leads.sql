@@ -77,6 +77,6 @@ CREATE TRIGGER trg_installment_leads_updated_at
 COMMENT ON TABLE public.installment_leads IS
  'Customer enquiry only. Never treat a row as a bank credit application or approval.';
 COMMENT ON COLUMN public.installment_leads.preferred_tenor_months IS
- 'Customer preference for follow-up only; it is not an available bank program or financing promise.';
+ 'Customer preference for follow-up only, it is not an available bank program or financing promise.';
 COMMENT ON COLUMN public.installment_leads.preferred_card_issuer IS
  'Customer-declared card issuer preference only; it does not imply a bank partnership or eligibility.';
