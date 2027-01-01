@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
+import { normalizeFilterWritePayload, FilterInputError } from '@/lib/admin-filters'
 import { deleteRowById, updateRowById } from '@/lib/sql-helpers'
 import { FILTER_WRITE_COLUMNS } from '@/lib/supabase/queries'
 import { fail, jsonError } from '@/lib/api-helpers'
@@ -13,25 +14,24 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const access = await requireAdminApiAccess()
   if ('response' in access) return access.response
 
-  let body: Record<string, unknown>
+  let body: unknown
   try {
-    body = (await request.json()) as Record<string, unknown>
+    body = await request.json()
   } catch {
-    return jsonError('Internal Server Error', 500)
+    return jsonError('بيانات الطلب غير صالحة.', 400)
   }
 
   try {
-    // The original failed inside .single() when the id did not exist;
-    // that surfaced as a 500. Keep the status.
+    const payload = normalizeFilterWritePayload(body)
     const data = await updateRowById<FilterDefinition>(
       'public.filter_definitions',
-      body,
+      payload,
       FILTER_WRITE_COLUMNS,
       id,
     )
 
     if (!data) {
-      return jsonError('الفلتر غير موجود', 500)
+      return jsonError('الفلتر غير موجود.', 404)
     }
 
     await logAdminActivity({
@@ -43,6 +43,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json(data)
   } catch (error) {
+    if (error instanceof FilterInputError) {
+      return jsonError(error.message, 400)
+    }
     return fail(error)
   }
 }
