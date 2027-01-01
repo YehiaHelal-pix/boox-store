@@ -19,6 +19,9 @@ The existing product, order, customer, maintenance-request, trade-request, payme
 | Installments | `finance_providers`, `installment_programs`, `installment_applications`, `installment_documents`, `installment_contracts`, `installment_schedule` | Bank/issuer programs, supported card networks, duration and fees, applications, private document references, approvals and due dates |
 | Marketing | `promotions`, `promotion_products`, `promotion_categories`, `coupons`, `coupon_redemptions` | Campaign windows, eligible catalog scope, stacking/priority rules, code limits and order-level redemption records |
 | Financial and messaging | `payment_transactions`, `notification_outbox`, `notification_attempts` | Idempotent collections/refunds/deposits/COD/installment transactions and retryable customer communications |
+| Procurement and stock control | `suppliers`, `supplier_products`, `purchase_orders`, `goods_receipts`, supplier invoices/payments, `stock_transfers`, `stock_counts` | Supplier catalogue, purchase approvals, partial receiving/rejections, payable tracking, inter-location transfers and count reconciliation |
+| Retention and customer governance | `loyalty_programs`, `loyalty_accounts`, `loyalty_ledger`, store-credit ledgers, gift cards, consent and notification preferences | Append-only points/credit/gift-card movements, per-channel customer preferences and consent history |
+| Financial and carrier event audit | Payment/refund/COD/installment/warranty/coupon event tables, `carrier_webhook_inbox`, `shipment_packages` | Immutable status transitions, idempotent webhook intake, and parcel-level tracking for multi-package shipments |
 
 The new tables are related to the existing `orders`, `order_items`, `products`, `categories`, `maintenance_requests`, `trade_requests`, `customer_profiles` and `shops` records through foreign keys. Child/event rows are retained rather than cascading away with a commercial record.
 
@@ -26,7 +29,7 @@ The new tables are related to the existing `orders`, `order_items`, `products`, 
 
 - Money in the new operational tables is stored as integer minor units (for example, piasters in EGP), with an explicit three-letter currency code. This avoids floating-point arithmetic for charges and refunds.
 - Orders and stock reservations use idempotency keys. A retry should return the original operation, not create a second shipment, reserve stock twice, or redeem a coupon twice.
-- Shipment, repair, return and trade-in events are chronological records. Selected event/ledger tables are append-only for `boox_app`; update/delete privileges are revoked.
+- Shipment, repair, return and trade-in events are chronological records. Selected event/ledger tables, including admin activity, order lines, shipment/repair/order histories, stock movements, payments/refunds/COD/installment/warranty/coupon events, loyalty/store-credit/gift-card ledgers and customer consents, are append-only for `boox_app`; update/delete privileges are revoked.
 - Delivery events and attempts are separate: a carrier scan does not itself mean that a delivery attempt was successful.
 - COD is represented as an amount due, amount collected and a separate settlement/reconciliation lifecycle. A delivered shipment is not automatically treated as cash received by the store.
 - Repair quotes are versioned. A revised estimate does not overwrite the previous quote.
@@ -62,8 +65,8 @@ These tables are intentionally not silently made the new source of truth yet:
 On an isolated temporary branch cloned from the owner-selected production branch:
 
 - Dependencies `0008`, `0009`, `v2/0010` and the commerce foundation `0011` completed as a 522-statement migration.
-- 50 new operational tables were present in the initial operations rehearsal; the expanded tenant-closure pass adds `shop_settings`. All public tables had RLS enabled; 77 public columns are shop-scoped.
-- All 77 fixed-shop defaults were removed; 94 composite same-shop foreign keys were added with matching unique parent indexes.
+- 50 operational tables were added in the core operations layer, `shop_settings` was added for tenant configuration, and 32 backoffice/retention/event tables were added in 0012. The full schema has 113 public tables in the core rehearsal before 0012 and 145 after the backoffice extension; all public tables have RLS enabled. The tenant scope covers 110 columns in the 0011 baseline and expands with 32 additional shop_id columns in 0012.
+- All 77 fixed-shop defaults were removed; 139 composite same-shop foreign keys in 0011, plus the additional same-shop foreign keys in 0012 were added with matching unique parent indexes.
 - `shops`, `smart_invoice_data`, `shop_settings`, and legacy `site_settings` policies were explicitly scoped; legacy settings remain restricted to the original Boox Store.
 - The read-only foreign-key/index audit returned zero foreign-key columns without a leading-key index.
 - Tenant policies were hardened to fail closed: no `app.shop_id` means zero visible shop rows. The app-context adapter is therefore a mandatory prerequisite to production rollout.
