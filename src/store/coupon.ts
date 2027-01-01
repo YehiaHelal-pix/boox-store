@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_COUPONS, type Coupon } from '@/lib/coupons'
+import type { Coupon } from '@/lib/coupons'
 
-export { DEFAULT_COUPONS }
 export type { Coupon }
 
 interface CouponStore {

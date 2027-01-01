@@ -5,7 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useCart } from '@/store/cart'
-import { useCoupon, DEFAULT_COUPONS } from '@/store/coupon'
+import { useCoupon } from '@/store/coupon'
+import type { Coupon } from '@/lib/coupons'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 
 export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -26,11 +27,52 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
   const [wantsDelivery, setWantsDelivery] = useState(false)
   const [couponCode, setCouponCode] = useState('')
   const [couponError, setCouponError] = useState('')
+  const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>([])
+  const [couponsLoaded, setCouponsLoaded] = useState(false)
   const { appliedCoupon, applyCoupon, removeCoupon, getDiscount } = useCoupon()
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const controller = new AbortController()
+    setCouponsLoaded(false)
+
+    fetch('/api/coupons', { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'تعذر تحميل أكواد الخصم')
+        if (!Array.isArray(data)) throw new Error('قائمة أكواد الخصم غير صالحة')
+        return data as Coupon[]
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) setAvailableCoupons(data)
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setAvailableCoupons([])
+          setCouponError(error instanceof Error ? error.message : 'تعذر تحميل أكواد الخصم')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCouponsLoaded(true)
+      })
+
+    return () => controller.abort()
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!couponsLoaded || !appliedCoupon) return
+    const currentCoupon = availableCoupons.find((coupon) => coupon.code === appliedCoupon.code)
+    if (!currentCoupon) {
+      removeCoupon()
+      setCouponError(en ? 'This coupon is no longer available' : 'لم يعد كود الخصم متاحًا')
+      return
+    }
+    applyCoupon(currentCoupon)
+  }, [couponsLoaded, availableCoupons, appliedCoupon?.code, applyCoupon, removeCoupon, en])
 
   if (!isOpen) return null
 
@@ -266,12 +308,14 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
                     />
                     <button
                       onClick={() => {
-                        const found = DEFAULT_COUPONS.find(c => c.code === couponCode && c.is_active)
-                        if (!found) { setCouponError(en ? 'Invalid code' : 'كود غير صحيح'); return }
-                        if (found.min_order && totalPrice < found.min_order) { setCouponError(en ? `Minimum order ${found.min_order} EGP` : `الحد الأدنى ${found.min_order} ج`); return }
+                        if (!couponsLoaded) { setCouponError(en ? 'Loading coupons...' : 'جارٍ تحميل أكواد الخصم...'); return }
+                        const found = availableCoupons.find((coupon) => coupon.code === couponCode)
+                        if (!found) { setCouponError(en ? 'Invalid or expired code' : 'الكود غير صحيح أو منتهي الصلاحية'); return }
+                        if (totalPrice < found.min_order) { setCouponError(en ? `Minimum order ${found.min_order} EGP` : `الحد الأدنى ${found.min_order} ج`); return }
                         applyCoupon(found); setCouponCode(''); setCouponError('')
                       }}
-                      className="rounded-xl bg-[var(--neon-cyan)]/10 border border-[var(--neon-cyan)]/20 px-4 text-xs font-bold text-[var(--neon-cyan)] hover:bg-[var(--neon-cyan)]/20 transition"
+                      disabled={!couponsLoaded}
+                      className="rounded-xl bg-[var(--neon-cyan)]/10 border border-[var(--neon-cyan)]/20 px-4 text-xs font-bold text-[var(--neon-cyan)] hover:bg-[var(--neon-cyan)]/20 transition disabled:opacity-40"
                     >{en ? 'Apply' : 'تطبيق'}</button>
                   </div>
                 )}

@@ -12,6 +12,7 @@ import {
   IoLogOutOutline,
   IoSettingsOutline,
   IoWalletOutline,
+  IoPricetagOutline,
   IoCloseOutline
 } from 'react-icons/io5'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -24,6 +25,7 @@ const navItems = [
   { href: '/admin/homepage', label: 'الصفحة الرئيسية', icon: IoHomeOutline },
   { href: '/admin/leads', label: 'الطلبات والاستفسارات', icon: IoChatbubblesOutline },
   { href: '/admin/accounts', label: 'حساباتي', icon: IoWalletOutline },
+  { href: '/admin/coupons', label: 'الكوبونات', icon: IoPricetagOutline },
 ]
 
 interface MobileSidebarProps {
@@ -95,10 +97,10 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
 
             {/* Bottom Actions */}
             <div className="p-6 border-t border-white/5 space-y-2">
-              <Link href="/admin/settings" onClick={onClose}>
+              <Link href="/admin/dashboard?tab=settings" onClick={onClose}>
                  <div className="flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-500 hover:text-white transition-colors group">
                     <IoSettingsOutline className="text-xl group-hover:text-cyan-400" />
-                    <span className="font-bold text-sm">الإعدادات</span>
+                    <span className="font-bold text-sm">إعدادات المتجر</span>
                  </div>
               </Link>
               <button 

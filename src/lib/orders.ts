@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg'
 import { getPool } from '@/lib/db'
-import { calculateCouponDiscountCents, DEFAULT_COUPONS } from '@/lib/coupons'
+import { calculateCouponDiscountCents, isCouponCurrentlyUsable, type Coupon } from '@/lib/coupons'
+import { lockStoreCoupons, saveStoreCouponsWithClient } from '@/lib/coupon-settings'
 import type { OrderItemSnapshot, OrderRow, OrderStatus } from '@/types/database'
 import { parseOrderNotes, serializeOrderNotes, type OrderNoteMetadata } from '@/lib/order-notes'
 
@@ -94,30 +95,19 @@ function validateAndAggregateItems(items: CreateOrderInput['items']): Map<string
   return quantities
 }
 
-function validateCoupon(code: string | null, subtotalCents: number) {
+function validateCoupon(code: string | null, subtotalCents: number, coupons: Coupon[]) {
   if (!code) return { couponCode: null, discountCents: 0 }
 
-  if (!/^[A-Z0-9_-]{1,32}$/.test(code)) {
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
     throw new OrderServiceError('كود الخصم غير صالح.', 400)
   }
 
-  const coupon = DEFAULT_COUPONS.find((candidate) => candidate.code === code)
-  if (!coupon || !coupon.is_active) {
-    throw new OrderServiceError('كود الخصم غير صحيح أو غير متاح.', 400)
+  const coupon = coupons.find((candidate) => candidate.code === code)
+  if (!coupon || !isCouponCurrentlyUsable(coupon)) {
+    throw new OrderServiceError('كود الخصم غير صحيح أو غير متاح.', 409)
   }
 
-  if (coupon.max_uses !== undefined && coupon.used_count >= coupon.max_uses) {
-    throw new OrderServiceError('انتهى عدد مرات استخدام كود الخصم.', 409)
-  }
-
-  if (coupon.expires_at) {
-    const expiresAt = Date.parse(coupon.expires_at)
-    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      throw new OrderServiceError('انتهت صلاحية كود الخصم.', 409)
-    }
-  }
-
-  if (coupon.min_order !== undefined && subtotalCents < Math.round(coupon.min_order * 100)) {
+  if (subtotalCents < Math.round(coupon.min_order * 100)) {
     throw new OrderServiceError(`الحد الأدنى لاستخدام الكود هو ${coupon.min_order} جنيه.`, 400)
   }
 
@@ -235,7 +225,8 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
       throw new OrderServiceError('قيمة الطلب تتجاوز الحد المسموح.', 400)
     }
 
-    const couponResult = validateCoupon(input.coupon_code, subtotalCents)
+    const lockedCoupons = input.coupon_code ? await lockStoreCoupons(client) : []
+    const couponResult = validateCoupon(input.coupon_code, subtotalCents, lockedCoupons)
     const totalCents = subtotalCents - couponResult.discountCents
     if (totalCents < 0 || totalCents > MAX_ORDER_CENTS) {
       throw new OrderServiceError('إجمالي الطلب غير صالح.', 400)
@@ -278,6 +269,18 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
 
     if (!inserted.rows[0]) {
       throw new Error('Order insert returned no row')
+    }
+
+    // Coupon usage is incremented under the same advisory lock and database
+    // transaction as stock reservation + order creation. Idempotent retries
+    // return above, so one order can only consume one use.
+    if (couponResult.couponCode) {
+      const coupon = lockedCoupons.find((item) => item.code === couponResult.couponCode)
+      if (!coupon) throw new OrderServiceError('كود الخصم لم يعد متاحاً.', 409)
+      const nextCoupons = lockedCoupons.map((item) =>
+        item.code === coupon.code ? { ...item, used_count: item.used_count + 1 } : item,
+      )
+      await saveStoreCouponsWithClient(client, nextCoupons)
     }
 
     await client.query('COMMIT')

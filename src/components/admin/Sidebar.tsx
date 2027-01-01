@@ -11,7 +11,8 @@ import {
   IoChatbubblesOutline,
   IoLogOutOutline,
   IoSettingsOutline,
-  IoWalletOutline
+  IoWalletOutline,
+  IoPricetagOutline
 } from 'react-icons/io5'
 import { motion } from 'framer-motion'
 
@@ -23,6 +24,7 @@ const navItems = [
   { href: '/admin/homepage', label: 'الصفحة الرئيسية', icon: IoHomeOutline },
   { href: '/admin/leads', label: 'الطلبات والاستفسارات', icon: IoChatbubblesOutline },
   { href: '/admin/accounts', label: 'حساباتي', icon: IoWalletOutline },
+  { href: '/admin/coupons', label: 'الكوبونات', icon: IoPricetagOutline },
 ]
 
 export default function Sidebar() {
@@ -71,10 +73,10 @@ export default function Sidebar() {
       </nav>
 
       <div className="p-6 border-t border-white/5 space-y-2">
-        <Link href="/admin/settings">
+        <Link href="/admin/dashboard?tab=settings">
            <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-500 hover:text-white transition-colors group">
               <IoSettingsOutline className="text-xl group-hover:text-cyan-400" />
-              <span className="font-bold text-sm">الإعدادات</span>
+              <span className="font-bold text-sm">إعدادات المتجر</span>
            </div>
         </Link>
         <button 
