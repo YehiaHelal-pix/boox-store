@@ -155,8 +155,8 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     // Serialize retries with the same key so one customer action cannot create
     // two separate orders if the browser retries after a network timeout.
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [idempotencyKey])
-    const existing = await client.query<{ order_number: string; total_price: string | number }>(
-      `SELECT order_number, total_price
+    const existing = await client.query<{ order_number: string; total_price: string | number; status: OrderStatus }>(
+      `SELECT order_number, total_price, status
        FROM public.orders
        WHERE position($1 in COALESCE(notes, '')) > 0
        LIMIT 1`,
@@ -164,6 +164,9 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     )
 
     if (existing.rows[0]) {
+      if (existing.rows[0].status === 'cancelled') {
+        throw new OrderServiceError('انتهت صلاحية حجز هذا الطلب. ابدأ طلباً جديداً لإعادة حجز المنتجات.', 409)
+      }
       await client.query('COMMIT')
       return {
         order_number: existing.rows[0].order_number,
@@ -436,9 +439,40 @@ export interface ExpiredReservationsResult {
   skipped_invalid_orders: number
 }
 
+async function deferInvalidReservationForReview(
+  client: PoolClient,
+  order: Pick<OrderRow, 'id' | 'order_number'>,
+  reason: 'invalid_metadata' | 'invalid_quantity' | 'unsafe_stock_value',
+  retryAfterMinutes: number,
+): Promise<void> {
+  // Keep the reservation unchanged, but move updated_at forward so one corrupt
+  // record cannot monopolize every scheduler pass. The audit entry tells staff
+  // that manual stock reconciliation is required.
+  await client.query(
+    `UPDATE public.orders
+        SET updated_at = now()
+      WHERE id = $1
+        AND status = 'pending'
+        AND payment_status IN ('not_submitted', 'rejected')`,
+    [order.id],
+  )
+  await client.query(
+    `INSERT INTO public.admin_activity_log
+       (action, entity_type, entity_id, new_data)
+     VALUES ('review_order_inventory_reservation', 'order', $1, $2)`,
+    [order.id, {
+      order_number: order.order_number,
+      reason,
+      inventory_changed: false,
+      retry_after_minutes: retryAfterMinutes,
+    }],
+  )
+}
+
 /**
  * Releases inventory reserved by old unpaid orders.
- * Legacy orders and orders with submitted payment evidence are never expired.
+ * Legacy orders and orders with a currently waiting payment proof are never expired.
+ * A rejected proof receives a fresh TTL from updated_at for correction/resubmission.
  */
 export async function expireUnpaidOrderReservations(options: {
   ttlMinutes?: number
@@ -471,8 +505,8 @@ export async function expireUnpaidOrderReservations(options: {
           `SELECT *
              FROM public.orders
             WHERE status = 'pending'
-              AND payment_status = 'not_submitted'
-              AND created_at <= now() - ($1::int * interval '1 minute')
+              AND payment_status IN ('not_submitted', 'rejected')
+              AND updated_at <= now() - ($1::int * interval '1 minute')
               AND notes LIKE 'BOOX_ORDER_V1:%'
             ORDER BY created_at ASC, id ASC
             LIMIT 1
@@ -487,6 +521,7 @@ export async function expireUnpaidOrderReservations(options: {
 
         const metadata = parseOrderNotes(order.notes).metadata
         if (!metadata?.items?.length || metadata.version !== 1) {
+          await deferInvalidReservationForReview(client, order, 'invalid_metadata', ttlMinutes)
           result.skipped_invalid_orders += 1
           await client.query('COMMIT')
           continue
@@ -515,6 +550,7 @@ export async function expireUnpaidOrderReservations(options: {
         }
 
         if (invalid || quantities.size === 0) {
+          await deferInvalidReservationForReview(client, order, 'invalid_quantity', ttlMinutes)
           result.skipped_invalid_orders += 1
           await client.query('COMMIT')
           continue
@@ -547,6 +583,7 @@ export async function expireUnpaidOrderReservations(options: {
         }
 
         if (invalid) {
+          await deferInvalidReservationForReview(client, order, 'unsafe_stock_value', ttlMinutes)
           result.skipped_invalid_orders += 1
           await client.query('COMMIT')
           continue
@@ -569,7 +606,7 @@ export async function expireUnpaidOrderReservations(options: {
                   updated_at = now()
             WHERE id = $1
               AND status = 'pending'
-              AND payment_status = 'not_submitted'
+              AND payment_status IN ('not_submitted', 'rejected')
             RETURNING id, order_number`,
           [order.id],
         )
