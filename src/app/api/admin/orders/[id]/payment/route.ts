@@ -3,6 +3,7 @@ import { get } from '@vercel/blob'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { getOrderWithProduct, reviewOrderPayment } from '@/lib/supabase/queries'
+import { blobTokenForUrl } from '@/lib/object-storage'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,10 +17,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const { id } = await params
     const order = await getOrderWithProduct(id)
     const receiptUrl = order?.payment_receipt_url
-    if (!receiptUrl || !process.env.BLOB_READ_WRITE_TOKEN) {
+    // Transitional dual-store read: the token of the store that
+    // actually holds this receipt (V2 or legacy), never the other.
+    const token = receiptUrl ? blobTokenForUrl(receiptUrl) : null
+    if (!receiptUrl || !token) {
       return jsonError('صورة إثبات الدفع غير متاحة', 404)
     }
-    const result = await get(receiptUrl, { access: 'private' })
+    const result = await get(receiptUrl, { access: 'private', token })
     if (!result || result.statusCode !== 200 || !result.stream) {
       return jsonError('صورة إثبات الدفع غير موجودة', 404)
     }

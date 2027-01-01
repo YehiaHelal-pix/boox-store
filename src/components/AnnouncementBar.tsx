@@ -1,36 +1,34 @@
 'use client'
 import { useEffect, useState } from 'react'
 
+interface Announcement {
+  is_visible: boolean
+  text: string
+  bg_color: string
+  text_color: string
+}
+
 export default function AnnouncementBar() {
-  const [data, setData] = useState<{is_visible:boolean,text:string,bg_color:string,text_color:string}|null>(null)
+  const [data, setData] = useState<Announcement | null>(null)
 
   useEffect(() => {
-    fetch('/api/announcement').then(r=>r.json()).then(setData).catch(()=>setData(null))
+    const controller = new AbortController()
+    fetch('/api/announcement', { signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() as Promise<Announcement> : null)
+      .then(setData)
+      .catch(() => undefined)
+    return () => controller.abort()
   }, [])
 
-  if (!data?.is_visible || !data?.text) return null
+  if (!data?.is_visible || !data.text) return null
 
   return (
-    <div style={{
-      width: '100%',
-      overflow: 'hidden',
-      padding: '8px 0',
-      backgroundColor: 'var(--boox-counter, #121216)',
-      borderBottom: '1px solid rgba(245,245,247,0.1)',
-      zIndex: 99,
-      position: 'relative'
-    }}>
-      <div style={{
-        display: 'inline-block',
-        whiteSpace: 'nowrap',
-        animation: 'marquee-rtl 25s linear infinite',
-        fontSize: '14px',
-        fontWeight: '600',
-        color: 'var(--boox-titanium, #f5f5f7)',
-        paddingRight: '100%'
-      }}>
-        {data.text} &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; {data.text} &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; {data.text}
-      </div>
+    <div
+      className="boox-announcement-bar"
+      role="status"
+      style={{ backgroundColor: data.bg_color, color: data.text_color }}
+    >
+      {data.text}
     </div>
   )
 }

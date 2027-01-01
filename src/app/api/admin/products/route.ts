@@ -11,7 +11,7 @@ import {
 import { buildProductWritePayload, normalizeProductRow, PRODUCT_WRITE_COLUMNS } from '@/lib/products'
 import { insertRow } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
-import type { ProductRow } from '@/types/database'
+import type { ProductRow, ProductWriteInput } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       return jsonError('اسم المنتج مطلوب', 400)
     }
 
-    if (!input.category?.trim()) {
+    if (!input.category?.trim() && !input.category_id) {
       await removeUploadedProductImages(uploadedImagePaths)
       return jsonError('القسم مطلوب', 400)
     }
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const categories = await getAdminProductCategories()
-    const payload = buildProductWritePayload(input, categories)
+    const payload = buildProductWritePayload(input as ProductWriteInput, categories)
     payload.slug = await resolveUniqueProductSlug(input.name)
     payload.created_at = new Date().toISOString()
 

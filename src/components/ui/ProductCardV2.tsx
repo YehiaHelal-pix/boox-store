@@ -10,6 +10,9 @@ import {
 } from 'react-icons/io5'
 import type { Product } from '@/types/database'
 import { useCart } from '@/store/cart'
+import StoreImage from '@/components/StoreImage'
+import { getStoreProductHref, shownPrice } from '@/lib/products'
+import { isModelCatalogProduct } from '@/lib/model-catalog'
 
 function formatPrice(price: number | string | null | undefined): string {
   if (price === null || price === undefined) return ''
@@ -25,17 +28,21 @@ function pushToast(msg: string, type: 'success' | 'error' | 'warn' | 'info') {
 export default function ProductCardV2({ product }: { product: Product }) {
   const addItem = useCart((state) => state.addItem)
 
+  const publicPrice = shownPrice(product)
   const discount =
-    product.original_price && product.price && product.original_price > product.price
-      ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
+    publicPrice !== null && product.original_price && product.original_price > publicPrice
+      ? Math.round(((product.original_price - publicPrice) / product.original_price) * 100)
       : 0
 
   const imgSrc = product.image_url || '/placeholder-phone.png'
+  const href = getStoreProductHref(product)
+  const quoteOnly = publicPrice === null
 
   return (
-    <Link href={`/products/${product.slug}`}>
+    <div>
       <div className="product-card group relative rounded-3xl overflow-hidden flex flex-col cursor-pointer">
 
+        <Link href={href} className="v3-card-link" aria-label={product.name}>
         {/* Image area */}
         <div className="relative h-52 sm:h-60 md:h-64 flex items-center justify-center overflow-hidden bg-[#f5f5f7] rounded-[22px] m-3 border border-white/[0.08] shadow-[inset_0_2px_8px_rgba(0,0,0,0.06)]">
           {/* Subtle Stage Lighting */}
@@ -51,26 +58,28 @@ export default function ProductCardV2({ product }: { product: Product }) {
           </div>
 
           <div className="relative z-10 h-full w-full flex items-center justify-center p-4 sm:p-5">
-            <img
+            <StoreImage
               src={imgSrc}
               alt={product.name}
-              className="max-h-full max-w-full object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.12)] transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-rotate-1"
-              style={{ mixBlendMode: 'multiply' }}
-              draggable={false}
+              width={640}
+              height={640}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="max-h-full max-w-full object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.12)]"
             />
           </div>
         </div>
 
 
+        </Link>
         {/* Content */}
         <div className="px-6 pb-6 pt-2 flex flex-col gap-4 relative z-10">
           <div>
-            <h3 className="text-xl font-bold text-white tracking-tight product-title-glow line-clamp-1">
+            <Link href={href}><h3 className="text-xl font-bold text-white tracking-tight product-title-glow line-clamp-1">
               {product.name}
-            </h3>
+            </h3></Link>
             {/* Specs */}
             <div className="mt-3 flex items-center gap-2 flex-wrap">
-              {product.storage_size && (
+              {!isModelCatalogProduct(product) && product.storage_size && (
                 <span className="spec-chip">
                   <IoHardwareChipOutline className="w-3.5 h-3.5" />
                   {product.storage_size}
@@ -86,39 +95,45 @@ export default function ProductCardV2({ product }: { product: Product }) {
           </div>
 
           <div className="flex items-baseline gap-3">
-            {product.price !== null && product.price !== undefined ? (
+            {publicPrice !== null ? (
               <>
                 <span className="text-2xl font-extrabold price-neon tracking-tight">
-                  {formatPrice(product.price)}{' '}
+                  {formatPrice(publicPrice)}{' '}
                   <span className="text-base font-semibold opacity-80">ج.م</span>
                 </span>
-                {product.original_price && product.original_price > product.price && (
+                {product.original_price && product.original_price > publicPrice && (
                   <span className="text-sm text-white/35 line-through">
                     {formatPrice(product.original_price)} ج.م
                   </span>
                 )}
               </>
             ) : (
-              <span className="text-lg font-bold price-neon">السعر عند الطلب</span>
+              <span className="text-lg font-bold price-neon">اطلب عرض سعر</span>
             )}
           </div>
 
-          <button
-            type="button"
-            className="cta-glossy mt-1 w-full h-11 rounded-2xl text-sm"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              if (!product.in_stock) return
-              addItem(product)
-              pushToast('تمت الإضافة للسلة ✓', 'success')
-            }}
-          >
-            <IoCartOutline className="w-4 h-4" />
-            أضف للسلة
-          </button>
+          {quoteOnly ? (
+            <Link href={href} className="cta-glossy mt-1 w-full h-11 rounded-2xl text-sm flex items-center justify-center">
+              اطلب عرض سعر
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="cta-glossy mt-1 w-full h-11 rounded-2xl text-sm"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                if (!product.in_stock) return
+                addItem(product)
+                pushToast('تمت الإضافة للسلة ✓', 'success')
+              }}
+            >
+              <IoCartOutline className="w-4 h-4" />
+              أضف للسلة
+            </button>
+          )}
         </div>
       </div>
-    </Link>
+    </div>
   )
 }

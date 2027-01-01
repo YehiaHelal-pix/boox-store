@@ -1,0 +1,44 @@
+{
+  "shopping": {
+    "appName": "App Store",
+    "credit": null,
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/App_Store_U5fTf8UMSe_lowResPng-b7aa87a498.png"
+  },
+  "repair": {
+    "appName": "Utilities",
+    "credit": null,
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Utilities_m78j79JD9f_lowResPng-796cee1e0d.png"
+  },
+  "home": {
+    "appName": "Home",
+    "credit": "https://twitter.com/xerusdesign",
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Home_VJw0YfQn2H_lowResPng-7f47c11cff.png"
+  },
+  "support": {
+    "appName": "Messages",
+    "credit": null,
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Messages_RpP353H9x3_lowResPng-2190d36892.png"
+  },
+  "orders": {
+    "appName": "Parcel",
+    "credit": null,
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Parcel_sPtWRla5vJ_lowResPng-f7354bd986.png"
+  },
+  "search": {
+    "appName": "Spotlight",
+    "credit": "Created by Arete",
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Spotlight_jVgvqdRXpM_lowResPng-664bddc8a7.png"
+  },
+  "cart": {
+    "appName": "App Store",
+    "credit": null,
+    "creditUrl": null,
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/App_Store_U5fTf8UMSe_lowResPng-b7aa87a498.png"
+  }
+}

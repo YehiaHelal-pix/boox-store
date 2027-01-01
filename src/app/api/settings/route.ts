@@ -1,7 +1,9 @@
+import { isStorePreview } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { queryOne } from '@/lib/db'
 import { fail, jsonError } from '@/lib/api-helpers'
+import { isSafeSiteLink, type SiteLinkKey } from '@/lib/site-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,9 +35,11 @@ function publicSiteConfig(value: SiteConfig): SiteConfig {
     const v = value[key]
     // Only plain strings leave the server: no nested objects, no numbers
     // an admin may have stored for internal use.
-    if (typeof v === 'string') {
-      out[key] = v
-    }
+    if (typeof v !== 'string') continue
+    // Link settings leave the server only when https + exact host;
+    // the client falls back to the owner's real link otherwise.
+    if (key.endsWith('_url') && !isSafeSiteLink(key as SiteLinkKey, v)) continue
+    out[key] = v
   }
   return out
 }
@@ -57,6 +61,7 @@ async function upsertSetting(key: string, value: SiteConfig) {
 }
 
 export async function GET() {
+  if (isStorePreview()) { return NextResponse.json({ whatsapp_number: "201113614021" }) }
   try {
     const data = await getSetting('site_config')
     const value: SiteConfig =

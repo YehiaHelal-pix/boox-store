@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
-import { isValidPhone, normalizeOrderRow, normalizePhone, toNumber } from '@/lib/products'
+import { isValidPhone, normalizeOrderRow, normalizePhone, shownPrice } from '@/lib/products'
 import { queryOne } from '@/lib/db'
 import { insertRow, updateRowById } from '@/lib/sql-helpers'
 import { getOrderWithProduct, listOrdersWithProduct } from '@/lib/supabase/queries'
@@ -64,10 +64,12 @@ export async function POST(request: NextRequest) {
       const product = await queryOne<{
         price: number | string | null
         price_on_inquiry: boolean | null
+        price_hidden: boolean | null
+        condition: string | null
         is_available: boolean | null
         is_visible: boolean | null
       }>(
-        `SELECT price, price_on_inquiry, is_available, is_visible
+        `SELECT price, price_on_inquiry, price_hidden, condition, is_available, is_visible
          FROM public.products WHERE id = $1`,
         [body.product_id],
       )
@@ -80,12 +82,12 @@ export async function POST(request: NextRequest) {
         return jsonError('المنتج غير متاح للطلب حاليًا', 409)
       }
 
-      if (!product.price_on_inquiry) {
-        const price = toNumber(product.price)
-        if (price === null || !Number.isFinite(price) || price < 0) {
-          return jsonError('سعر المنتج غير صالح للطلب', 409)
-        }
-        totalPrice = price * quantity
+      // Only a publicly shown price may become an order total; a
+      // hidden/inquiry/used price stays quote-only (total null, owner
+      // confirms) so the total can never leak the hidden number.
+      const publicPrice = shownPrice(product)
+      if (publicPrice !== null) {
+        totalPrice = publicPrice * quantity
         if (!Number.isFinite(totalPrice) || totalPrice > 9_999_999_999.99) {
           return jsonError('قيمة الطلب تتجاوز الحد المسموح', 400)
         }

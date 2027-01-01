@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:support": "node scripts/test-support-engine.cjs"
+    "test:support": "node scripts/test-support-engine.cjs",
+    "test:catalog": "node scripts/test-model-catalog.cjs",
+    "test": "node scripts/test-support-engine.cjs && node scripts/test-model-catalog.cjs && node scripts/test-fix-round.cjs",
+    "catalog:generate": "node scripts/generate-model-catalog.cjs",
+    "test:fix": "node scripts/test-fix-round.cjs"
   },
   "dependencies": {
     "@neondatabase/auth": "^0.7.0-beta",

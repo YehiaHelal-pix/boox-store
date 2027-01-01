@@ -12,10 +12,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   fetchConversationHistory,
+  isEphemeralConversationId,
   sendChatMessage,
   type ChatMessageItem,
 } from '@/lib/support/client'
 import { normalizeDigits } from '@/lib/support/normalize'
+import { useSiteLanguage } from '@/hooks/useSiteLanguage'
+import { Headphones, Send } from 'lucide-react'
 import type { SupportLanguage } from '@/types/database'
 
 const STORAGE_CONVERSATION = 'boox-support-conversation-id'
@@ -88,11 +91,18 @@ function isValidEgyptianPhone(raw: string): boolean {
   return /^01[0-9]{9}$/.test(digits)
 }
 
+// Raw links never render inside a bubble; the WhatsApp button below
+// the conversation is the one clear action instead.
+function cleanBubble(body: string): string {
+  return body.replace(/:?\s*https:\/\/wa\.me\/\S+/g, '').trim()
+}
+
 function localId(): string {
   return `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`
 }
 
 export default function SupportChat({ productName }: { productName?: string | null }) {
+  const siteLanguage = useSiteLanguage()
   const [lang, setLang] = useState<SupportLanguage>('ar')
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
@@ -102,6 +112,9 @@ export default function SupportChat({ productName }: { productName?: string | nu
   const [messages, setMessages] = useState<ChatMessageItem[]>([])
   const [hasMore, setHasMore] = useState(false)
   const [handedOff, setHandedOff] = useState(false)
+  // Degraded mode: nothing was saved and no team handoff happened.
+  const [notSaved, setNotSaved] = useState(false)
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -115,9 +128,26 @@ export default function SupportChat({ productName }: { productName?: string | nu
   const text = UI_TEXT[lang]
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
 
+  useEffect(() => { setLang(siteLanguage) }, [siteLanguage])
+
+  useEffect(() => {
+    const onQuestion = (event: Event) => {
+      const question = (event as CustomEvent<string>).detail
+      if (typeof question !== 'string') return
+      setInput(question)
+      requestAnimationFrame(() => document.getElementById('care-message-input')?.focus({ preventScroll: true }))
+    }
+    window.addEventListener('boox-care-question', onQuestion)
+    return () => window.removeEventListener('boox-care-question', onQuestion)
+  }, [])
+
   // Restore a previous conversation from this device.
   useEffect(() => {
-    const savedConversation = window.localStorage.getItem(STORAGE_CONVERSATION)
+    let savedConversation = window.localStorage.getItem(STORAGE_CONVERSATION)
+    if (isEphemeralConversationId(savedConversation)) {
+      window.localStorage.removeItem(STORAGE_CONVERSATION)
+      savedConversation = null
+    }
     const savedPhone = window.localStorage.getItem(STORAGE_PHONE)
     const savedName = window.localStorage.getItem(STORAGE_NAME)
     if (savedConversation && savedPhone) {
@@ -164,7 +194,7 @@ export default function SupportChat({ productName }: { productName?: string | nu
 
   // Poll quickly while visible; back off in hidden tabs and refresh on return.
   useEffect(() => {
-    if (!conversationId || !phone) return
+    if (!conversationId || isEphemeralConversationId(conversationId) || !phone) return
     let inFlight = false
     const refresh = () => {
       if (document.visibilityState !== 'visible' || inFlight) return
@@ -230,10 +260,20 @@ export default function SupportChat({ productName }: { productName?: string | nu
           name: name.trim() || null,
           message: trimmed,
           language: lang,
+          history: messagesRef.current,
         })
-        if (!conversationId) {
-          setConversationId(result.conversation_id)
-          window.localStorage.setItem(STORAGE_CONVERSATION, result.conversation_id)
+        if (result.persisted && !isEphemeralConversationId(result.conversation_id)) {
+          if (!conversationId) {
+            setConversationId(result.conversation_id)
+            window.localStorage.setItem(STORAGE_CONVERSATION, result.conversation_id)
+          }
+          setNotSaved(false)
+          setHandedOff(result.handoff)
+        } else {
+          // Not saved: no team banner, no stored id, WhatsApp instead.
+          setNotSaved(true)
+          setWhatsappUrl(result.whatsapp_url)
+          setHandedOff(false)
         }
         setMessages((prev) => [
           ...prev,
@@ -242,9 +282,9 @@ export default function SupportChat({ productName }: { productName?: string | nu
             role: 'system',
             body: result.reply,
             created_at: new Date().toISOString(),
+            source_ref: result.source_ref,
           },
         ])
-        setHandedOff(result.handoff)
       } catch (err) {
         setMessages((prev) => prev.filter((message) => message.id !== optimistic.id))
         setError(err instanceof Error ? err.message : text.sendError)
@@ -285,34 +325,11 @@ export default function SupportChat({ productName }: { productName?: string | nu
   }
 
   return (
-    <div dir={dir} className="w-full max-w-2xl mx-auto flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-white font-bold text-xl">{text.title}</h1>
-          <p className="text-white/50 text-sm mt-1">{text.subtitle}</p>
-        </div>
-        <div className="flex gap-1 rounded-full border border-white/10 bg-white/5 p-1">
-          <button
-            type="button"
-            onClick={() => setLang('ar')}
-            aria-pressed={lang === 'ar'}
-            className={`w-9 h-9 rounded-full text-sm font-bold transition-colors ${
-              lang === 'ar' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
-            }`}
-          >
-            ع
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            aria-pressed={lang === 'en'}
-            className={`w-9 h-9 rounded-full text-sm font-bold transition-colors ${
-              lang === 'en' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
-            }`}
-          >
-            E
-          </button>
-        </div>
+    <div dir={dir} className="care-chat-content">
+      <div className="care-chat-heading">
+        <span className="care-chat-avatar"><Headphones size={22} aria-hidden="true" /></span>
+        <div><h2>{lang === 'ar' ? 'محادثة بوكس ستور' : 'Boox Store chat'}</h2>
+          <p>{lang === 'ar' ? 'اسألنا وفريق المتجر يقدر يكمل معاك' : 'Ask a question and the store team can follow up'}</p></div>
       </div>
 
       {productName && (
@@ -323,51 +340,62 @@ export default function SupportChat({ productName }: { productName?: string | nu
 
       {!phoneSet ? (
         <form
-          className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col gap-4"
+          className="care-start-form"
           onSubmit={(event) => {
             event.preventDefault()
             startChat()
           }}
         >
-          <label className="flex flex-col gap-2">
+          <label className="care-field">
             <span className="text-white/70 text-sm font-semibold">{text.phoneLabel}</span>
             <input
+              id="care-message-input"
               type="tel"
               dir="ltr"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               placeholder="01XXXXXXXXX"
-              className="w-full bg-[#050507] border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
+              className="care-input"
             />
           </label>
           {phoneError && <p className="text-red-400 text-sm">{phoneError}</p>}
-          <label className="flex flex-col gap-2">
+          <label className="care-field">
             <span className="text-white/70 text-sm font-semibold">{text.nameLabel}</span>
             <input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="w-full bg-[#050507] border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
+              className="care-input"
             />
           </label>
           <button
             type="submit"
-            className="rounded-xl py-3 px-4 bg-[#F5F5F7] text-[#050507] font-bold hover:opacity-90 transition-opacity"
+            className="care-submit"
           >
             {text.start}
           </button>
         </form>
       ) : (
         <>
-          {handedOff && (
+          {handedOff && !notSaved && (
             <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
               {text.handoff}
             </p>
           )}
+          {notSaved && (
+            <div className="care-not-saved" role="status">
+              <span>{lang === 'ar' ? 'المحادثة دي مش محفوظة عند المتجر لسه — كلّم فريق المتجر مباشرة للتأكيد.' : 'This chat is not saved with the store yet — message the store team directly to confirm.'}</span>
+              {whatsappUrl && (
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="care-whatsapp-button">
+                  {lang === 'ar' ? 'واتساب المتجر' : 'Store WhatsApp'}
+                </a>
+              )}
+            </div>
+          )}
 
           <div
             ref={listRef}
-            className="bg-white/5 border border-white/10 rounded-2xl p-4 h-[55vh] overflow-y-auto flex flex-col gap-3"
+            className="care-message-list" role="log" aria-live="polite"
           >
             {loading && messages.length === 0 ? (
               <div className="flex items-center justify-center py-10">
@@ -388,16 +416,12 @@ export default function SupportChat({ productName }: { productName?: string | nu
                 {messages.map((message) => (
                   <div
                     key={message.id}
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                      message.role === 'customer'
-                        ? 'self-end bg-white/10 text-white'
-                        : 'self-start bg-white/5 border border-white/10 text-white/90'
-                    }`}
+                    className={'care-bubble ' + (message.role === 'customer' ? 'is-customer' : 'is-store')}
                   >
                     {message.role !== 'customer' && (
                       <p className="text-white/40 text-xs font-semibold mb-1">{text.title}</p>
                     )}
-                    {message.body}
+                    {message.role === 'customer' ? message.body : cleanBubble(message.body)}
                   </div>
                 ))}
                 {sending && (
@@ -411,14 +435,14 @@ export default function SupportChat({ productName }: { productName?: string | nu
 
           {error && <p className="text-red-400 text-sm">{error}</p>}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="care-quick-replies">
             {(lang === 'ar' ? QUICK_AR : QUICK_EN).map((quick) => (
               <button
                 key={quick}
                 type="button"
                 disabled={sending}
                 onClick={() => void send(quick)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-white/70 hover:border-white/30 hover:text-white transition-colors disabled:opacity-40"
+                className="care-quick"
               >
                 {quick}
               </button>
@@ -426,25 +450,26 @@ export default function SupportChat({ productName }: { productName?: string | nu
           </div>
 
           <form
-            className="flex gap-2"
+            className="care-composer"
             onSubmit={(event) => {
               event.preventDefault()
               void send(input)
             }}
           >
             <input
+              id="care-message-input"
               type="text"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={text.placeholder}
-              className="flex-grow bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
+              className="care-input"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              className="rounded-xl py-3 px-5 bg-[#F5F5F7] text-[#050507] font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+              className="care-submit"
             >
-              {text.send}
+              <Send size={17} aria-hidden="true" /> {text.send}
             </button>
           </form>
         </>

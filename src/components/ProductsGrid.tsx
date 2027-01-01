@@ -7,6 +7,8 @@ import { useProducts } from '@/hooks/useProducts'
 import ProductCard from './ProductCard'
 import type { Product } from '@/types/database'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
+import { isQuoteOnlyModelRow } from '@/lib/model-catalog'
+import { searchTextMatches } from '@/lib/search-text'
 
 type SearchEvent = Event & { detail?: string }
 type SortOrder = 'newest' | 'price-asc' | 'price-desc'
@@ -16,8 +18,8 @@ const visiblePrice = (product: Product): number | null =>
     ? product.price
     : null
 
-export default function ProductsGrid() {
-  const { products, loading, error } = useProducts()
+export default function ProductsGrid({ serverInitial }: { serverInitial?: Product[] }) {
+  const { products, loading, error } = useProducts('', serverInitial)
   const reduceMotion = useReducedMotion() === true
   const language = useSiteLanguage()
   const en = language === 'en'
@@ -48,27 +50,32 @@ export default function ProductsGrid() {
   const priceCeiling = pricedProducts.length ? Math.max(...pricedProducts) : 0
 
   const filtered = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase()
+    const term = search.trim()
     return products.filter((product) => {
-      const haystack = [product.name, product.device_model, product.description ?? '', product.color, product.storage_size]
-        .join(' ').toLocaleLowerCase()
+      const haystack = [product.name, product.device_model, product.model, product.slug.replace(/-/g, ' '), product.description ?? '', product.color, product.storage_size]
+        .join(' ')
       const price = visiblePrice(product)
       return (category === 'all' || product.category === category)
-        && (!term || haystack.includes(term))
-        && (condition === 'all' || (condition === 'like_new'
-          ? product.condition !== 'new'
-          : product.condition === condition))
+        && (!term || searchTextMatches(haystack, term))
+        // Shop grades are جديد / كسر زيرو only; good/fair are used
+        // («مستعمل», quote-only) and are never grouped as كسر زيرو.
+        && (condition === 'all' || product.condition === condition)
         && (storage === 'all' || product.storage_size === storage)
-        && (maxPrice === null || price === null || price <= maxPrice)
+        && (maxPrice === null || (price !== null && price <= maxPrice))
     }).sort((a, b) => {
       if (sort === 'price-asc') return (visiblePrice(a) ?? Number.MAX_SAFE_INTEGER) - (visiblePrice(b) ?? Number.MAX_SAFE_INTEGER)
       if (sort === 'price-desc') return (visiblePrice(b) ?? -1) - (visiblePrice(a) ?? -1)
+      // Newest: real listed units first — a static/seeded model
+      // placeholder never outranks a real product by its epoch date.
+      const aModel = isQuoteOnlyModelRow(a) ? 1 : 0
+      const bModel = isQuoteOnlyModelRow(b) ? 1 : 0
+      if (aModel !== bModel) return aModel - bModel
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     })
   }, [category, condition, maxPrice, products, search, sort, storage])
 
   useEffect(() => {
-    if (!loading) window.dispatchEvent(new CustomEvent('boox-stats', { detail: products.filter((p) => p.is_available && p.is_visible).length }))
+    if (!loading) window.dispatchEvent(new CustomEvent('boox-stats', { detail: products.filter((p) => p.is_available && p.is_visible && !isQuoteOnlyModelRow(p)).length }))
   }, [loading, products])
 
   const clearFilters = () => {
@@ -126,8 +133,7 @@ export default function ProductsGrid() {
         <button type="button" className="boox-filter-toggle" onClick={() => setFiltersOpen(true)}><SlidersHorizontal size={17} /> {en ? 'Filter' : 'تصفية'}</button>
       </div>
       <div className="boox-desktop-filters">{filters}</div>
-      {loading ? <p className="boox-catalog-message" role="status">{en ? 'Loading products' : 'جارٍ تحميل المنتجات'}</p>
-        : error ? <p className="boox-catalog-message" role="alert">{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
+      {error && products.length === 0 ? <p className="boox-catalog-message" role="alert">{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
         : filtered.length === 0 ? <p className="boox-catalog-message">{en ? 'No matching products. Try changing the filters.' : 'لا توجد منتجات مطابقة. جرّب تعديل الفلاتر.'}</p>
         : <motion.div layout={!reduceMotion} className="products-grid boox-product-grid">
           <AnimatePresence mode="popLayout">

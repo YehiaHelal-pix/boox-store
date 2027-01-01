@@ -1,0 +1,38 @@
+{
+  "gallery": {
+    "appName": "Photos",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/low_res_Photos_4xLzFBS9J2-f79279b9e5.png",
+    "credit": null,
+    "creditUrl": null
+  },
+  "camera": {
+    "appName": "Camera",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Camera_OWsn15orF8_lowResPng-114bb1d804.png",
+    "credit": "https://www.reddit.com/user/BluLemonGaming",
+    "creditUrl": null
+  },
+  "phone": {
+    "appName": "Phone",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/low_res_Phone_BfHqKMdKt0-ef930e18ed.png",
+    "credit": null,
+    "creditUrl": null
+  },
+  "maps": {
+    "appName": "Maps",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Maps_Na00T4ZHmz_lowResPng-208d370c05.png",
+    "credit": null,
+    "creditUrl": null
+  },
+  "trade": {
+    "appName": "Empty Cache, Refresh, Purge, Caches, Reload, Blueprint (Liquid Glass)",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Empty_Cache__Refresh__Purge__Caches__Reload__Blueprint__Liquid_Glass__UWXm0kJauc_lowResPng-20c6a02997.png",
+    "credit": null,
+    "creditUrl": null
+  },
+  "package": {
+    "appName": "Files",
+    "lowResPngUrl": "https://s3-new.macosicons.com/macosicons/parse/Files_4tOl1FRj4x_lowResPng-395d5ca697.png",
+    "credit": null,
+    "creditUrl": null
+  }
+}

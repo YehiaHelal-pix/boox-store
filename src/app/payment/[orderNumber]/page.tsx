@@ -123,10 +123,10 @@ export default function PaymentPage() {
   }
 
   return (
-    <main className="boox-shell min-h-[70vh] py-10 sm:py-14" dir={en ? 'ltr' : 'rtl'}>
-      <section className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-white/10 bg-[var(--bg-card)] shadow-[0_24px_80px_rgba(0,0,0,.22)]">
-        <div className="border-b border-white/10 px-6 py-7 sm:px-9">
-          <p className="text-xs font-bold tracking-[.18em] text-violet-400">BOOX STORE / SECURE CHECKOUT</p>
+    <main className="boox-payment boox-shell min-h-[70vh] py-10 sm:py-14" dir={en ? 'ltr' : 'rtl'}>
+      <section className="payment-panel mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-white/10 bg-[var(--bg-card)] shadow-[0_24px_80px_rgba(0,0,0,.22)]">
+        <div className="payment-heading border-b border-white/10 px-6 py-7 sm:px-9">
+          <p className="payment-eyebrow text-xs font-bold tracking-[.18em] text-violet-400">BOOX STORE / SECURE CHECKOUT</p>
           <div className="mt-3 flex items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-black sm:text-3xl">{en ? 'Complete your payment' : 'إتمام الدفع والشراء'}</h1>
@@ -139,7 +139,7 @@ export default function PaymentPage() {
           </div>
         </div>
 
-        <div className="grid gap-6 p-6 sm:p-9">
+        <div className="payment-body grid gap-6 p-6 sm:p-9">
           {tracking && (
             <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5">
               <p className="text-xs font-bold tracking-wider text-[var(--text-muted)]">{en ? 'ORDER SUMMARY' : 'ملخص الطلب'}</p>
@@ -163,7 +163,7 @@ export default function PaymentPage() {
             {methods.length === 0 ? (
               <p className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-500">{en ? 'No transfer method is configured yet. Please contact the store.' : 'لم يتم إعداد وسائل التحويل بعد. يرجى التواصل مع المتجر.'}</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="payment-methods grid gap-3 sm:grid-cols-2">
                 {methods.map(item => {
                   const active = selectedMethod?.id === item.id
                   const vodafone = item.id === 'vodafone_cash'
@@ -206,7 +206,7 @@ export default function PaymentPage() {
             </div>
           )}
 
-          <form onSubmit={submit} className="grid gap-4">
+          <form onSubmit={submit} className="payment-proof grid gap-4">
             <h2 className="text-lg font-extrabold">{en ? '2. Submit transfer proof' : '٢. أرسل إثبات التحويل'}</h2>
             <label className="grid gap-2 text-sm font-semibold">
               {en ? 'Phone number used for the order' : 'رقم الهاتف المستخدم في الطلب'}

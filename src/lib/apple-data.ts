@@ -3,6 +3,8 @@
 // Dynamic data for admin form fields
 // ══════════════════════════════════════════
 
+import { MODEL_CATALOG } from './model-catalog.generated'
+
 // ── iPhone Models ──
 export interface IPhoneModel {
   name: string
@@ -10,7 +12,7 @@ export interface IPhoneModel {
   colors: string[]
 }
 
-export const IPHONE_MODELS: IPhoneModel[] = [
+const LEGACY_IPHONE_SPECS: IPhoneModel[] = [
   // iPhone 16 Series
   { name: 'iPhone 16 Pro Max', storageOptions: ['256GB', '512GB', '1TB'], colors: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'] },
   { name: 'iPhone 16 Pro', storageOptions: ['128GB', '256GB', '512GB', '1TB'], colors: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'] },
@@ -56,6 +58,49 @@ export const IPHONE_MODELS: IPhoneModel[] = [
   { name: 'iPhone XR', storageOptions: ['64GB', '128GB', '256GB'], colors: ['Black', 'White', 'Blue', 'Yellow', 'Coral', '(PRODUCT)RED'] },
   { name: 'iPhone X', storageOptions: ['64GB', '256GB'], colors: ['Space Gray', 'Silver'] },
 ]
+
+
+// Every iPhone model list on the site (maintenance, trade-in, admin,
+// model selector) derives from the same 47-model catalog that feeds
+// the storefront, newest first — a hand-kept list here previously
+// stopped at iPhone 16 while the catalog already reached 18 Pro Max.
+// Storage/colour specs for older models keep their known values;
+// catalog-only models claim no invented storage, colours come from
+// the catalog artwork itself.
+function iphoneGeneration(name: string): number {
+  const match = name.match(/iPhone (\d+)/)
+  if (match) return Number(match[1])
+  if (/iPhone (Air|Duo)/.test(name)) return 18
+  if (name === 'iPhone SE 2022') return 14
+  if (name === 'iPhone SE 2020') return 12
+  if (/iPhone X/.test(name)) return 10
+  return 0
+}
+const LEGACY_NAME_ALIASES: Record<string, string> = {
+  'iPhone SE 2022': 'iPhone SE (3rd Gen)',
+  'iPhone SE 2020': 'iPhone SE (2nd Gen)',
+}
+function iphoneRank(name: string): number {
+  if (name.includes('Pro Max')) return 5
+  if (name.includes('Pro')) return 4
+  if (name.includes('Air') || name.includes('Plus')) return 3
+  if (/iPhone \d+$/.test(name)) return 2
+  return 1
+}
+export const IPHONE_MODELS: IPhoneModel[] = [...MODEL_CATALOG]
+  .sort((a, b) =>
+    iphoneGeneration(b.name) - iphoneGeneration(a.name) ||
+    iphoneRank(b.name) - iphoneRank(a.name) ||
+    a.name.localeCompare(b.name),
+  )
+  .map((entry) => {
+    const legacy = LEGACY_IPHONE_SPECS.find((model) => model.name === (LEGACY_NAME_ALIASES[entry.name] ?? entry.name))
+    return {
+      name: entry.name,
+      storageOptions: legacy?.storageOptions ?? [],
+      colors: legacy?.colors ?? entry.colors.filter((color) => color.id !== 'multi' && color.id !== 'uncertain').map((color) => color.en),
+    }
+  })
 
 // ── iPad Models ──
 export interface IPadModel {

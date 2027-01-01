@@ -1,3 +1,4 @@
+import { isStorePreview, previewCategories } from '@/lib/store-preview'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuthState, requireAdminApiAccess } from '@/lib/auth/admin'
 import { logAdminActivity } from '@/lib/admin-activity'
@@ -8,7 +9,14 @@ import type { Category } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
+const IPHONE_CATEGORY: Category = {
+  id: 'catalog-iphone', name: 'iPhone', name_ar: 'آيفون', name_en: 'iPhone',
+  slug: 'iphone', description: null, icon: null, display_order: 1,
+  is_active: true, created_at: '2026-12-31T00:00:00.000Z',
+}
+
 export async function GET(request: NextRequest) {
+  if (isStorePreview()) { return NextResponse.json(previewCategories) }
   try {
     const { isAdmin } = await getAdminAuthState()
 
@@ -17,9 +25,13 @@ export async function GET(request: NextRequest) {
       orderBy: 'name_ar ASC',
     })
 
+    if (rows.length === 0) return NextResponse.json([IPHONE_CATEGORY])
     return NextResponse.json(rows)
   } catch (error) {
-    return fail(error)
+    // Keep the catalog filter usable when the database is unreachable;
+    // the static model catalog is all iPhone.
+    console.error('Categories API fell back to static category:', error instanceof Error ? error.message : error)
+    return NextResponse.json([IPHONE_CATEGORY])
   }
 }
 

@@ -8,8 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getConversationWithMessages } from '@/lib/support/queries'
 import { normalizeDigits } from '@/lib/support/normalize'
-import { normalizePhone } from '@/lib/products'
-import { parsePagination } from '@/lib/support/validation'
+import { isValidPhone, normalizePhone } from '@/lib/products'
+import { isConversationId, parsePagination } from '@/lib/support/validation'
 import { fail, jsonError } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +25,13 @@ export async function GET(
   if (!rawPhone) {
     return jsonError('رقم الهاتف مطلوب', 400)
   }
+  if (!isConversationId(id)) {
+    return jsonError('معرف المحادثة غير صالح', 400)
+  }
   const phone = normalizePhone(normalizeDigits(rawPhone))
+  if (!isValidPhone(phone)) {
+    return jsonError('رقم هاتف صحيح مطلوب', 400)
+  }
   const { limit } = parsePagination(searchParams, 50)
   const before = searchParams.get('before') ?? undefined
 

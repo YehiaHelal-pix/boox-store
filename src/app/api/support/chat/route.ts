@@ -30,7 +30,7 @@ import {
   parseChatPost,
   ValidationError,
 } from '@/lib/support/validation'
-import { handoffReply } from '@/lib/support/guardrails'
+import { degradedReply, handoffReply } from '@/lib/support/guardrails'
 import { readJsonBody } from '@/lib/support/admin-guard'
 import { fail, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/rate-limit'
@@ -56,9 +56,22 @@ export async function POST(request: NextRequest) {
     return fail(error)
   }
 
+  // Format + phone are verified BEFORE any conversation lookup and
+  // outside the degraded-mode catch: a malformed conversation_id or
+  // a missing/invalid phone is a 400, never a degraded 200 that
+  // skipped verification because persistence failed.
+  const phone = input.phone ? normalizeStoredPhone(input.phone) : null
+  if (phone === null || !isValidPhone(phone)) {
+    return jsonError(
+      input.conversationId
+        ? 'رقم الهاتف مطلوب لمتابعة المحادثة'
+        : 'رقم هاتف صحيح مطلوب لبدء المحادثة',
+      400,
+    )
+  }
+
   try {
     let language = detectLanguage(input.message, input.language ?? 'ar')
-    const phone = input.phone ? normalizeStoredPhone(input.phone) : null
 
     let conversation: SupportConversation | null = null
 
@@ -68,9 +81,6 @@ export async function POST(request: NextRequest) {
       // The conversation UUID is not an authentication factor. Every
       // continuation must prove possession of the phone value already
       // associated with this thread; omitting it must not bypass the check.
-      if (phone === null || !isValidPhone(phone)) {
-        return jsonError('رقم الهاتف مطلوب لمتابعة المحادثة', 400)
-      }
       if (phone !== conversation.customer_phone) {
         return jsonError('رقم الهاتف لا يطابق صاحب المحادثة', 403)
       }
@@ -78,9 +88,6 @@ export async function POST(request: NextRequest) {
         return jsonError('المحادثة مغلقة', 409)
       }
     } else {
-      if (phone === null || !isValidPhone(phone)) {
-        return jsonError('رقم هاتف صحيح مطلوب لبدء المحادثة', 400)
-      }
       conversation = await createConversation({
         customer_phone: phone,
         customer_name: input.name,
@@ -123,6 +130,10 @@ export async function POST(request: NextRequest) {
         action: 'awaiting_admin',
         handoff: true,
         handoff_reason: 'handed_off',
+        phone: conversationPhone,
+        persisted: true,
+        whatsapp_url: 'https://wa.me/201113614021',
+        source_ref: 'awaiting_admin',
       })
     }
 
@@ -183,8 +194,49 @@ export async function POST(request: NextRequest) {
       handoff: result.action === 'handoff',
       handoff_reason: result.handoffReason,
       phone: conversationPhone,
+      persisted: true,
+      whatsapp_url: 'https://wa.me/201113614021',
+      source_ref: result.sourceRef,
     })
   } catch (error) {
-    return fail(error)
+    // Database unreachable: still answer instantly from the static model
+    // catalog / site facts and hand off to WhatsApp, instead of failing
+    // the customer. Nothing is persisted in this degraded mode.
+    console.error('Support chat degraded (no persistence):', error instanceof Error ? error.message : error)
+    try {
+      const language = detectLanguage(input.message, input.language ?? 'ar')
+      // Carried history keeps an unknown question from looping forever:
+      // clarify once, then hand off to WhatsApp (honestly, unsaved).
+      const history = input.history.map((item) => ({
+        role: item.role,
+        body: item.body,
+        source_ref: item.sourceRef,
+      })) as unknown as Parameters<typeof answer>[1]['history']
+      const result = await answer(input.message, {
+        conversationId: 'ephemeral',
+        customerPhone: phone,
+        language,
+        history,
+      })
+      return NextResponse.json({
+        // Temporary id the client contract accepts; persisted:false
+        // tells the client not to store/poll it or claim a handoff.
+        conversation_id: `ephemeral:${crypto.randomUUID()}`,
+        reply: degradedReply(result.reply, language, result.intent),
+        intent: result.intent,
+        action: result.action,
+        // Nothing was persisted, so no handoff happened — handoff
+        // stays false and consistent with persisted:false. The
+        // customer continues on WhatsApp instead.
+        handoff: false,
+        handoff_reason: 'degraded_mode',
+        phone,
+        persisted: false,
+        whatsapp_url: 'https://wa.me/201113614021',
+        source_ref: result.sourceRef,
+      })
+    } catch {
+      return fail(error)
+    }
   }
 }

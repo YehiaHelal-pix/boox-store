@@ -4,7 +4,7 @@
 // these functions. Responses are validated with type guards — a
 // malformed payload is a thrown Error, never a silent cast.
 
-import type { SupportLanguage } from '@/types/database'
+import type { SupportLanguage } from '../../types/database'
 
 export type ChatRole = 'customer' | 'system' | 'admin'
 
@@ -13,9 +13,11 @@ export interface ChatMessageItem {
   role: ChatRole
   body: string
   created_at: string
+  source_ref?: string | null
 }
 
 export interface ChatPostResponse {
+  /** Real conversation id, or an `ephemeral:` id when nothing was saved. */
   conversation_id: string
   reply: string
   intent: string | null
@@ -23,6 +25,14 @@ export interface ChatPostResponse {
   handoff: boolean
   handoff_reason: string | null
   phone: string
+  /** False in degraded mode: not saved, no team handoff happened. */
+  persisted: boolean
+  whatsapp_url: string | null
+  source_ref: string | null
+}
+
+export function isEphemeralConversationId(id: string | null | undefined): boolean {
+  return typeof id === 'string' && id.startsWith('ephemeral:')
 }
 
 export interface ConversationResponse {
@@ -49,7 +59,7 @@ function isChatMessage(value: unknown): value is ChatMessageItem {
   )
 }
 
-function parseChatPostResponse(value: unknown): ChatPostResponse {
+export function parseChatPostResponse(value: unknown): ChatPostResponse {
   if (!isRecord(value)) throw new Error('استجابة غير صالحة من الخادم')
   const action = value['action']
   if (
@@ -75,6 +85,10 @@ function parseChatPostResponse(value: unknown): ChatPostResponse {
     handoff: value['handoff'],
     handoff_reason: typeof value['handoff_reason'] === 'string' ? value['handoff_reason'] : null,
     phone: typeof value['phone'] === 'string' ? value['phone'] : '',
+    // Older payloads without the flag were always persisted.
+    persisted: value['persisted'] !== false,
+    whatsapp_url: typeof value['whatsapp_url'] === 'string' ? value['whatsapp_url'] : null,
+    source_ref: typeof value['source_ref'] === 'string' ? value['source_ref'] : null,
   }
 }
 
@@ -118,16 +132,23 @@ export async function sendChatMessage(input: {
   name: string | null
   message: string
   language: SupportLanguage
+  history?: ChatMessageItem[]
 }): Promise<ChatPostResponse> {
   const response = await fetch('/api/support/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      conversation_id: input.conversationId,
+      // An ephemeral (unpersisted) chat continues by carried history,
+      // never by pretending the temporary id is a stored conversation.
+      conversation_id: isEphemeralConversationId(input.conversationId) ? null : input.conversationId,
       phone: input.phone,
       name: input.name,
       message: input.message,
       language: input.language,
+      history: (input.history ?? [])
+        .filter((item) => item.role === 'customer' || item.role === 'system')
+        .slice(-20)
+        .map((item) => ({ role: item.role, body: item.body, source_ref: item.source_ref ?? null })),
     }),
   })
   if (!response.ok) throw new Error(await readError(response))

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import './globals.css'
+import './storefront.css'
 import Navbar from '@/components/Navbar'
 import BottomNav from '@/components/BottomNav'
 import ToastContainer from '@/components/Toast'
@@ -10,7 +11,7 @@ import { AskBooxFloating } from '@/components/ui/AskBooxButton'
 import FooterV2 from '@/components/ui/FooterV2'
 const alexandria = Alexandria({
   subsets: ['arabic', 'latin'],
-  weight: ['800', '900'],
+  weight: ['300', '500', '700', '800', '900'],
   display: 'swap',
   variable: '--font-headline',
 })

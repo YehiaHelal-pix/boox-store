@@ -36,9 +36,12 @@ export async function getProducts(filters?: Record<string, string | string[]>) {
   `, params);
 }
 
-// Visible products for the sitemap — id/slug/updated_at only. A product
-// appears only when the owner marked it visible AND it is available;
-// hidden or unavailable products never become sitemap URLs.
+// Visible REAL products for the sitemap — id/slug/updated_at only. A
+// product appears only when the owner marked it visible AND it is
+// available; hidden or unavailable products never become sitemap
+// URLs. Seeded model rows (slug model-*) are excluded: their
+// canonical page is the /iphone/<model> page the sitemap adds once
+// per model, never a duplicate /products/model-* URL.
 // LIMIT 49995 caps the rows so the sitemap can never exceed the
 // 50,000-URL protocol limit (5 static URLs + at most 49,995 product
 // URLs) or balloon per-request.
@@ -46,6 +49,7 @@ export async function getVisibleProductsForSitemap() {
   return query<{ id: string; slug: string; updated_at: string }>(`
     SELECT id, slug, updated_at FROM public.products
     WHERE is_visible = true AND is_available = true
+      AND slug NOT LIKE 'model-%'
     ORDER BY updated_at DESC
     LIMIT 49995
   `);

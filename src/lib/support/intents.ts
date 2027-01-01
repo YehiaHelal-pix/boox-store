@@ -29,6 +29,8 @@ export type IntentId =
   | 'payment_methods'
   | 'shop_hours'
   | 'human'
+  | 'activation_lock'
+  | 'shop_address'
 
 export interface IntentTrigger {
   /** Phrasing as the customer writes it; normalized before matching. */
@@ -106,6 +108,9 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('how much is', 3),
       t('cost', 2),
       t('عامل كام', 4),
+      t('يعمل كام', 4),
+      t('سعره ايه', 4),
+      t('عاوز اعرف سعره', 4),
       t('بكام ده', 4),
       t('بكام الجهاز', 4),
       t('سعره ايه', 4),
@@ -150,6 +155,9 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('عندكم منه', 4),
       t('لسه موجود', 4),
       t('لسه متوفر', 4),
+      t('موجود دلوقتي', 4),
+      t('في منه', 3),
+      t('متاح دلوقتي', 4),
       t('موجود منه لون', 3),
     ],
   },
@@ -160,6 +168,8 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('حالة الطلب', 4),
       t('طلبي', 3),
       t('فين طلبي', 4),
+      t('الطلب وصل فين', 4),
+      t('الشحن وصل فين', 4),
       t('وصل الطلب', 3),
       t('تتبع الطلب', 4),
       t('طلبت', 2),
@@ -268,6 +278,23 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
     ],
   },
   {
+    id: 'activation_lock',
+    triggers: [
+      t('قفل التنشيط', 5), t('قفل ايكلاود', 5), t('قفل الايكلاود', 5),
+      t('activation lock', 5), t('icloud lock', 5), t('locked to owner', 5),
+      t('ازالة قفل', 4), t('إزالة قفل', 4),
+    ],
+  },
+  {
+    id: 'shop_address',
+    triggers: [
+      t('عنوان المحل', 5), t('العنوان فين', 4), t('فين المحل', 4),
+      t('مكان المحل', 4), t('عنوانكم', 4), t('اللوكيشن', 3),
+      t('shop address', 5), t('store address', 5), t('where are you located', 4),
+      t('your location', 4),
+    ],
+  },
+  {
     id: 'human',
     triggers: [
       t('عايز اكلم حد', 4),
@@ -281,6 +308,8 @@ export const INTENT_DEFINITIONS: readonly IntentDefinition[] = [
       t('talk to someone', 4),
       t('talk to a human', 4),
       t('عايز اكلم موظف', 4),
+      t('عاوز اكلم حد', 4),
+      t('وصلني بموظف', 4),
       t('عايز حد من المحل', 4),
       t('حد من المبيعات', 3),
       t('ممكن حد يكلمني', 4),

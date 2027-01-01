@@ -1,10 +1,16 @@
 import type { Metadata } from 'next'
 import Hero from '@/components/Hero'
 import ProductsGrid from '@/components/ProductsGrid'
+import FeaturedProducts from '@/components/home/FeaturedProducts'
 import Services from '@/components/Services'
 import Contact from '@/components/Contact'
-import { getSiteConfig, getStringSetting } from '@/lib/support/queries'
+import { getSiteConfig } from '@/lib/support/queries'
+import { sameAsLinks } from '@/lib/site-links'
+import { heroModelVisible, serverInitialCatalog } from '@/lib/server-catalog'
 import { safeJsonLd } from '@/lib/seo/jsonld'
+import { query } from '@/lib/db'
+import { normalizeProductRow } from '@/lib/products'
+import type { Product, ProductRow } from '@/types/database'
 
 // The homepage is rendered per request so the LocalBusiness `sameAs` links
 // below are read from the admin settings at render time (never hardcoded).
@@ -28,14 +34,14 @@ export const metadata: Metadata = {
 // Business Profile fact; `sameAs` comes from the admin settings at render
 // time and is omitted entirely when the settings are unavailable.
 async function LocalBusinessJsonLd() {
-  let sameAs: string[] = []
+  // sameAs = the owner's real profiles. A validated admin setting
+  // (https + exact host) may override; anything else falls back to
+  // the real link, so sameAs is never empty or a look-alike host.
+  let sameAs: string[]
   try {
-    const config = await getSiteConfig()
-    sameAs = ['instagram_url', 'facebook_url', 'tiktok_url']
-      .map((key) => getStringSetting(config, key))
-      .filter((url): url is string => url !== null && /^https?:\/\//i.test(url))
+    sameAs = sameAsLinks(await getSiteConfig())
   } catch {
-    sameAs = []
+    sameAs = sameAsLinks()
   }
 
   const data = {
@@ -47,7 +53,7 @@ async function LocalBusinessJsonLd() {
     telephone: '+201113614021',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'كورنيش النيل، المناشي البلد، منشأة القناطر',
+      streetAddress: 'عند موقف معرض المراتب، كورنيش النيل، الجلاتمة، منشأة القناطر',
       addressLocality: 'منشأة القناطر',
       addressRegion: 'الجيزة',
       postalCode: '12964',
@@ -65,7 +71,7 @@ async function LocalBusinessJsonLd() {
       closes: '23:59',
     },
     foundingDate: '2020-03-01',
-    ...(sameAs.length > 0 ? { sameAs } : {}),
+    sameAs,
   }
 
   return (
@@ -76,12 +82,32 @@ async function LocalBusinessJsonLd() {
   )
 }
 
+async function featuredProducts(): Promise<Product[]> {
+  try {
+    const rows = await query<ProductRow>(
+      `SELECT * FROM public.products
+        WHERE is_featured = true AND is_visible = true AND is_available = true
+        ORDER BY created_at DESC LIMIT 12`,
+    )
+    return rows.map((row) => normalizeProductRow(row))
+  } catch {
+    // DB unreachable: no featured section (never invented products).
+    return []
+  }
+}
+
 export default async function Home() {
+  const [featured, initialCatalog, showcaseVisible] = await Promise.all([
+    featuredProducts(),
+    serverInitialCatalog(),
+    heroModelVisible(),
+  ])
   return (
     <>
       <LocalBusinessJsonLd />
-      <Hero />
-      <ProductsGrid />
+      <Hero showcaseVisible={showcaseVisible} />
+      <FeaturedProducts initialProducts={featured} />
+      <ProductsGrid serverInitial={initialCatalog} />
       <Services />
       <Contact />
     </>

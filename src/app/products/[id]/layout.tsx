@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { findProductByIdOrSlug } from '@/lib/supabase/queries'
 import { getConditionLabel, normalizeCondition, toBoolean, toNumber } from '@/lib/products'
 import { safeJsonLd } from '@/lib/seo/jsonld'
+import { isStorePreview, previewProducts } from '@/lib/store-preview'
 import type { ProductRow } from '@/types/database'
 
 // Product pages are rendered per request: the metadata and the structured
@@ -27,16 +28,18 @@ function formatPriceEgp(price: number): string {
 }
 
 function productTitle(product: ProductRow): string {
-  return `${product.name} ${getConditionLabel(normalizeCondition(product.condition))} | بوكس ستور`
+  const condition = normalizeCondition(product.condition)
+  return condition ? `${product.name} ${getConditionLabel(condition)} | بوكس ستور` : `${product.name} | بوكس ستور`
 }
 
 function productDescription(product: ProductRow): string {
-  const condition = getConditionLabel(normalizeCondition(product.condition))
+  const conditionValue = normalizeCondition(product.condition)
+  const condition = conditionValue ? ` — ${getConditionLabel(conditionValue)}` : ''
   const price = visiblePrice(product)
   if (price !== null) {
-    return `${product.name} — ${condition} بسعر ${formatPriceEgp(price)} في بوكس ستور.`
+    return `${product.name}${condition} بسعر ${formatPriceEgp(price)} في بوكس ستور.`
   }
-  return `${product.name} — ${condition}. اطلب عرض سعر من بوكس ستور.`
+  return `${product.name}${condition}. اطلب عرض سعر من بوكس ستور.`
 }
 
 async function loadProduct(id: string): Promise<ProductRow | null> {
@@ -66,6 +69,18 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  if (isStorePreview()) {
+    const product = previewProducts.find(item => item.id === id || item.slug === id)
+    if (!product) {
+      return { title: 'Device not found | Boox Store', robots: { index: false, follow: true } }
+    }
+    return {
+      title: `${product.name} | Boox Store`,
+      description: `${product.name} — local visual preview.`,
+      alternates: { canonical: `/products/${product.slug}` },
+      robots: { index: false, follow: true },
+    }
+  }
   const product = await loadProduct(id)
 
   // Missing, hidden, or unavailable products get the noindex branch:
@@ -103,6 +118,7 @@ export async function generateMetadata({
 // visiblePrice() allows it; used devices get an offer without a price.
 // Never an invented price, rating, or promise.
 async function ProductJsonLd({ id }: { id: string }) {
+  if (isStorePreview()) return null
   const product = await loadProduct(id)
   if (!product || !isPublishable(product)) return null
 

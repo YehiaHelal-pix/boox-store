@@ -1,12 +1,21 @@
 'use client'
 
-import Image from 'next/image'
+import StoreImage from '@/components/StoreImage'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { ArrowLeft, Wrench } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
 
-export default function Hero() {
+const showcases = [
+  { color: 'Burgundy', ar: 'برغندي', image: '/images/iphone-official/iphone-18-pro-burgundy-finish.png', glow: '#a64b67' },
+  { color: 'Silver', ar: 'فضي', image: '/images/iphone-official/iphone-18-pro-silver-finish.png', glow: '#8999ad' },
+  { color: 'Glacier', ar: 'جليدي', image: '/images/iphone-official/iphone-18-pro-glacier-finish.png', glow: '#538bac' },
+  { color: 'Black', ar: 'أسود', image: '/images/iphone-official/iphone-18-pro-black-finish.png', glow: '#73778a' },
+]
+export default function Hero({ showcaseVisible = true }: { showcaseVisible?: boolean }) {
   const language = useSiteLanguage()
+  const [selected, setSelected] = useState(0)
+  const showcase = showcases[selected]
   const heroProduct = useRef<HTMLDivElement>(null)
   const primaryAction = useRef<HTMLAnchorElement>(null)
 
@@ -29,7 +38,7 @@ export default function Hero() {
         const rect = tiltNode.getBoundingClientRect()
         const x = (pointerX - rect.left) / rect.width - 0.5
         const y = (pointerY - rect.top) / rect.height - 0.5
-        tiltNode.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`
+        tiltNode.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`
       })
     }
     const resetTilt = () => { tiltNode.style.transform = '' }
@@ -62,26 +71,44 @@ export default function Hero() {
     }
   }, [])
 
+  const en = language === 'en'
+
   return (
-    <section id="home" className="boox-hero" dir={language === 'ar' ? 'rtl' : 'ltr'} aria-labelledby="home-title">
+    <section id="home" className="boox-hero" dir={en ? 'ltr' : 'rtl'} aria-labelledby="home-title">
       <div className="boox-hero-copy">
-        <h1 id="home-title">{language === 'ar' ? <>اختر جهازك<br />على راحتك</> : <>Choose your device<br />with confidence</>}</h1>
-        <p className="boox-hero-description">{language === 'ar' ? 'أجهزة وخدمات تختارها من مكان واحد.' : 'Devices and services, all in one place.'}</p>
-        <Link ref={primaryAction} href="/iphone/18-pro" className="boox-primary-action">{language === 'ar' ? 'اكتشف iPhone 18 Pro' : 'Explore iPhone 18 Pro'}</Link>
-        <Link href="/iphone/18-pro-max" className="mt-3 inline-flex text-sm text-[var(--text-muted)]">{language === 'ar' ? 'iPhone 18 Pro Max' : 'iPhone 18 Pro Max'}</Link>
+        <p className="boox-hero-brand">{en ? 'BOOX STORE · APPLE EXPERIENCE' : 'بوكس ستور · اختار براحتك'}</p>
+        <h1 id="home-title">
+          {en ? <>Your next device,<br /><span className="boox-hero-highlight">chosen with care.</span></> : <>آيفونك الجاي،<br /><span className="boox-hero-highlight">على مزاجك.</span></>}
+        </h1>
+        <p className="boox-hero-description">
+          {en ? 'Explore available Apple devices, compare your options, or send us a repair request.' : 'لفّ على الأجهزة المتاحة وقارن براحتك. محتاج صيانة؟ ابعتلنا تفاصيل جهازك من هنا.'}
+        </p>
+        <div className="boox-hero-actions">
+          <Link ref={primaryAction} href="/products" className="boox-primary-action">
+            {en ? 'Browse devices' : 'شوف الأجهزة'} <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
+          <Link href="/maintenance" className="boox-secondary-action">
+            <Wrench size={17} aria-hidden="true" /> {en ? 'Request repair' : 'عايز صيانة؟'}
+          </Link>
+        </div>
       </div>
-      <div ref={heroProduct} className="boox-hero-product" aria-label="iPhone 18 Pro باللون البرغندي">
-        <div className="boox-hero-disc" />
-        <Image
-          src="/images/iphone-official/iphone-18-pro-hero-burgundy.jpg"
-          alt="الجزء الخلفي من iPhone 18 Pro بلون برغندي"
-          width={768}
-          height={512}
-          priority
-          sizes="(max-width: 760px) 90vw, 48vw"
-          className="boox-hero-image"
-        />
-      </div>
+      {showcaseVisible && <div className="boox-showcase" style={{ '--showcase-glow': showcase.glow } as React.CSSProperties}>
+        <div className="boox-showcase-top"><span>BOOX / STUDIO</span><span dir="ltr">0{selected + 1} / 0{showcases.length}</span></div>
+        <div ref={heroProduct} className="boox-hero-product">
+          <StoreImage key={showcase.image} src={showcase.image}
+            alt={'iPhone 18 Pro · ' + (en ? showcase.color : showcase.ar)}
+            width={600} height={600} priority={selected === 0}
+            sizes="(max-width: 760px) 80vw, 42vw" className="boox-hero-image" />
+        </div>
+        <div className="boox-showcase-controls">
+          <span aria-live="polite" dir="auto">iPhone 18 Pro · {en ? showcase.color : showcase.ar}</span>
+          <div className="boox-showcase-swatches" aria-label={en ? 'Preview color' : 'معاينة اللون'}>
+            {showcases.map((item, index) => <button key={item.color} type="button"
+              aria-label={en ? item.color : item.ar} aria-pressed={index === selected}
+              onClick={() => setSelected(index)} style={{ '--swatch': item.glow } as React.CSSProperties} />)}
+          </div>
+        </div>
+      </div>}
     </section>
   )
 }

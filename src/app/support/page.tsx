@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import SupportTopics from '@/components/support/SupportTopics'
+import SupportIntro from '@/components/support/SupportIntro'
 import SupportChat from '@/components/support/SupportChat'
 
 export const metadata: Metadata = {
@@ -24,8 +26,14 @@ export default async function SupportPage({
   const productName = params.product?.trim() ? params.product.trim() : null
 
   return (
-    <main className="min-h-screen bg-[#050507] px-4 py-10">
-      <SupportChat productName={productName} />
-    </main>
+    <div className="boox-support-page">
+      <SupportIntro />
+      <div className="care-workspace">
+        <section id="care-chat" className="care-chat-panel" aria-label="Boox Store chat">
+          <SupportChat productName={productName} />
+        </section>
+        <SupportTopics />
+      </div>
+    </div>
   )
 }

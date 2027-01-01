@@ -4,14 +4,16 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { uploadFiles } from '@/lib/client-uploads'
+import { Wrench, RefreshCcw, Package, Phone, UserRound, Smartphone, MapPin, ImagePlus, Camera, FileText, HardDrive } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useSiteLanguage } from '@/hooks/useSiteLanguage'
+import { IPHONE_MODELS } from '@/lib/apple-data'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const ALL_MODELS = [
-  'iPhone 16 Pro Max', 'iPhone 16 Pro', 'iPhone 16 Plus', 'iPhone 16', 'iPhone 15 Pro Max', 'iPhone 15 Pro', 'iPhone 15 Plus', 'iPhone 15', 'iPhone 14 Pro Max', 'iPhone 14 Pro', 'iPhone 14 Plus', 'iPhone 14', 'iPhone 13 Pro Max', 'iPhone 13 Pro', 'iPhone 13', 'iPhone 13 mini', 'iPhone 12 Pro Max', 'iPhone 12 Pro', 'iPhone 12', 'iPhone 12 mini', 'iPhone 11 Pro Max', 'iPhone 11 Pro', 'iPhone 11', 'iPhone XS Max', 'iPhone XS', 'iPhone XR', 'iPhone X', 'iPhone 8 Plus', 'iPhone 8', 'iPhone SE (3rd gen)', 'iPhone SE (2nd gen)',
+  ...IPHONE_MODELS.map((model) => model.name),
   'iPad Pro 13" M4', 'iPad Pro 11" M4', 'iPad Pro 13" M2', 'iPad Pro 11" M2', 'iPad Air M2 13"', 'iPad Air M2 11"', 'iPad Air (5th gen)', 'iPad (10th gen)', 'iPad (9th gen)', 'iPad mini (6th gen)',
   'MacBook Pro 16" M4 Pro', 'MacBook Pro 16" M4', 'MacBook Pro 14" M4 Pro', 'MacBook Pro 14" M4', 'MacBook Pro 16" M3 Max', 'MacBook Pro 14" M3', 'MacBook Air 15" M3', 'MacBook Air 13" M3', 'MacBook Air 15" M2', 'MacBook Air 13" M2', 'MacBook Air 13" M1',
   'AirPods Pro (2nd gen)', 'AirPods (4th gen)', 'AirPods Max', 'Apple Watch Ultra 2', 'Apple Watch Series 10', 'Apple Watch SE'
@@ -79,30 +81,47 @@ export default function ServicesPage() {
 
   useEffect(() => {
     const media = gsap.matchMedia()
-    media.add('(prefers-reduced-motion: no-preference)', () => {
+    const scenes = gsap.utils.toArray<HTMLElement>('.service-scene')
+
+    media.add('(min-width: 681px) and (prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
-        const scenes = gsap.utils.toArray<HTMLElement>('.service-scene')
-        gsap.set(scenes, { autoAlpha: 0, y: 12 })
-        gsap.set(scenes[0], { autoAlpha: 1, y: 0 })
+        gsap.set(scenes, { autoAlpha: 0, y: 28, scale: 0.96, rotateX: 2 })
+        gsap.set(scenes[0], { autoAlpha: 1, y: 0, scale: 1, rotateX: 0 })
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: '#service-scenes',
             start: 'top top+=12%',
-            end: '+=2400',
-            scrub: 0.5,
+            end: '+=1550',
+            scrub: 0.65,
             pin: true,
             anticipatePin: 1,
           },
         })
         for (let index = 0; index < scenes.length - 1; index += 1) {
-          timeline.to(scenes[index], { autoAlpha: 0, y: -12, duration: 0.35 })
-          timeline.fromTo(scenes[index + 1], { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35 })
+          timeline.to(scenes[index], { autoAlpha: 0, y: -24, scale: 0.98, rotateX: -1, duration: 0.4 })
+          timeline.fromTo(scenes[index + 1], { autoAlpha: 0, y: 28, scale: 0.96, rotateX: 2 }, { autoAlpha: 1, y: 0, scale: 1, rotateX: 0, duration: 0.4 })
         }
       })
       return () => context.revert()
     })
+
+    media.add('(max-width: 680px) and (prefers-reduced-motion: no-preference)', () => {
+      const context = gsap.context(() => {
+        scenes.forEach((scene) => {
+          gsap.fromTo(scene, { autoAlpha: 0, y: 18 }, {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.55,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: scene, start: 'top 88%', once: true },
+          })
+        })
+      })
+      return () => context.revert()
+    })
+
     media.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set('.service-scene', { clearProps: 'all' })
+      gsap.set(scenes, { clearProps: 'all' })
     })
     return () => media.revert()
   }, [])
@@ -258,7 +277,7 @@ export default function ServicesPage() {
   }
 
   return (
-    <div id="home" className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir={en ? 'ltr' : 'rtl'}>
+    <div id="home" className="boox-services-page min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20 relative overflow-hidden" dir={en ? 'ltr' : 'rtl'}>
       
       <div className="absolute inset-0 pointer-events-none z-0">
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, .12), transparent)' }}></div>
@@ -269,7 +288,7 @@ export default function ServicesPage() {
         {/* EXACT Homepage Hero Logo & Title */}
         <div className="text-center mb-8">
           <Image 
-            src="/assets/boox-logo-outline.png" 
+            src="/assets/boox-store-logo-neon.png" 
             alt="Boox Store Logo" 
             width={120} height={120} 
             className="hero-logo mx-auto"
@@ -283,17 +302,32 @@ export default function ServicesPage() {
           </Link>
         </div>
 
-        <section id="service-scenes" aria-label={en ? 'Service requests' : 'طلبات الخدمات'} className="relative mb-8 h-[300px]">
+        <section id="service-scenes" aria-label={en ? 'Service requests' : 'طلبات الخدمات'} className="relative mb-8">
           {[
-            { title: en ? 'Repair' : 'الصيانة', description: en ? 'Send a repair request for your device.' : 'أرسل طلب صيانة لجهازك.' },
-            { title: en ? 'Device support' : 'خدمات الجهاز', description: en ? 'Contact the store about device support.' : 'تواصل مع المتجر بخصوص خدمات الجهاز.' },
-            { title: en ? 'Trade in' : 'الاستبدال', description: en ? 'Request an evaluation for your device.' : 'قدّم طلب تقييم لجهازك.' },
-            { title: en ? 'Delivery' : 'التوصيل', description: en ? 'Place an order and provide your address.' : 'اطلب منتجاً وحدد عنوانك.' },
-          ].map((scene) => (
-            <article key={scene.title} className="service-scene absolute inset-0 flex flex-col justify-center rounded-[20px] border border-white/10 bg-[var(--bg-card)] p-5 text-[var(--text)]">
-              <h2 className="text-lg font-bold">{scene.title}</h2>
-              <p className="mt-2 text-sm text-[var(--text-muted)]">{scene.description}</p>
-              <a href="#service-request" className="mt-4 inline-flex rounded-[14px] border border-white/15 px-4 py-2 text-sm font-semibold">{en ? 'Send a request' : 'إرسال طلب'}</a>
+            { id: 'repair', title: en ? 'Repair, done right.' : 'صيانة على أصولها.', description: en ? 'Tell us what happened and our team will guide you through the next step.' : 'قولنا إيه اللي حصل لجهازك، وفريقنا هيوجهك للخطوة الجاية بكل وضوح.', label: en ? 'Care for every detail' : 'عناية في كل تفصيلة' },
+            { id: 'support', title: en ? 'Real help, close by.' : 'مساعدة قريبة منك.', description: en ? 'Clear answers from people who know your devices and your needs.' : 'إجابة واضحة من ناس فاهمة جهازك واحتياجك، من غير لف ودوران.', label: en ? 'People, not bots' : 'ناس فاهمة جهازك' },
+            { id: 'trade', title: en ? 'Ready for an upgrade?' : 'جاهز تغيّر جهازك؟', description: en ? 'Share your device details and get a straightforward trade-in evaluation.' : 'ابعت تفاصيل جهازك وخد تقييم استبدال واضح يساعدك تختار براحتك.', label: en ? 'A smarter next step' : 'خطوة أذكى لجهازك' },
+            { id: 'delivery', title: en ? 'Your next device, closer.' : 'جهازك الجاي أقرب.', description: en ? 'Choose what you want and let us help arrange the order.' : 'قولنا نفسك في إيه، وإحنا نساعدك ترتب طلبك بسهولة.', label: en ? 'From store to your door' : 'من المتجر لحد عندك' },
+          ].map((scene, index) => (
+            <article key={scene.id} className={`service-scene service-scene--${scene.id}`}>
+              <div className="service-scene-copy">
+                <span className="service-scene-kicker">{en ? 'BOOX STORE / SERVICES' : 'بوكس ستور / خدماتك'} <b>{String(index + 1).padStart(2, '0')} / 04</b></span>
+                <h2>{scene.title}</h2>
+                <p>{scene.description}</p>
+                <Link href="#service-request" className="service-scene-link">
+                  {en ? 'Start your request' : 'ابدأ طلبك'}
+                  <span aria-hidden="true">{en ? '↗' : '↖'}</span>
+                </Link>
+              </div>
+              <div className="service-scene-art" aria-hidden="true">
+                <span className="service-scene-orbit service-scene-orbit--one" />
+                <span className="service-scene-orbit service-scene-orbit--two" />
+                <div className="service-scene-product">
+                  <Image src="/images/iphone-official/iphone-18-pro-max-burgundy-finish.png" alt="" fill sizes="(max-width: 680px) 52vw, 25vw" className="service-scene-product-image" />
+                </div>
+                <span className="service-scene-badge">{scene.label}</span>
+                <span className="service-scene-index">{String(index + 1).padStart(2, '0')}</span>
+              </div>
             </article>
           ))}
         </section>
@@ -301,12 +335,14 @@ export default function ServicesPage() {
         {/* Tab Switcher */}
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '30px' }}>
           {[
-            { id: 'trade', label: en ? 'Trade in' : 'استبدال الجهاز' },
-            { id: 'maintenance', label: en ? 'Repair request' : 'طلب صيانة' },
-            { id: 'shipping', label: en ? 'Special order' : 'طلب منتج خاص' }
+            { id: 'trade', icon: RefreshCcw, label: en ? 'Trade in' : 'استبدال الجهاز' },
+            { id: 'maintenance', icon: Wrench, label: en ? 'Repair request' : 'طلب صيانة' },
+            { id: 'shipping', icon: Package, label: en ? 'Special order' : 'طلب منتج خاص' }
           ].map(tab => (
             <button
               key={tab.id}
+              className="boox-service-tab"
+              aria-pressed={activeTab === tab.id}
               onClick={() => { setActiveTab(tab.id as ServiceType); resetForm() }}
               style={{
                 background: activeTab === tab.id ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
@@ -321,6 +357,8 @@ export default function ServicesPage() {
                 boxShadow: activeTab === tab.id ? '0 0 16px rgba(99, 102, 241, 0.2)' : 'none'
               }}
             >
+              {tab.id === 'maintenance' ? <tab.icon size={19} aria-hidden="true" /> :
+                <Image src={'/assets/services/' + (tab.id === 'trade' ? 'trade' : 'package') + '.png'} alt="" width={28} height={28} className="boox-service-image" />}
               {tab.label}
             </button>
           ))}
@@ -333,11 +371,11 @@ export default function ServicesPage() {
               
               <div className="form-row">
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Name' : 'الاسم'}</label>
+                  <label className="field-label"><UserRound size={16} aria-hidden="true" />{en ? 'Name' : 'الاسم'}</label>
                   <input type="text" className="fi" placeholder={en ? 'Your name' : 'اسمك الكريم'} value={name} onChange={e => setName(e.target.value)} required />
                 </div>
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Phone number' : 'رقم الهاتف'}</label>
+                  <label className="field-label"><Image src="/assets/services/phone.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Phone number' : 'رقم الهاتف'}</label>
                   <input type="tel" className="fi" placeholder="+20 xxx xxxx xxx" value={phone} onChange={e => setPhone(e.target.value)} required />
                 </div>
               </div>
@@ -345,7 +383,7 @@ export default function ServicesPage() {
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Your current device' : 'جهازك الحالي'}</label>
+                    <label className="field-label"><Smartphone size={16} aria-hidden="true" />{en ? 'Your current device' : 'جهازك الحالي'}</label>
                     <select className="fi" value={deviceModel} onChange={e => setDeviceModel(e.target.value)} required>
                       <option value="" disabled>{en ? 'Choose your current device' : 'اختر جهازك الحالي'}</option>
                       {ALL_MODELS.map(m => <option key={m} value={m}>{m}</option>)}
@@ -356,14 +394,14 @@ export default function ServicesPage() {
                   {activeTab === 'trade' && (
                     <div className="form-row">
                       <div className="field-wrap">
-                        <label className="field-label">{en ? 'Current storage' : 'التخزين الحالي'}</label>
+                        <label className="field-label"><HardDrive size={16} aria-hidden="true" />{en ? 'Current storage' : 'التخزين الحالي'}</label>
                         <select className="fi" value={storageSize} onChange={e => setStorageSize(e.target.value)} required>
                           <option value="" disabled>{en ? 'Select storage' : 'التخزين'}</option>
                           {STORAGE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div className="field-wrap">
-                        <label className="field-label">{en ? 'Device condition' : 'حالة الجهاز'}</label>
+                        <label className="field-label"><Wrench size={16} aria-hidden="true" />{en ? 'Device condition' : 'حالة الجهاز'}</label>
                         <select className="fi" value={condition} onChange={e => setCondition(e.target.value)} required>
                           <option value="" disabled>{en ? 'Select condition' : 'الحالة'}</option>
                           <option>{en ? 'Excellent' : 'ممتاز'}</option>
@@ -377,7 +415,7 @@ export default function ServicesPage() {
 
                   {activeTab === 'maintenance' && (
                     <div className="field-wrap">
-                      <label className="field-label">{en ? 'Describe the issue' : 'وصف المشكلة'}</label>
+                      <label className="field-label"><FileText size={16} aria-hidden="true" />{en ? 'Describe the issue' : 'وصف المشكلة'}</label>
                       <textarea className="fi" placeholder={en ? 'Describe the issue in detail...' : 'اوصف المشكلة بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                     </div>
                   )}
@@ -386,7 +424,7 @@ export default function ServicesPage() {
 
               {activeTab === 'trade' && (
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Requested device' : 'الجهاز المطلوب'}</label>
+                  <label className="field-label"><Smartphone size={16} aria-hidden="true" />{en ? 'Requested device' : 'الجهاز المطلوب'}</label>
                   
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                     <button type="button" className="upload-btn" onClick={() => setTargetProductMode('store')} style={{ margin: 0 }}>{en ? 'From the store' : 'من المتجر'}</button>
@@ -419,11 +457,11 @@ export default function ServicesPage() {
               {activeTab === 'shipping' && (
                 <>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Requested product' : 'المنتج المطلوب'}</label>
+                    <label className="field-label"><Package size={16} aria-hidden="true" />{en ? 'Requested product' : 'المنتج المطلوب'}</label>
                     <textarea className="fi" placeholder={en ? 'Describe the product...' : 'المنتج بالتفصيل...'} value={description} onChange={e => setDescription(e.target.value)} required></textarea>
                   </div>
                   <div className="field-wrap">
-                    <label className="field-label">{en ? 'Delivery address' : 'عنوان الشحن'}</label>
+                    <label className="field-label"><Image src="/assets/services/maps.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Delivery address' : 'عنوان الشحن'}</label>
                     <input type="text" className="fi" placeholder={en ? 'City - area - street' : 'المحافظة - المنطقة - الشارع'} value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} required />
                   </div>
                 </>
@@ -431,14 +469,14 @@ export default function ServicesPage() {
 
               {(activeTab === 'trade' || activeTab === 'maintenance') && (
                 <div className="field-wrap">
-                  <label className="field-label">{en ? 'Device or issue photos (optional)' : 'صور الجهاز أو المشكلة (اختياري)'}</label>
+                  <label className="field-label"><Image src="/assets/services/gallery.png" alt="" width={24} height={24} className="boox-service-image" />{en ? 'Device or issue photos (optional)' : 'صور الجهاز أو المشكلة (اختياري)'}</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '8px' }}>
                     <label className="upload-btn" style={{ margin: 0 }}>
-                      {en ? 'Photo library' : 'المعرض'}
+                      <Image src="/assets/services/gallery.png" alt="" width={28} height={28} className="boox-service-image" />{en ? 'Photo library' : 'المعرض'}
                       <input type="file" multiple accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                     <label className="upload-btn" style={{ margin: 0, background: 'rgba(255,255,255,0.08)' }}>
-                      {en ? 'Camera' : 'الكاميرا'}
+                      <Image src="/assets/services/camera.png" alt="" width={28} height={28} className="boox-service-image" />{en ? 'Camera' : 'الكاميرا'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={handleFileChange} />
                     </label>
                   </div>

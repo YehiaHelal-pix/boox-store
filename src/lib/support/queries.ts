@@ -7,6 +7,7 @@
 // replies from what it returns.
 
 import { getPool, query, queryOne } from '@/lib/db'
+import { fetchHiddenModelKeys } from '@/lib/hidden-models'
 import { insertRow, updateRowById } from '@/lib/sql-helpers'
 import type {
   SupportConversation,
@@ -608,7 +609,7 @@ export async function getBrainProductsBySignature(
             price, price_on_inquiry, price_hidden, in_stock, stock_quantity,
             is_available, warranty_days
        FROM public.products
-      WHERE is_visible = true AND ${conditions.join(' AND ')}
+      WHERE is_visible = true AND is_available IS NOT FALSE AND ${conditions.join(' AND ')}
       ORDER BY display_order ASC LIMIT 50`,
     params,
   )
@@ -744,4 +745,9 @@ export async function findOrderByIdPrefixAndPhone(
   )
   const row = orders[0]
   return row ? { ...row, total_price: toBrainPrice(row.total_price) } : null
+}
+
+/** Canonical keys of models the owner hid/unavailabled (support quote guard). */
+export async function getHiddenModelKeys(): Promise<string[]> {
+  return fetchHiddenModelKeys()
 }

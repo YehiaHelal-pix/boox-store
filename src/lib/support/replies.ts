@@ -8,7 +8,7 @@
 //
 // Language follows the customer's message (see detectLanguage).
 
-import type { SupportLanguage } from '@/types/database'
+import type { SupportLanguage } from '../../types/database'
 
 type Lang = SupportLanguage
 
@@ -146,8 +146,8 @@ export function clarificationReply(lang: Lang): string {
 export function unknownReply(lang: Lang): string {
   return pick(
     lang,
-    'لسه مش قادر أحدد قصدك بدقة، فحوّلت المحادثة لفريق المتجر علشان يتابع معاك. كل التفاصيل اللي كتبتها ظاهرة لهم.',
-    "I still can't identify your request accurately, so I've handed the conversation to the store team. They can see the details you've shared.",
+    'لسه مش قادر أحدد قصدك بدقة، فحوّلت المحادثة لفريق المتجر علشان يتابع معاك. كل التفاصيل اللي كتبتها ظاهرة لهم، أو كلّمهم على واتساب: https://wa.me/201113614021',
+    "I still can't identify your request accurately, so I've handed the conversation to the store team. They can see the details you've shared, or message them on WhatsApp: https://wa.me/201113614021",
   )
 }
 
