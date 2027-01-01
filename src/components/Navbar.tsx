@@ -86,7 +86,7 @@ export default function Navbar() {
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node) && !searchValue.trim()) setExpanded(false)
+      if (!wrapperRef.current?.contains(event.target as Node)) setExpanded(false)
     }
     document.addEventListener('mousedown', handleOutsideClick)
     return () => document.removeEventListener('mousedown', handleOutsideClick)
@@ -108,12 +108,28 @@ export default function Navbar() {
             <span>بوكس ستور</span>
           </Link>
 
-          <div className="boox-search" ref={wrapperRef}>
-            <div className={`boox-search-pill${expanded ? ' is-expanded' : ''}`}>
-              <Search size={18} aria-hidden="true" />
-              {!expanded ? (
-                <button type="button" className="boox-search-open" onClick={openSearch}>{language === 'ar' ? 'ابحث عن جهاز' : 'Search devices'}</button>
-              ) : (
+          <div
+            className={`boox-search${expanded ? ' is-expanded' : ''}`}
+            ref={wrapperRef}
+            role="search"
+            aria-label={language === 'ar' ? 'بحث المنتجات' : 'Product search'}
+          >
+            <span className="boox-search-shell" aria-hidden="true" />
+            {!expanded ? (
+              <button
+                type="button"
+                className="boox-island-trigger"
+                onClick={openSearch}
+                aria-expanded={false}
+                aria-label={language === 'ar' ? 'افتح البحث' : 'Open search'}
+              >
+                <Search size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>{language === 'ar' ? 'ابحث' : 'Search'}</span>
+                <span className="boox-island-lens" aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="boox-search-expanded">
+                <Search size={18} aria-hidden="true" />
                 <input
                   ref={inputRef}
                   type="search"
@@ -129,22 +145,22 @@ export default function Navbar() {
                   aria-label={language === 'ar' ? 'اسم الجهاز أو الموديل' : 'Device or model name'}
                   autoComplete="off"
                 />
-              )}
-              {expanded && searchValue && (
-                <button
-                  type="button"
-                  aria-label={language === 'ar' ? 'امسح البحث' : 'Clear search'}
-                  className="boox-search-clear"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    updateSearch('')
-                    inputRef.current?.focus()
-                  }}
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+                {searchValue && (
+                  <button
+                    type="button"
+                    aria-label={language === 'ar' ? 'امسح البحث' : 'Clear search'}
+                    className="boox-search-clear"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      updateSearch('')
+                      inputRef.current?.focus()
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {expanded && suggestions.length > 0 && (
               <div className="boox-search-results" role="listbox" aria-label={language === 'ar' ? 'نتائج البحث' : 'Search results'}>
