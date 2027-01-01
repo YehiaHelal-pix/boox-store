@@ -30,7 +30,7 @@ export function useProducts(queryString = '') {
     }
 
     try {
-      const response = await fetch(\`/api/products\${queryString ? \`?\${queryString}\` : ''}\`, {
+      const response = await fetch(`/api/products${queryString ? `?${queryString}` : ''}`, {
         cache: 'no-store',
         signal: controller.signal,
         headers: { Accept: 'application/json' },
