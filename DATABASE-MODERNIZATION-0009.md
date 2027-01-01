@@ -50,7 +50,7 @@ These are snapshots of the inspected branches and counts at the audit time. They
 - A session-scoped lookup index and a partial unique index enforcing one default address per session.
 - An `updated_at` trigger using the existing `public.set_updated_at()` function.
 
-The account API now sets the transaction-local PostgreSQL setting `app.customer_session_id` from a server-verified HttpOnly session cookie before reading or changing addresses. That gives the v2 RLS policy a database-verifiable session context. The API also filters every operation by the same session ID, serializes default-address writes, and does not accept a session ID from the browser body.
+The account API now sets the transaction-local PostgreSQL setting `app.customer_session_id` from a server-verified HttpOnly session cookie before reading or changing addresses. That gives the v2 RLS policy a database-verifiable session context. The API also filters every operation by the same session ID, serializes default-address writes and deletes, and does not accept a session ID from the browser body. Production must configure a stable `SESSION_COOKIE_SECRET` of at least 32 characters; the code's ephemeral fallback is not suitable for a multi-instance production deployment.
 
 ## 4. Migration 0009 — relational orders and inventory ledger
 
@@ -119,7 +119,13 @@ Before running any migration:
 
 A successful TypeScript build does not prove a migration was applied or that the runtime role can access the new tables.
 
-## 8. Rollback posture and current boundary
+## 8. Read-only operational verification
+
+`neon/diagnostics/boox_store_post_migration_health.sql` is a post-migration report for the v2 schema. It checks database/role identity, expected tables, missing foreign-key indexes, RLS coverage and policy definitions, PUBLIC grants, product data anomalies, order/item total reconciliation, inventory movement deltas, duplicate default addresses, and table/index growth. It contains read-only SELECT statements and should be run after 0008, 0009, and v2/0010 on the confirmed target.
+
+The v2 production inspection also surfaced one data-quality anomaly: a row named `منتج اختبار حذف 2` had `in_stock = true` while `stock_quantity = 0`. It was not changed or deleted; the source-of-truth decision for that test row remains a manual data-cleanup item.
+
+## 9. Rollback posture and current boundary
 
 The schema is additive. Existing order notes remain intact and the application retains a compatibility fallback. Do not drop `order_items`, `inventory_movements`, address records, new columns, or indexes as an automatic rollback after data begins flowing.
 
