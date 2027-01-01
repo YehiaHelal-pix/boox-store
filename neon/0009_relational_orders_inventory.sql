@@ -182,8 +182,3 @@ CREATE INDEX IF NOT EXISTS idx_support_proposals_conversation_id
   ON public.support_proposals (conversation_id)
   WHERE conversation_id IS NOT NULL;
 
--- 0008 defines the customer address book; keep its timestamp self-maintained.
-DROP TRIGGER IF EXISTS trg_customer_addresses_updated_at ON public.customer_addresses;
-CREATE TRIGGER trg_customer_addresses_updated_at
-  BEFORE UPDATE ON public.customer_addresses
-  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
