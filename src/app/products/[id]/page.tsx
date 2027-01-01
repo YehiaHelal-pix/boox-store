@@ -15,7 +15,7 @@ import ShareButton from '@/components/products/ShareButton'
 import AddToCartBtn from '@/components/products/AddToCartBtn'
 import ProductViewTracker from '@/components/products/ProductViewTracker'
 import ProductCard from '@/components/ProductCard'
-import './product-detail.css'
+import '../../product-detail.css'
 
 function visiblePrice(product: Product): number | null {
   if (product.condition !== 'new' || product.price_on_inquiry || product.price_hidden) return null
