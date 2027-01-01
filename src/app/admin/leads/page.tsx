@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import {
   AlertCircle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   Clock3, MessageSquareText, Phone, RefreshCw, Search, UserRound,
-  Wallet, LoaderCircle, ArrowUpLeft
+  LoaderCircle
 } from 'lucide-react'
 import type { Lead } from '@/types/database'
 

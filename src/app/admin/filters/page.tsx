@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  AlertCircle, Check, CheckCircle2, CircleHelp, Filter, Layers3,
+  AlertCircle, Check, CheckCircle2, CircleHelp, Filter,
   LoaderCircle, Pencil, Plus, RefreshCw, Search, SlidersHorizontal,
   Trash2, X, Eye, EyeOff
 } from 'lucide-react'
