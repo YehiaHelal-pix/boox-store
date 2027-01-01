@@ -41,6 +41,7 @@ assert.match(hook, /visibilitychange/)
 assert.doesNotMatch(hook, /setInterval/)
 assert.match(catalog, /role="alert"/)
 assert.match(catalog, /onClick=\{\(\) => void refresh\(\)\}/)
+assert.match(catalog, /addEventListener\('boox-search'/)
 assert.match(homeGrid, /onClick=\{\(\) => void refresh\(\)\}/)
 process.stdout.write('PASS product loading is bounded, cancellable, retryable and does not poll every 15 seconds\n')
 

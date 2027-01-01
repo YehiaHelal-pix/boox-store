@@ -64,6 +64,14 @@ export default function ProductsCatalog() {
   useEffect(() => {
     setSearchDraft(activeSearch)
   }, [activeSearch])
+  useEffect(() => {
+    const handleNavbarSearch = (event: Event) => {
+      const value = (event as CustomEvent<string>).detail
+      setSearchDraft(typeof value === 'string' ? value : '')
+    }
+    window.addEventListener('boox-search', handleNavbarSearch)
+    return () => window.removeEventListener('boox-search', handleNavbarSearch)
+  }, [])
 
   // Keep keystrokes local and update the URL once typing pauses.
   useEffect(() => {
