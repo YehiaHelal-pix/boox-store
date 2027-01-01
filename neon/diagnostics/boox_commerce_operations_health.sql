@@ -11,7 +11,7 @@ SELECT current_database() AS database_name,
 SELECT expected.table_name,
        (to_regclass('public.' || expected.table_name) IS NOT NULL) AS exists
 FROM (VALUES
- ('customer_addresses'),('order_items'),('inventory_movements'),
+ ('customer_addresses'),('order_items'),('inventory_movements'),('shop_settings'),
  ('store_locations'),('delivery_carriers'),('delivery_services'),('delivery_zones'),
  ('delivery_rate_cards'),('shipments'),('shipment_items'),('shipment_events'),
  ('delivery_attempts'),('cod_settlements'),('order_status_events'),
@@ -87,6 +87,11 @@ SELECT
  (SELECT count(*) FROM public.installment_programs WHERE is_active) AS active_installment_programs,
  (SELECT count(*) FROM public.coupons WHERE is_active) AS active_relational_coupons,
  (SELECT count(*) FROM public.promotions WHERE status='active') AS active_promotions;
+
+SELECT tablename,policyname,roles,cmd,qual,with_check
+FROM pg_policies
+WHERE schemaname='public' AND tablename IN ('shops','site_settings','smart_invoice_data','shop_settings')
+ORDER BY tablename,policyname;
 
 SELECT count(*) AS products_with_stock_flag_mismatch
 FROM public.products
