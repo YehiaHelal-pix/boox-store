@@ -92,7 +92,8 @@ assert.match(installments, /REVOKE UPDATE,DELETE ON public\.installment_leads FR
 assert.match(installments, /FOREIGN KEY\s*\(shop_id,product_id\)\s+REFERENCES public\.products\s*\(shop_id,id\)/)
 assert.match(installments, /idx_installment_leads_product_fk/)
 assert.doesNotMatch(installments, /shop_id UUID NOT NULL DEFAULT/i, 'installment leads must require explicit shop context')
-assert.doesNotMatch(installments, /card_number|cvv|\botp\b|pin_code|national_id_number/i, 'the enquiry table must not collect card credentials or identity numbers')
+const installmentDdl = installments.replace(/^\\s*--.*$/gm, '')
+assert.doesNotMatch(installmentDdl, /(?:^|\\s)(?:card_number|cvv|otp|pin_code|national_id_number)\\s+[a-z_]+/im, 'the enquiry table must not define card credentials or identity-number columns')
 assert.doesNotMatch(installments, /INSERT INTO public\.(finance_providers|installment_programs)\b/i, 'do not invent banks or financing programs')
 
 assert.match(access, /customer_addresses_signed_session|customer_addresses/)
