@@ -66,7 +66,7 @@ The checkout service now finds retries through the indexed UUID column instead o
 
 Creates `order_items` with an immutable purchase-time name, nullable product reference, line number, quantity, integer-cent unit price, generated line total, and JSONB snapshot for model/storage/colour/condition.
 
-Legacy item snapshots are backfilled from valid order notes without rewriting or deleting those notes. Admin order queries and customer payment tracking read relational order items first, then fall back to the old notes representation.
+Legacy item snapshots are backfilled from valid order notes without rewriting or deleting those notes. The backfill is all-or-nothing per order: if any line is invalid or exceeds the order limits, no relational rows are created for that order and the old notes fallback remains available. Admin order queries and customer payment tracking read relational order items first, then fall back to the old notes representation.
 
 ### Inventory movement ledger
 
