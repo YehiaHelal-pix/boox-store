@@ -1554,8 +1554,3 @@ COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private ob
 COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier, never store raw IMEI or serial values here.';
 COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
 COMMENT ON COLUMN public.payment_transactions.proof_object_key IS 'Private object-storage key only, never store a public receipt URL or file bytes.';
- IS 'Non-secret configuration only. Store API credentials in the deployment secret manager, never in this JSON.';
-COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private object-storage key only, document bytes must stay in private encrypted storage.';
-COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier, never store raw IMEI or serial values here.';
-COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
-COMMENT ON COLUMN public.payment_transactions.proof_object_key IS 'Private object-storage key only, never store a public receipt URL or file bytes.';
