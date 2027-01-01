@@ -299,6 +299,8 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
       if (!product) throw new Error('Locked product disappeared before order line persistence')
       const stockBefore = toAvailableStock(product.stock_quantity, product.in_stock)
       const stockAfter = stockBefore - snapshot.quantity
+      const unitPriceCents = toCents(snapshot.unit_price)
+      if (unitPriceCents === null) throw new Error('Invalid persisted order item unit price')
 
       await client.query(
         `INSERT INTO public.order_items
@@ -310,7 +312,7 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
           snapshot.product_id,
           snapshot.product_name,
           snapshot.quantity,
-          toCents(snapshot.unit_price) ?? 0,
+          unitPriceCents,
           JSON.stringify({
             model: product.model,
             storage: product.storage,
