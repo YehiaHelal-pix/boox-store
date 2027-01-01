@@ -65,8 +65,8 @@ These tables are intentionally not silently made the new source of truth yet:
 On an isolated temporary branch cloned from the owner-selected production branch:
 
 - Dependencies `0008`, `0009`, `v2/0010` and the commerce foundation `0011` completed as a 522-statement migration.
-- 50 operational tables were added in the core operations layer, `shop_settings` was added for tenant configuration, and 32 backoffice/retention/event tables were added in 0012. The full schema has 113 public tables in the core rehearsal before 0012 and 145 after the backoffice extension; all public tables have RLS enabled. The tenant scope covers 110 columns in the 0011 baseline and expands with 32 additional shop_id columns in 0012.
-- All 77 fixed-shop defaults were removed; 139 composite same-shop foreign keys in 0011, plus the additional same-shop foreign keys in 0012 were added with matching unique parent indexes.
+- 50 operational tables were added in the core operations layer, `shop_settings` was added for tenant configuration, and 32 backoffice/retention/event tables were added in 0012. The 0011 core schema has 81 public tables; 0012 adds 32, bringing the full schema to 113 public tables. All 113 public tables have RLS enabled. The tenant scope covers 78 columns after 0011 and expands to 110 shop_id columns after 0012.
+- All 77 fixed-shop defaults were removed; 94 composite same-shop foreign keys in 0011, expanding to 139 after 0012 were added with matching unique parent indexes.
 - `shops`, `smart_invoice_data`, `shop_settings`, and legacy `site_settings` policies were explicitly scoped; legacy settings remain restricted to the original Boox Store.
 - The read-only foreign-key/index audit returned zero foreign-key columns without a leading-key index.
 - Tenant policies were hardened to fail closed: no `app.shop_id` means zero visible shop rows. The app-context adapter is therefore a mandatory prerequisite to production rollout.
