@@ -25,3 +25,8 @@ CREATE INDEX IF NOT EXISTS idx_customer_addresses_session
   ON public.customer_addresses (session_id, is_default DESC, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customer_addresses_one_default
   ON public.customer_addresses (session_id) WHERE is_default = true;
+
+DROP TRIGGER IF EXISTS trg_customer_addresses_updated_at ON public.customer_addresses;
+CREATE TRIGGER trg_customer_addresses_updated_at
+  BEFORE UPDATE ON public.customer_addresses
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
