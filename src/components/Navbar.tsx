@@ -219,6 +219,7 @@ export default function Navbar() {
           <nav className="boox-header-actions" aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
             <Link href="/products" className="boox-header-link">{language === 'ar' ? 'المنتجات' : 'Products'}</Link>
             <Link href="/services" className="boox-header-link">{language === 'ar' ? 'الخدمات' : 'Services'}</Link>
+            <Link href="/installments" className="boox-header-link boox-finance-nav-link">{language === 'ar' ? 'التقسيط' : 'Installments'}</Link>
             <button type="button" className="boox-language-mark" onClick={toggleLanguage} aria-label={language === 'ar' ? 'Switch language to English' : 'تغيير اللغة إلى العربية'}>{language === 'ar' ? 'ع' : 'E'}</button>
             <button
               type="button"
