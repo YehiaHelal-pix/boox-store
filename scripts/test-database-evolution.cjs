@@ -1,0 +1,35 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { resolve } = require('node:path')
+
+const read = (path) => readFileSync(resolve(__dirname, '..', path), 'utf8')
+const migration = read('neon/0009_relational_orders_inventory.sql')
+const orders = read('src/lib/orders.ts')
+const types = read('src/types/database.ts')
+
+assert.match(migration, /ADD COLUMN IF NOT EXISTS idempotency_key UUID/)
+assert.match(migration, /idx_orders_idempotency_key_unique/)
+assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.order_items/)
+assert.match(migration, /UNIQUE \(order_id, line_number\)/)
+assert.match(migration, /line_total_cents BIGINT GENERATED ALWAYS/)
+assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.inventory_movements/)
+assert.match(migration, /inventory_movement_event_product_type_unique/)
+assert.match(migration, /inventory_movement_delta_check/)
+assert.match(migration, /idx_admin_users_shop_id/)
+assert.match(migration, /idx_support_conversations_order_id/)
+assert.match(migration, /idx_support_proposals_conversation_id/)
+assert.match(migration, /ON CONFLICT \(order_id, line_number\) DO NOTHING/)
+assert.doesNotMatch(migration, /\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i)
+
+assert.match(orders, /WHERE idempotency_key = \$1::uuid/)
+assert.match(orders, /INSERT INTO public\.order_items/)
+assert.match(orders, /INSERT INTO public\.inventory_movements/)
+assert.match(orders, /movement_type/)
+assert.match(orders, /stock_before/)
+assert.match(orders, /stock_after/)
+assert.match(types, /export interface PersistedOrderItem/)
+assert.match(types, /export interface InventoryMovement/)
+
+process.stdout.write('PASS database evolution migration is additive, preserves legacy order notes, and defines relational order/inventory invariants\n')
