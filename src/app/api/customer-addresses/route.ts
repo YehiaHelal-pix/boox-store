@@ -87,6 +87,7 @@ export async function POST(request: NextRequest) {
     const client = await getPool().connect()
     try {
       await client.query('BEGIN')
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [sessionId])
       const existing = await client.query('SELECT id FROM public.customer_addresses WHERE session_id = $1 LIMIT 1', [sessionId])
       const makeDefault = input.is_default || existing.rowCount === 0
       if (makeDefault) {
