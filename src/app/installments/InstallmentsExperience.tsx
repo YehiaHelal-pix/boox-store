@@ -174,7 +174,7 @@ export default function InstallmentsExperience() {
                 <div className={styles.cardNumber}>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
                 <div className={styles.cardBottom}>
                   <span>BOOX MEMBER</span>
-                  <span className={styles.cardNetwork}>VISA&nbsp; / &nbsp;MC</span>
+                  <span className={styles.cardNetwork}>PURCHASE CARD</span>
                 </div>
               </div>
             ))}
