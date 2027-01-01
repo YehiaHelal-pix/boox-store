@@ -51,7 +51,7 @@ function normalizeStoredCoupons(value: unknown): Coupon[] {
     if (discountType !== 'percentage' && discountType !== 'fixed') {
       throw new CouponSettingsError('نوع خصم غير صالح في إعدادات الكوبونات.', 500)
     }
-    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percentage' && discountValue > 100)) {
+    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percentage' && discountValue > 100) || (discountType === 'fixed' && discountValue > 1_000_000)) {
       throw new CouponSettingsError('قيمة خصم غير صالحة في إعدادات الكوبونات.', 500)
     }
     if (!Number.isFinite(minOrder) || minOrder < 0) {
