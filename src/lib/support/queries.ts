@@ -132,6 +132,58 @@ export async function updateConversationStatus(
   )
 }
 
+/**
+ * Closes a conversation and resolves its open handoffs in one transaction.
+ * The conversation row is locked first so concurrent replies serialize
+ * against closure instead of racing between separate status/message writes.
+ */
+export async function closeConversationAndResolveHandoffs(
+  id: string,
+  adminId: string | null,
+): Promise<SupportConversation | null> {
+  const client = await getPool().connect()
+  try {
+    await client.query('BEGIN')
+    const currentResult = await client.query<SupportConversation>(
+      `SELECT * FROM public.support_conversations WHERE id = $1 FOR UPDATE`,
+      [id],
+    )
+    const current = currentResult.rows[0]
+    if (!current) {
+      await client.query('ROLLBACK')
+      return null
+    }
+
+    await client.query(
+      `UPDATE public.support_conversations
+          SET status = 'closed', updated_at = now()
+        WHERE id = $1`,
+      [id],
+    )
+    await client.query(
+      `UPDATE public.support_handoffs
+          SET resolved_at = now(), admin_id = COALESCE(admin_id, $2)
+        WHERE conversation_id = $1 AND resolved_at IS NULL`,
+      [id, adminId],
+    )
+
+    const updatedResult = await client.query<SupportConversation>(
+      `SELECT * FROM public.support_conversations WHERE id = $1`,
+      [id],
+    )
+    const updated = updatedResult.rows[0]
+    if (!updated) throw new Error('تعذر تحميل المحادثة بعد الإغلاق')
+
+    await client.query('COMMIT')
+    return updated
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 /** Bumps updated_at so the inbox sorts by last activity. */
 export async function touchConversation(id: string): Promise<void> {
   await query(`UPDATE public.support_conversations SET updated_at = now() WHERE id = $1`, [id])
@@ -220,6 +272,56 @@ export async function addMessage(input: {
   )
   if (message) await touchConversation(input.conversation_id)
   return message
+}
+
+/**
+ * Saves an admin reply only while the conversation is open and transfers
+ * the thread to human handling in the same transaction. The row lock
+ * serializes this operation against closeConversationAndResolveHandoffs:
+ * after a close commits, no late admin message can enter the closed thread.
+ */
+export async function addAdminReplyToOpenConversation(input: {
+  conversation_id: string
+  body: string
+  admin_id: string
+}): Promise<SupportMessage | null> {
+  const client = await getPool().connect()
+  try {
+    await client.query('BEGIN')
+    const conversationResult = await client.query<SupportConversation>(
+      `SELECT * FROM public.support_conversations WHERE id = $1 FOR UPDATE`,
+      [input.conversation_id],
+    )
+    const conversation = conversationResult.rows[0]
+    if (!conversation || conversation.status === 'closed') {
+      await client.query('ROLLBACK')
+      return null
+    }
+
+    await client.query(
+      `UPDATE public.support_conversations
+          SET status = 'handed_off', updated_at = now()
+        WHERE id = $1`,
+      [input.conversation_id],
+    )
+    const messageResult = await client.query<SupportMessage>(
+      `INSERT INTO public.support_messages
+         (conversation_id, role, body, source, source_ref)
+       VALUES ($1, 'admin', $2, 'admin', $3)
+       RETURNING *`,
+      [input.conversation_id, input.body, input.admin_id],
+    )
+    const message = messageResult.rows[0]
+    if (!message) throw new Error('تعذر حفظ رد الموظف')
+
+    await client.query('COMMIT')
+    return message
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
 }
 
 export interface MessagePage {

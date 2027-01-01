@@ -1,0 +1,58 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { resolve } = require('node:path')
+
+const root = resolve(__dirname, '..')
+const read = (path) => readFileSync(resolve(root, path), 'utf8')
+const queries = read('src/lib/support/queries.ts')
+const replyRoute = read('src/app/api/admin/support/conversations/[id]/reply/route.ts')
+const closeRoute = read('src/app/api/admin/support/conversations/[id]/close/route.ts')
+
+function extractFunction(source, name, nextMarker) {
+  const start = source.indexOf(`export async function ${name}`)
+  assert.notEqual(start, -1, `missing ${name}`)
+  const end = source.indexOf(nextMarker, start)
+  assert.notEqual(end, -1, `missing end marker for ${name}`)
+  return source.slice(start, end)
+}
+
+const close = extractFunction(
+  queries,
+  'closeConversationAndResolveHandoffs',
+  '/** Bumps updated_at',
+)
+assert.match(close, /client\.query\('BEGIN'\)/)
+assert.match(close, /support_conversations WHERE id = \$1 FOR UPDATE/)
+assert.match(close, /SET status = 'closed', updated_at = now\(\)/)
+assert.match(close, /SET resolved_at = now\(\), admin_id = COALESCE\(admin_id, \$2\)/)
+assert.match(close, /client\.query\('COMMIT'\)/)
+assert.match(close, /client\.query\('ROLLBACK'\)/)
+
+const reply = extractFunction(
+  queries,
+  'addAdminReplyToOpenConversation',
+  'export interface MessagePage',
+)
+assert.match(reply, /client\.query\('BEGIN'\)/)
+assert.match(reply, /support_conversations WHERE id = \$1 FOR UPDATE/)
+assert.match(reply, /conversation\.status === 'closed'/)
+assert.match(reply, /SET status = 'handed_off', updated_at = now\(\)/)
+assert.match(reply, /INSERT INTO public\.support_messages[\s\S]*VALUES \(\$1, 'admin', \$2, 'admin', \$3\)/)
+assert.match(reply, /client\.query\('COMMIT'\)/)
+assert.match(reply, /client\.query\('ROLLBACK'\)/)
+
+assert.match(replyRoute, /addAdminReplyToOpenConversation\(/)
+assert.doesNotMatch(replyRoute, /\baddMessage\(/)
+assert.doesNotMatch(replyRoute, /updateConversationStatus\(/)
+assert.match(replyRoute, /return jsonError\('المحادثة مغلقة ولا يمكن إضافة رد جديد', 409\)/)
+
+assert.match(closeRoute, /closeConversationAndResolveHandoffs\(/)
+assert.doesNotMatch(closeRoute, /resolveOpenHandoffs\(/)
+assert.doesNotMatch(closeRoute, /updateConversationStatus\(/)
+
+process.stdout.write('PASS close + handoff resolution execute in one row-locked transaction\n')
+process.stdout.write('PASS admin reply + handoff transition execute in one row-locked transaction\n')
+process.stdout.write('PASS closed conversations reject late admin replies\n')
+process.stdout.write('3 support lifecycle regression checks passed.\n')

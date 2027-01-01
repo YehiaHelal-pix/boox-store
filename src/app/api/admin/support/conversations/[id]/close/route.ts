@@ -1,13 +1,13 @@
 // POST /api/admin/support/conversations/[id]/close — an admin closes
-// a conversation. Closes the thread and resolves every open handoff
-// on it (naming the admin who closed it when none was assigned).
+// a conversation and resolves its open handoffs atomically.
+//
+// The data-layer operation serializes closure against concurrent admin
+// replies. Repeated close requests return the already-closed conversation.
 
 import { NextRequest, NextResponse } from 'next/server'
 import { logSupportAdminAction, runAdminSupport } from '@/lib/support/admin-guard'
 import {
-  getConversationById,
-  resolveOpenHandoffs,
-  updateConversationStatus,
+  closeConversationAndResolveHandoffs,
 } from '@/lib/support/queries'
 import { jsonError } from '@/lib/api-helpers'
 
@@ -19,15 +19,10 @@ export async function POST(
 ) {
   const { id } = await params
   return runAdminSupport(async (access) => {
-    const conversation = await getConversationById(id)
+    const conversation = await closeConversationAndResolveHandoffs(id, access.user.id)
     if (!conversation) return jsonError('المحادثة غير موجودة', 404)
-    if (conversation.status === 'closed') {
-      return NextResponse.json(conversation)
-    }
 
-    await resolveOpenHandoffs(id, access.user.id)
-    const updated = await updateConversationStatus(id, 'closed')
     await logSupportAdminAction({ action: 'support.close', entityId: id })
-    return NextResponse.json(updated)
+    return NextResponse.json(conversation)
   })
 }
