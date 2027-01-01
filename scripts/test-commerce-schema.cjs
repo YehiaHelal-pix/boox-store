@@ -68,8 +68,12 @@ assert.doesNotMatch(commerce, /INSERT INTO public\.(delivery_carriers|finance_pr
   'do not seed fictitious carriers, banks, installment terms, coupons or campaigns')
 assert.match(architecture, /Production database has not been migrated|Production branch remains unchanged|has not been migrated/i)
 assert.match(health, /FROM pg_policies/)
-assert.doesNotMatch(health, /\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b/i,
-  'operations health report must remain read-only')
+const executableHealth = health.replace(/^\\s*--.*$/gm, '').trim()
+const healthStatements = executableHealth.split(';').map((statement) => statement.trim()).filter(Boolean)
+assert.ok(healthStatements.length >= 8, 'expected the complete read-only health report')
+for (const statement of healthStatements) {
+  assert.match(statement, /^(SELECT|WITH)\\b/i, 'health report statements must be read-only')
+}
 
 assert.match(access, /customer_addresses_signed_session|customer_addresses/)
 assert.match(orders, /valid_orders AS/)
