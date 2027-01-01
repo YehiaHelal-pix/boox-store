@@ -40,8 +40,8 @@ assert.match(address, /CREATE TABLE IF NOT EXISTS public\.customer_addresses/)
 assert.match(orders, /CREATE TABLE IF NOT EXISTS public\.order_items/)
 assert.match(orders, /CREATE TABLE IF NOT EXISTS public\.inventory_movements/)
 
-const sameShopForeignKeys = (commerce + '\\n' + backoffice).match(/ADD CONSTRAINT fk_[a-z0-9_]+_same_shop FOREIGN KEY \(shop_id,[a-z0-9_]+\) REFERENCES public\.[a-z0-9_]+\(shop_id,[a-z0-9_]+\)/g) ?? []
-assert.ok(sameShopForeignKeys.length >= 130, 'expected at least 90 composite same-shop FKs, found ' + sameShopForeignKeys.length)
+const sameShopForeignKeys = (commerce + '\n' + backoffice).match(/ADD CONSTRAINT fk_[a-z0-9_]+_same_shop FOREIGN KEY\s*\(shop_id,[a-z0-9_]+\) REFERENCES public\.[a-z0-9_]+\(shop_id,[a-z0-9_]+\)/g) ?? []
+assert.ok(sameShopForeignKeys.length >= 130, 'expected at least 130 composite same-shop FKs, found ' + sameShopForeignKeys.length)
 
 const tenantDefaultDrops = commerce.match(/ALTER TABLE public\.[a-z0-9_]+ ALTER COLUMN shop_id DROP DEFAULT;/g) ?? []
 assert.ok(tenantDefaultDrops.length >= 75, 'expected at least 75 tenant defaults to be removed, found ' + tenantDefaultDrops.length)
