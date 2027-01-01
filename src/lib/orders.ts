@@ -474,7 +474,7 @@ export async function updateOrderStatusTransaction(
           [
             inventoryEventId,
             previous.id,
-            productId,
+            line.product_id,
             product.name || line.product_name,
             line.quantity,
             before,
