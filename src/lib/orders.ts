@@ -428,3 +428,183 @@ export async function updateOrderStatusTransaction(
     client.release()
   }
 }
+
+
+export interface ExpiredReservationsResult {
+  expired_orders: number
+  restocked_products: number
+  skipped_invalid_orders: number
+}
+
+/**
+ * Releases inventory reserved by old unpaid orders.
+ * Legacy orders and orders with submitted payment evidence are never expired.
+ */
+export async function expireUnpaidOrderReservations(options: {
+  ttlMinutes?: number
+  limit?: number
+} = {}): Promise<ExpiredReservationsResult> {
+  const ttlMinutes = options.ttlMinutes ?? 60
+  const limit = options.limit ?? 100
+  if (!Number.isSafeInteger(ttlMinutes) || ttlMinutes < 15 || ttlMinutes > 1440) {
+    throw new OrderServiceError('إعداد مدة حجز المخزون غير صالح.', 500)
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 250) {
+    throw new OrderServiceError('حد معالجة الحجوزات غير صالح.', 500)
+  }
+
+  const client = await getPool().connect()
+  const result: ExpiredReservationsResult = {
+    expired_orders: 0,
+    restocked_products: 0,
+    skipped_invalid_orders: 0,
+  }
+
+  try {
+    // Process one order per transaction. This keeps row-lock ordering stable
+    // across concurrent workers and avoids locking different order batches
+    // before competing for the same product rows.
+    for (let processed = 0; processed < limit; processed += 1) {
+      await client.query('BEGIN')
+      try {
+        const candidateResult = await client.query<OrderRow>(
+          `SELECT *
+             FROM public.orders
+            WHERE status = 'pending'
+              AND payment_status = 'not_submitted'
+              AND created_at <= now() - ($1::int * interval '1 minute')
+              AND notes LIKE 'BOOX_ORDER_V1:%'
+            ORDER BY created_at ASC, id ASC
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED`,
+          [ttlMinutes],
+        )
+        const order = candidateResult.rows[0]
+        if (!order) {
+          await client.query('COMMIT')
+          break
+        }
+
+        const metadata = parseOrderNotes(order.notes).metadata
+        if (!metadata?.items?.length || metadata.version !== 1) {
+          result.skipped_invalid_orders += 1
+          await client.query('COMMIT')
+          continue
+        }
+
+        const quantities = new Map<string, number>()
+        let invalid = false
+        for (const item of metadata.items) {
+          if (
+            !item ||
+            typeof item.product_id !== 'string' ||
+            !UUID_PATTERN.test(item.product_id) ||
+            !Number.isSafeInteger(item.quantity) ||
+            item.quantity < 1 ||
+            item.quantity > MAX_LINE_QUANTITY
+          ) {
+            invalid = true
+            break
+          }
+          const next = (quantities.get(item.product_id) ?? 0) + item.quantity
+          if (next > MAX_LINE_QUANTITY) {
+            invalid = true
+            break
+          }
+          quantities.set(item.product_id, next)
+        }
+
+        if (invalid || quantities.size === 0) {
+          result.skipped_invalid_orders += 1
+          await client.query('COMMIT')
+          continue
+        }
+
+        const productIds = [...quantities.keys()].sort()
+        const inventory = await lockInventoryProducts(client, productIds)
+        const stockUpdates: Array<{ product_id: string; stock_quantity: number; in_stock: boolean }> = []
+
+        for (const productId of productIds) {
+          const product = inventory.get(productId)
+          if (!product) continue // Deleted products no longer have an inventory row.
+
+          const currentStock = toAvailableStock(product.stock_quantity, product.in_stock)
+          const nextStock = currentStock + (quantities.get(productId) ?? 0)
+          if (
+            currentStock < 0 ||
+            !Number.isSafeInteger(nextStock) ||
+            nextStock > 2_147_483_647
+          ) {
+            invalid = true
+            break
+          }
+
+          stockUpdates.push({
+            product_id: productId,
+            stock_quantity: nextStock,
+            in_stock: nextStock > 0,
+          })
+        }
+
+        if (invalid) {
+          result.skipped_invalid_orders += 1
+          await client.query('COMMIT')
+          continue
+        }
+
+        for (const stock of stockUpdates) {
+          await client.query(
+            `UPDATE public.products
+                SET stock_quantity = $2,
+                    in_stock = $3,
+                    updated_at = now()
+              WHERE id = $1`,
+            [stock.product_id, stock.stock_quantity, stock.in_stock],
+          )
+        }
+
+        const cancelled = await client.query<{ id: string; order_number: string }>(
+          `UPDATE public.orders
+              SET status = 'cancelled',
+                  updated_at = now()
+            WHERE id = $1
+              AND status = 'pending'
+              AND payment_status = 'not_submitted'
+            RETURNING id, order_number`,
+          [order.id],
+        )
+        if (cancelled.rows.length === 0) {
+          await client.query('ROLLBACK')
+          continue
+        }
+
+        await client.query(
+          `INSERT INTO public.admin_activity_log
+             (action, entity_type, entity_id, new_data)
+           VALUES ($1, 'order', $2, $3)`,
+          [
+            'expire_unpaid_order_reservation',
+            order.id,
+            {
+              order_number: order.order_number,
+              reason: 'unpaid_reservation_timeout',
+              ttl_minutes: ttlMinutes,
+              restocked_products: stockUpdates.length,
+            },
+          ],
+        )
+
+        await client.query('COMMIT')
+        result.expired_orders += 1
+        result.restocked_products += stockUpdates.length
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined)
+        throw error
+      }
+    }
+
+    return result
+  } finally {
+    client.release()
+  }
+}
