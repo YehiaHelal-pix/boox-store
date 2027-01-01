@@ -13,6 +13,8 @@ export interface IPhoneModel {
 }
 
 const LEGACY_IPHONE_SPECS: IPhoneModel[] = [
+  { name: 'iPhone 17 Pro Max', storageOptions: ['256GB', '512GB', '1TB', '2TB'], colors: [] },
+  { name: 'iPhone 17 Pro', storageOptions: ['256GB', '512GB', '1TB'], colors: [] },
   // iPhone 16 Series
   { name: 'iPhone 16 Pro Max', storageOptions: ['256GB', '512GB', '1TB'], colors: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'] },
   { name: 'iPhone 16 Pro', storageOptions: ['128GB', '256GB', '512GB', '1TB'], colors: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'] },

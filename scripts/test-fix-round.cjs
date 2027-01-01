@@ -344,7 +344,15 @@ try {
       assert.ok(proxy.includes('decodeURIComponent'))
       assert.ok(proxy.includes('modelNotFoundResponse()'))
       const page = readFileSync(join(root, 'src/app/iphone/[model]/page.tsx'), 'utf8')
-      assert.ok(page.indexOf('fetchHiddenModelKeys') < page.indexOf('<Iphone18Showcase />'))
+      assert.ok(page.indexOf('fetchHiddenModelKeys') < page.indexOf('<ModelExperience'))
+      // Tradeline-style experience: extracted media, no source prices,
+      // video loads only on play, quote carries the selection.
+      const media = readFileSync(join(root, 'src/lib/tradeline-media.generated.ts'), 'utf8')
+      assert.ok(media.includes('iphone-17') && media.includes('video.mp4'))
+      assert.ok(!/price/i.test(media.split('export const TRADELINE_MEDIA')[1]))
+      const exp = readFileSync(join(root, 'src/components/products/ModelExperience.tsx'), 'utf8')
+      assert.ok(exp.includes('boox-exp-track') && exp.includes('OWNER_LINKS.whatsapp'))
+      assert.ok(exp.includes('playing ? (') && exp.includes('muted'))
       const hook = readFileSync(join(root, 'src/hooks/useProducts.ts'), 'utf8')
       assert.ok(hook.includes('60_000'))
       assert.ok(!hook.includes('15_000'))

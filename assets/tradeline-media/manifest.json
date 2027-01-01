@@ -1,0 +1,2362 @@
+{
+ "source": "https://tradelinestores.com",
+ "models": {
+  "iphone-15": {
+   "slug": "iphone-15",
+   "name": "iPhone 15",
+   "storages": [
+    "128GB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-15-mtp03aa-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-15/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45369
+      },
+      {
+       "src": "/media/models/iphone-15/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37136
+      },
+      {
+       "src": "/media/models/iphone-15/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 19073
+      },
+      {
+       "src": "/media/models/iphone-15/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 59325
+      },
+      {
+       "src": "/media/models/iphone-15/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85140
+      },
+      {
+       "src": "/media/models/iphone-15/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49769
+      },
+      {
+       "src": "/media/models/iphone-15/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85669
+      },
+      {
+       "src": "/media/models/iphone-15/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 134796
+      },
+      {
+       "src": "/media/models/iphone-15/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40299
+      },
+      {
+       "src": "/media/models/iphone-15/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44642
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-15/black/video.mp4",
+      "poster": "/media/models/iphone-15/black/video-poster.jpg",
+      "durationMs": 53000,
+      "bytes": 1300759
+     }
+    },
+    {
+     "id": "blue",
+     "en": "Blue",
+     "ar": "أزرق",
+     "hex": "#a9c2d8",
+     "sourceHandle": "iphone-15-mtp43aa-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-15/blue/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49926
+      },
+      {
+       "src": "/media/models/iphone-15/blue/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40400
+      },
+      {
+       "src": "/media/models/iphone-15/blue/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 18915
+      },
+      {
+       "src": "/media/models/iphone-15/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 59325
+      },
+      {
+       "src": "/media/models/iphone-15/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85140
+      },
+      {
+       "src": "/media/models/iphone-15/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49769
+      },
+      {
+       "src": "/media/models/iphone-15/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85669
+      },
+      {
+       "src": "/media/models/iphone-15/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 134796
+      },
+      {
+       "src": "/media/models/iphone-15/blue/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40454
+      },
+      {
+       "src": "/media/models/iphone-15/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44642
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-15/blue/video.mp4",
+      "poster": "/media/models/iphone-15/black/video-poster.jpg",
+      "durationMs": 53000,
+      "bytes": 1301245
+     }
+    },
+    {
+     "id": "pink",
+     "en": "Pink",
+     "ar": "وردي",
+     "hex": "#eec9d2",
+     "sourceHandle": "iphone-15-mtp13aa-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-15/pink/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 50218
+      },
+      {
+       "src": "/media/models/iphone-15/pink/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40563
+      },
+      {
+       "src": "/media/models/iphone-15/pink/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 19868
+      },
+      {
+       "src": "/media/models/iphone-15/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 59325
+      },
+      {
+       "src": "/media/models/iphone-15/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85140
+      },
+      {
+       "src": "/media/models/iphone-15/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49769
+      },
+      {
+       "src": "/media/models/iphone-15/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 85669
+      },
+      {
+       "src": "/media/models/iphone-15/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 134796
+      },
+      {
+       "src": "/media/models/iphone-15/pink/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41293
+      },
+      {
+       "src": "/media/models/iphone-15/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44642
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-15/pink/video.mp4",
+      "poster": "/media/models/iphone-15/black/video-poster.jpg",
+      "durationMs": 53000,
+      "bytes": 1296793
+     }
+    }
+   ]
+  },
+  "iphone-16": {
+   "slug": "iphone-16",
+   "name": "iPhone 16",
+   "storages": [
+    "128GB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-16-mye73zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37247
+      },
+      {
+       "src": "/media/models/iphone-16/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 28035
+      },
+      {
+       "src": "/media/models/iphone-16/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 20745
+      },
+      {
+       "src": "/media/models/iphone-16/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 101887
+      },
+      {
+       "src": "/media/models/iphone-16/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40321
+      },
+      {
+       "src": "/media/models/iphone-16/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57476
+      },
+      {
+       "src": "/media/models/iphone-16/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 129239
+      },
+      {
+       "src": "/media/models/iphone-16/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 163725
+      },
+      {
+       "src": "/media/models/iphone-16/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 46248
+      },
+      {
+       "src": "/media/models/iphone-16/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52655
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16/black/video.mp4",
+      "poster": "/media/models/iphone-16/black/video-poster.jpg",
+      "durationMs": 45000,
+      "bytes": 1253857
+     }
+    },
+    {
+     "id": "pink",
+     "en": "Pink",
+     "ar": "وردي",
+     "hex": "#eec9d2",
+     "sourceHandle": "iphone-16-myea3zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16/pink/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49780
+      },
+      {
+       "src": "/media/models/iphone-16/pink/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37409
+      },
+      {
+       "src": "/media/models/iphone-16/pink/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 25524
+      },
+      {
+       "src": "/media/models/iphone-16/pink/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 124051
+      },
+      {
+       "src": "/media/models/iphone-16/pink/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36983
+      },
+      {
+       "src": "/media/models/iphone-16/pink/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57509
+      },
+      {
+       "src": "/media/models/iphone-16/pink/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 129227
+      },
+      {
+       "src": "/media/models/iphone-16/pink/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 163773
+      },
+      {
+       "src": "/media/models/iphone-16/pink/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 50394
+      },
+      {
+       "src": "/media/models/iphone-16/pink/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52633
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16/pink/video.mp4",
+      "poster": "/media/models/iphone-16/black/video-poster.jpg",
+      "durationMs": 45000,
+      "bytes": 1257827
+     }
+    },
+    {
+     "id": "ultramarine",
+     "en": "Ultramarine",
+     "ar": "أزرق فائق",
+     "hex": "#4a5fa5",
+     "sourceHandle": "iphone-16-myec3zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16/ultramarine/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 50720
+      },
+      {
+       "src": "/media/models/iphone-16/ultramarine/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37498
+      },
+      {
+       "src": "/media/models/iphone-16/ultramarine/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 26265
+      },
+      {
+       "src": "/media/models/iphone-16/ultramarine/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 122706
+      },
+      {
+       "src": "/media/models/iphone-16/ultramarine/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40975
+      },
+      {
+       "src": "/media/models/iphone-16/pink/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57509
+      },
+      {
+       "src": "/media/models/iphone-16/pink/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 129227
+      },
+      {
+       "src": "/media/models/iphone-16/pink/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 163773
+      },
+      {
+       "src": "/media/models/iphone-16/ultramarine/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 50840
+      },
+      {
+       "src": "/media/models/iphone-16/pink/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52633
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16/ultramarine/video.mp4",
+      "poster": "/media/models/iphone-16/black/video-poster.jpg",
+      "durationMs": 45000,
+      "bytes": 1258029
+     }
+    },
+    {
+     "id": "white",
+     "en": "White",
+     "ar": "أبيض",
+     "hex": "#f2f2f0",
+     "sourceHandle": "iphone-16-mye93zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16/white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41054
+      },
+      {
+       "src": "/media/models/iphone-16/white/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32038
+      },
+      {
+       "src": "/media/models/iphone-16/white/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 19725
+      },
+      {
+       "src": "/media/models/iphone-16/white/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 100370
+      },
+      {
+       "src": "/media/models/iphone-16/white/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 25300
+      },
+      {
+       "src": "/media/models/iphone-16/pink/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57509
+      },
+      {
+       "src": "/media/models/iphone-16/pink/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 129227
+      },
+      {
+       "src": "/media/models/iphone-16/pink/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 163773
+      },
+      {
+       "src": "/media/models/iphone-16/white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 46195
+      },
+      {
+       "src": "/media/models/iphone-16/pink/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52633
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16/white/video.mp4",
+      "poster": "/media/models/iphone-16/black/video-poster.jpg",
+      "durationMs": 45000,
+      "bytes": 1259479
+     }
+    }
+   ]
+  },
+  "iphone-16e": {
+   "slug": "iphone-16e",
+   "name": "iPhone 16e",
+   "storages": [
+    "128GB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-16e-md1q4zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16e/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 42615
+      },
+      {
+       "src": "/media/models/iphone-16e/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 35804
+      },
+      {
+       "src": "/media/models/iphone-16e/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37173
+      },
+      {
+       "src": "/media/models/iphone-16e/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40201
+      },
+      {
+       "src": "/media/models/iphone-16e/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47167
+      },
+      {
+       "src": "/media/models/iphone-16e/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 92356
+      },
+      {
+       "src": "/media/models/iphone-16e/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 173726
+      },
+      {
+       "src": "/media/models/iphone-16e/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36844
+      },
+      {
+       "src": "/media/models/iphone-16e/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47765
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16e/black/video.mp4",
+      "poster": "/media/models/iphone-16e/black/video-poster.jpg",
+      "durationMs": 38000,
+      "bytes": 1172594
+     }
+    },
+    {
+     "id": "white",
+     "en": "White",
+     "ar": "أبيض",
+     "hex": "#f2f2f0",
+     "sourceHandle": "iphone-16e-md1r4zd-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-16e/white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 42844
+      },
+      {
+       "src": "/media/models/iphone-16e/white/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 35811
+      },
+      {
+       "src": "/media/models/iphone-16e/white/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 30585
+      },
+      {
+       "src": "/media/models/iphone-16e/white/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 33933
+      },
+      {
+       "src": "/media/models/iphone-16e/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47167
+      },
+      {
+       "src": "/media/models/iphone-16e/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 92356
+      },
+      {
+       "src": "/media/models/iphone-16e/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 173726
+      },
+      {
+       "src": "/media/models/iphone-16e/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36844
+      },
+      {
+       "src": "/media/models/iphone-16e/white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47667
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-16e/white/video.mp4",
+      "poster": "/media/models/iphone-16e/black/video-poster.jpg",
+      "durationMs": 38000,
+      "bytes": 1167637
+     }
+    }
+   ]
+  },
+  "iphone-17": {
+   "slug": "iphone-17",
+   "name": "iPhone 17",
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-17-mg6p4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41998
+      },
+      {
+       "src": "/media/models/iphone-17/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39259
+      },
+      {
+       "src": "/media/models/iphone-17/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 100647
+      },
+      {
+       "src": "/media/models/iphone-17/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 30445
+      },
+      {
+       "src": "/media/models/iphone-17/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80379
+      },
+      {
+       "src": "/media/models/iphone-17/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 108918
+      },
+      {
+       "src": "/media/models/iphone-17/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60825
+      },
+      {
+       "src": "/media/models/iphone-17/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 48012
+      },
+      {
+       "src": "/media/models/iphone-17/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63548
+      },
+      {
+       "src": "/media/models/iphone-17/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45539
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17/black/video.mp4",
+      "poster": "/media/models/iphone-17/black/video-poster.jpg",
+      "durationMs": 44000,
+      "bytes": 1740484
+     }
+    },
+    {
+     "id": "lavender",
+     "en": "Lavender",
+     "ar": "لافندر",
+     "hex": "#c9c3e0",
+     "sourceHandle": "iphone-17-mg6m4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17/lavender/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40716
+      },
+      {
+       "src": "/media/models/iphone-17/lavender/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 38098
+      },
+      {
+       "src": "/media/models/iphone-17/lavender/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 61464
+      },
+      {
+       "src": "/media/models/iphone-17/lavender/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 28731
+      },
+      {
+       "src": "/media/models/iphone-17/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80379
+      },
+      {
+       "src": "/media/models/iphone-17/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 108918
+      },
+      {
+       "src": "/media/models/iphone-17/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60825
+      },
+      {
+       "src": "/media/models/iphone-17/lavender/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47667
+      },
+      {
+       "src": "/media/models/iphone-17/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63548
+      },
+      {
+       "src": "/media/models/iphone-17/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45539
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17/lavender/video.mp4",
+      "poster": "/media/models/iphone-17/black/video-poster.jpg",
+      "durationMs": 44000,
+      "bytes": 1737979
+     }
+    },
+    {
+     "id": "mist-blue",
+     "en": "Mist Blue",
+     "ar": "أزرق ضبابي",
+     "hex": "#b9cdd6",
+     "sourceHandle": "iphone-17-mg6l4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17/mist-blue/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44969
+      },
+      {
+       "src": "/media/models/iphone-17/mist-blue/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41689
+      },
+      {
+       "src": "/media/models/iphone-17/mist-blue/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 69650
+      },
+      {
+       "src": "/media/models/iphone-17/mist-blue/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32461
+      },
+      {
+       "src": "/media/models/iphone-17/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80379
+      },
+      {
+       "src": "/media/models/iphone-17/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 108918
+      },
+      {
+       "src": "/media/models/iphone-17/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60825
+      },
+      {
+       "src": "/media/models/iphone-17/mist-blue/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49119
+      },
+      {
+       "src": "/media/models/iphone-17/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63548
+      },
+      {
+       "src": "/media/models/iphone-17/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45539
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17/mist-blue/video.mp4",
+      "poster": "/media/models/iphone-17/black/video-poster.jpg",
+      "durationMs": 44000,
+      "bytes": 1735644
+     }
+    },
+    {
+     "id": "sage",
+     "en": "Sage",
+     "ar": "أخضر مريمي",
+     "hex": "#b7c2ad",
+     "sourceHandle": "iphone-17-mg6v4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17/sage/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 43796
+      },
+      {
+       "src": "/media/models/iphone-17/sage/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40990
+      },
+      {
+       "src": "/media/models/iphone-17/sage/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 67973
+      },
+      {
+       "src": "/media/models/iphone-17/sage/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31150
+      },
+      {
+       "src": "/media/models/iphone-17/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80379
+      },
+      {
+       "src": "/media/models/iphone-17/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 108918
+      },
+      {
+       "src": "/media/models/iphone-17/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60825
+      },
+      {
+       "src": "/media/models/iphone-17/sage/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 48564
+      },
+      {
+       "src": "/media/models/iphone-17/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63548
+      },
+      {
+       "src": "/media/models/iphone-17/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45539
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17/sage/video.mp4",
+      "poster": "/media/models/iphone-17/black/video-poster.jpg",
+      "durationMs": 44000,
+      "bytes": 1737912
+     }
+    },
+    {
+     "id": "white",
+     "en": "White",
+     "ar": "أبيض",
+     "hex": "#f2f2f0",
+     "sourceHandle": "iphone-17-mg6q4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17/white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36650
+      },
+      {
+       "src": "/media/models/iphone-17/white/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 34213
+      },
+      {
+       "src": "/media/models/iphone-17/white/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52819
+      },
+      {
+       "src": "/media/models/iphone-17/white/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 22802
+      },
+      {
+       "src": "/media/models/iphone-17/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80379
+      },
+      {
+       "src": "/media/models/iphone-17/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 108918
+      },
+      {
+       "src": "/media/models/iphone-17/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60825
+      },
+      {
+       "src": "/media/models/iphone-17/white/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 46519
+      },
+      {
+       "src": "/media/models/iphone-17/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63548
+      },
+      {
+       "src": "/media/models/iphone-17/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45539
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17/white/video.mp4",
+      "poster": "/media/models/iphone-17/black/video-poster.jpg",
+      "durationMs": 44000,
+      "bytes": 1738338
+     }
+    }
+   ]
+  },
+  "iphone-17e": {
+   "slug": "iphone-17e",
+   "name": "iPhone 17e",
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-17e-mhry4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17e/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39047
+      },
+      {
+       "src": "/media/models/iphone-17e/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32306
+      },
+      {
+       "src": "/media/models/iphone-17e/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40128
+      },
+      {
+       "src": "/media/models/iphone-17e/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37298
+      },
+      {
+       "src": "/media/models/iphone-17e/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 70355
+      },
+      {
+       "src": "/media/models/iphone-17e/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 114869
+      },
+      {
+       "src": "/media/models/iphone-17e/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 58610
+      },
+      {
+       "src": "/media/models/iphone-17e/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 43987
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17e/black/video.mp4",
+      "poster": "/media/models/iphone-17e/black/video-poster.jpg",
+      "durationMs": 54000,
+      "bytes": 1820687
+     }
+    },
+    {
+     "id": "soft-pink",
+     "en": "Soft Pink",
+     "ar": "وردي ناعم",
+     "hex": "#f2d3d8",
+     "sourceHandle": "iphone-17e-mhrx4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17e/soft-pink/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 45999
+      },
+      {
+       "src": "/media/models/iphone-17e/soft-pink/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 38596
+      },
+      {
+       "src": "/media/models/iphone-17e/soft-pink/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37207
+      },
+      {
+       "src": "/media/models/iphone-17e/soft-pink/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31371
+      },
+      {
+       "src": "/media/models/iphone-17e/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 70355
+      },
+      {
+       "src": "/media/models/iphone-17e/soft-pink/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 114936
+      },
+      {
+       "src": "/media/models/iphone-17e/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 58610
+      },
+      {
+       "src": "/media/models/iphone-17e/soft-pink/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44317
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17e/soft-pink/video.mp4",
+      "poster": "/media/models/iphone-17e/black/video-poster.jpg",
+      "durationMs": 54000,
+      "bytes": 1813688
+     }
+    },
+    {
+     "id": "white",
+     "en": "White",
+     "ar": "أبيض",
+     "hex": "#f2f2f0",
+     "sourceHandle": "iphone-17e-mhu04af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-17e/white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39916
+      },
+      {
+       "src": "/media/models/iphone-17e/white/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32841
+      },
+      {
+       "src": "/media/models/iphone-17e/white/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 33819
+      },
+      {
+       "src": "/media/models/iphone-17e/white/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 30728
+      },
+      {
+       "src": "/media/models/iphone-17e/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 70355
+      },
+      {
+       "src": "/media/models/iphone-17e/white/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 114917
+      },
+      {
+       "src": "/media/models/iphone-17e/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 58610
+      },
+      {
+       "src": "/media/models/iphone-17e/white/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 43889
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-17e/white/video.mp4",
+      "poster": "/media/models/iphone-17e/black/video-poster.jpg",
+      "durationMs": 54000,
+      "bytes": 1809245
+     }
+    }
+   ]
+  },
+  "iphone-18-pro": {
+   "slug": "iphone-18-pro",
+   "name": "iPhone 18 Pro",
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-18-pro-mjry4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 37985
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 28981
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57060
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 53572
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116794
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 48642
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "burgundy",
+     "en": "Burgundy",
+     "ar": "برغندي",
+     "hex": "#5e1224",
+     "sourceHandle": "iphone-18-pro-mjt14af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro/burgundy/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47296
+      },
+      {
+       "src": "/media/models/iphone-18-pro/burgundy/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 34946
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57060
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 53572
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116794
+      },
+      {
+       "src": "/media/models/iphone-18-pro/burgundy/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 51390
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "glacier",
+     "en": "Glacier",
+     "ar": "جليدي",
+     "hex": "#cfdde6",
+     "sourceHandle": "iphone-18-pro-mjt64af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro/glacier/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 44549
+      },
+      {
+       "src": "/media/models/iphone-18-pro/glacier/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 29286
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57060
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 53572
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116794
+      },
+      {
+       "src": "/media/models/iphone-18-pro/glacier/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52320
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "silver",
+     "en": "Silver",
+     "ar": "فضي",
+     "hex": "#d8d8dc",
+     "sourceHandle": "iphone-18-pro-mjt44af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro/silver/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39366
+      },
+      {
+       "src": "/media/models/iphone-18-pro/silver/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 26053
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57060
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 53572
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116794
+      },
+      {
+       "src": "/media/models/iphone-18-pro/silver/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49971
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    }
+   ]
+  },
+  "iphone-18-pro-max": {
+   "slug": "iphone-18-pro-max",
+   "name": "iPhone 18 Pro Max",
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "colors": [
+    {
+     "id": "black",
+     "en": "Black",
+     "ar": "أسود",
+     "hex": "#1c1c1e",
+     "sourceHandle": "iphone-18-pro-mjxx4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro-max/black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41544
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32897
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 56007
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 55439
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116318
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49617
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "burgundy",
+     "en": "Burgundy",
+     "ar": "برغندي",
+     "hex": "#5e1224",
+     "sourceHandle": "iphone-18-pro-mjy04af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro-max/burgundy/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52871
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/burgundy/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 41050
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 56007
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 55439
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116318
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/burgundy/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 52733
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "glacier",
+     "en": "Glacier",
+     "ar": "جليدي",
+     "hex": "#cfdde6",
+     "sourceHandle": "iphone-18-pro-mjy14af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro-max/glacier/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 49578
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/glacier/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 34613
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 56007
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 55439
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116318
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/glacier/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 53540
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "silver",
+     "en": "Silver",
+     "ar": "فضي",
+     "hex": "#d8d8dc",
+     "sourceHandle": "iphone-18-pro-mjxy4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-18-pro-max/silver/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 43001
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/silver/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 29227
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 167391
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139826
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 56007
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98871
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 95485
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 55439
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/black/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 116318
+      },
+      {
+       "src": "/media/models/iphone-18-pro-max/silver/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 51241
+      },
+      {
+       "src": "/media/models/iphone-18-pro/black/11.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 63845
+      }
+     ],
+     "video": null
+    }
+   ]
+  },
+  "iphone-air": {
+   "slug": "iphone-air",
+   "name": "iPhone Air",
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "colors": [
+    {
+     "id": "cloud-white",
+     "en": "Cloud White",
+     "ar": "أبيض سحابي",
+     "hex": "#f5f3ee",
+     "sourceHandle": "iphone-air-mg2m4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-air/cloud-white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 33456
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 28529
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36255
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 19295
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40893
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 89652
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60908
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47609
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 83993
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31775
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-air/cloud-white/video.mp4",
+      "poster": "/media/models/iphone-air/cloud-white/video-poster.jpg",
+      "durationMs": 47000,
+      "bytes": 1219068
+     }
+    },
+    {
+     "id": "light-gold",
+     "en": "Light Gold",
+     "ar": "ذهبي فاتح",
+     "hex": "#e6d3ae",
+     "sourceHandle": "iphone-air-mg2y4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-air/light-gold/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 35228
+      },
+      {
+       "src": "/media/models/iphone-air/light-gold/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 30203
+      },
+      {
+       "src": "/media/models/iphone-air/light-gold/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39687
+      },
+      {
+       "src": "/media/models/iphone-air/light-gold/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 21860
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40893
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 89652
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60908
+      },
+      {
+       "src": "/media/models/iphone-air/light-gold/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 48404
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 83993
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31775
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-air/light-gold/video.mp4",
+      "poster": "/media/models/iphone-air/cloud-white/video-poster.jpg",
+      "durationMs": 47000,
+      "bytes": 1223808
+     }
+    },
+    {
+     "id": "sky-blue",
+     "en": "Sky Blue",
+     "ar": "أزرق سماوي",
+     "hex": "#bcd6e8",
+     "sourceHandle": "iphone-air-mg2v4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-air/sky-blue/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 36952
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 32644
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40861
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 21490
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40934
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 89739
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60965
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 48828
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 83960
+      },
+      {
+       "src": "/media/models/iphone-air/sky-blue/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31789
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-air/sky-blue/video.mp4",
+      "poster": "/media/models/iphone-air/cloud-white/video-poster.jpg",
+      "durationMs": 47000,
+      "bytes": 1221085
+     }
+    },
+    {
+     "id": "space-black",
+     "en": "Space Black",
+     "ar": "أسود فضائي",
+     "hex": "#2e2c2e",
+     "sourceHandle": "iphone-air-mg2l4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-air/space-black/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 30719
+      },
+      {
+       "src": "/media/models/iphone-air/space-black/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 26860
+      },
+      {
+       "src": "/media/models/iphone-air/space-black/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 39257
+      },
+      {
+       "src": "/media/models/iphone-air/space-black/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 18803
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 40893
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 89652
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 60908
+      },
+      {
+       "src": "/media/models/iphone-air/space-black/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 47639
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 83993
+      },
+      {
+       "src": "/media/models/iphone-air/cloud-white/10.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 31775
+      }
+     ],
+     "video": {
+      "src": "/media/models/iphone-air/space-black/video.mp4",
+      "poster": "/media/models/iphone-air/cloud-white/video-poster.jpg",
+      "durationMs": 47000,
+      "bytes": 1223837
+     }
+    }
+   ]
+  },
+  "iphone-duo": {
+   "slug": "iphone-duo",
+   "name": "iPhone Duo",
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "colors": [
+    {
+     "id": "night-sky",
+     "en": "Night Sky",
+     "ar": "سماء ليلية",
+     "hex": "#232a3d",
+     "sourceHandle": "iphone-duo-mk2e4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-duo/night-sky/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 61703
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80529
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98102
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 112351
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 141925
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 105980
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57744
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139822
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 46871
+      }
+     ],
+     "video": null
+    },
+    {
+     "id": "star-white",
+     "en": "Star White",
+     "ar": "أبيض نجمي",
+     "hex": "#f4f1ea",
+     "sourceHandle": "iphone-duo-mk2d4af-a",
+     "images": [
+      {
+       "src": "/media/models/iphone-duo/star-white/01.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 70468
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/02.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 80529
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/03.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 98102
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/04.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 112351
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/05.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 141925
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/06.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 105980
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/07.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 57744
+      },
+      {
+       "src": "/media/models/iphone-duo/night-sky/08.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 139822
+      },
+      {
+       "src": "/media/models/iphone-duo/star-white/09.jpg",
+       "width": 1080,
+       "height": 1080,
+       "bytes": 46012
+      }
+     ],
+     "video": null
+    }
+   ]
+  }
+ }
+}

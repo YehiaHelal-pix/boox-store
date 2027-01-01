@@ -1,6 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import ModelCatalogPage from '@/components/products/ModelCatalogPage'
-import Iphone18Showcase from '@/components/products/Iphone18Showcase'
+import ModelExperience from '@/components/products/ModelExperience'
 import {
   canonicalModelKey,
   findModelCatalogEntry,
@@ -41,6 +40,5 @@ export default async function IphoneModelPage({
     if (error && typeof error === 'object' && 'digest' in error) throw error
     console.error('Model page hidden check failed; serving catalog page:', error instanceof Error ? error.message : error)
   }
-  if (model === '18-pro' || model === '18-pro-max') return <Iphone18Showcase />
-  return <ModelCatalogPage entry={entry} />
+  return <ModelExperience entry={entry} />
 }
