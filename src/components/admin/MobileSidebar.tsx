@@ -56,15 +56,15 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 bottom-0 flex w-[85vw] max-w-80 flex-col border-l border-white/10 bg-[rgba(8,8,16,0.92)] shadow-[0_0_80px_rgba(99,102,241,0.25)] backdrop-blur-2xl z-50 lg:hidden"
+            className="fixed top-0 right-0 bottom-0 flex w-[85vw] max-w-80 flex-col border-l border-white/10 bg-[rgba(13,16,22,0.94)] shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl z-50 lg:hidden"
           >
             {/* Header */}
             <div className="p-6 border-b border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={64} height={43} className="h-auto w-16 drop-shadow-[0_0_14px_rgba(139,92,246,0.55)]" />
+                <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={64} height={43} className="h-auto w-16" />
                 <div>
                   <h1 className="text-white font-black text-md leading-none" style={{ fontFamily: 'var(--font-headline), sans-serif' }}>لوحة المالك</h1>
-                  <p className="text-cyan-300 text-[9px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
+                  <p className="text-[#9FC0CC] text-[11px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
                 </div>
               </div>
               <button 
@@ -83,12 +83,12 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
                 return (
                   <Link key={item.href} href={item.href} onClick={onClose}>
                     <div className={`adm-nav-item relative flex min-h-[54px] items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group ${
-                      isActive ? 'text-white border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.28),rgba(14,165,233,0.16))]' : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      isActive ? 'text-white border border-[#8A7BC4]/30 bg-[linear-gradient(135deg,rgba(138,123,196,0.20),rgba(114,143,184,0.12))]' : 'text-gray-400 hover:text-white hover:bg-white/5'
                     }`}>
                       <item.icon className={`text-xl transition-colors ${isActive ? 'text-cyan-300' : 'group-hover:text-violet-300'}`} />
                       <span className="font-bold text-sm">{item.label}</span>
                       {isActive && (
-                         <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.9)]" />
+                         <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-[#9FC0CC]" />
                       )}
                     </div>
                   </Link>

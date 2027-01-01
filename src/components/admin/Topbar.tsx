@@ -21,7 +21,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   }, [])
 
   return (
-    <header className="h-20 border-b border-white/5 bg-[#06090f]/30 backdrop-blur-md sticky top-0 z-40 px-4 md:px-8 lg:px-10">
+    <header className="h-20 border-b border-white/5 bg-[#0D1016]/50 backdrop-blur-md sticky top-0 z-40 px-4 md:px-8 lg:px-10">
       <div className="flex items-center justify-between w-full h-full max-w-7xl mx-auto">
         
         {/* Left/Start Side: Mobile menu icon and search on larger screens */}
@@ -40,14 +40,14 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
               type="text" 
               placeholder="بحث في لوحة التحكم..."
               aria-label="بحث في لوحة التحكم" 
-              className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pr-12 pl-4 text-sm text-white outline-none transition focus:border-violet-400/70 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.16)]"
+              className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pr-12 pl-4 text-base text-white outline-none transition focus:border-[#8A7BC4]/65 focus:shadow-[0_0_0_4px_rgba(138,123,196,0.16)]"
             />
           </div>
         </div>
 
         {/* Center Side: Logo and brand name (Visible on mobile/tablet only) */}
         <div className="flex items-center gap-2 lg:hidden flex-1 justify-center">
-          <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={58} height={39} className="h-auto w-[58px] drop-shadow-[0_0_12px_rgba(139,92,246,0.55)]" />
+          <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={58} height={39} className="h-auto w-[58px]" />
           <span className="text-white font-black text-sm" style={{ fontFamily: 'var(--font-headline), sans-serif' }}>لوحة المالك</span>
         </div>
 
@@ -55,7 +55,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         <div className="flex items-center gap-2 md:gap-6 flex-1 lg:flex-initial justify-end">
           <button aria-label="التنبيهات" className="adm-icon-btn relative grid h-12 w-12 place-items-center rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-colors">
             <IoNotificationsOutline className="text-2xl" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-cyan-300 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.9)]"></span>
+            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-[#9FC0CC] rounded-full"></span>
           </button>
 
           <div className="h-8 w-[1px] bg-white/10 hidden sm:block"></div>
@@ -65,7 +65,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
               <p className="text-[10px] text-gray-500 font-bold text-left leading-none">أدمن المتجر</p>
               <p className="text-xs text-white font-black mt-1 leading-none">{userEmail || 'تحميل...'}</p>
             </div>
-            <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.35),rgba(14,165,233,0.22))] text-white shadow-[0_10px_24px_rgba(99,102,241,0.4)]">
+            <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-[#8A7BC4]/30 bg-[linear-gradient(135deg,rgba(138,123,196,0.28),rgba(114,143,184,0.18))] text-white">
               <IoPersonCircleOutline className="text-2xl" />
             </div>
           </div>

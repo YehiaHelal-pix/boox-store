@@ -3,18 +3,19 @@ import type { ReactNode } from 'react'
 import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import './admin-globals.css'
 
-// Same brand fonts as the storefront (locked design): Alexandria
-// headlines, IBM Plex Sans Arabic body. The admin app previously
-// loaded no fonts at all, so --font-headline/--font-body were empty.
+// Same brand fonts as the storefront: Alexandria headlines, IBM
+// Plex Sans Arabic body. Full real weight range the admin type
+// scale uses (600 semibold included) so the browser never has to
+// synthesise a missing weight.
 const alexandria = Alexandria({
   subsets: ['arabic', 'latin'],
-  weight: ['500', '700', '800', '900'],
+  weight: ['500', '600', '700', '800', '900'],
   display: 'swap',
   variable: '--font-headline',
 })
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '700'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-body',
 })
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#050507',
+  themeColor: '#0C0E13',
   width: 'device-width',
   initialScale: 1,
 }

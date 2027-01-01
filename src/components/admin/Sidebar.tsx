@@ -32,13 +32,13 @@ export default function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-72 hidden lg:flex flex-col h-screen sticky top-0 border-l border-white/5 bg-[#06090f]/50 backdrop-blur-xl z-50">
+    <aside className="w-72 hidden lg:flex flex-col h-screen sticky top-0 border-l border-white/5 bg-[#0D1016]/60 backdrop-blur-xl z-50">
       <div className="p-8 border-b border-white/5">
         <Link href="/" className="flex items-center gap-3">
-          <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={76} height={51} className="h-auto w-[76px] drop-shadow-[0_0_14px_rgba(139,92,246,0.55)]" />
+          <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={76} height={51} className="h-auto w-[76px]" />
           <div>
             <h1 className="text-white font-black text-lg leading-none" style={{ fontFamily: 'var(--font-headline), sans-serif' }}>لوحة المالك</h1>
-            <p className="text-cyan-300 text-[10px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
+            <p className="text-[#9FC0CC] text-[11px] font-bold uppercase tracking-[0.3em] mt-1.5">Boox Store</p>
           </div>
         </Link>
       </div>
@@ -54,7 +54,7 @@ export default function Sidebar() {
                 {isActive && (
                   <motion.div 
                     layoutId="active-nav"
-                    className="absolute inset-0 rounded-2xl border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.28),rgba(14,165,233,0.16))] shadow-[0_10px_30px_rgba(99,102,241,0.25)]"
+                    className="absolute inset-0 rounded-2xl border border-[#8A7BC4]/30 bg-[linear-gradient(135deg,rgba(138,123,196,0.20),rgba(114,143,184,0.12))]"
                     transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                   />
                 )}
@@ -64,7 +64,7 @@ export default function Sidebar() {
                    <motion.div 
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute right-4 w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.9)]"
+                    className="absolute right-4 w-1.5 h-1.5 rounded-full bg-[#9FC0CC]"
                    />
                 )}
               </div>

@@ -16,19 +16,77 @@
    for the shared source tree (the @tailwind directives inside the
    store globals do not honour @source). */
 
-/* Boox admin identity: dark premium with violet/blue neon glow.
-   The store globals desaturate the neon tokens to grey; the owner
-   panel restores the brand glow (admin app only). */
+/* Boox admin identity (admin app only, storefront untouched):
+   calm luxury dark — deep blue-charcoal, warm white ink, muted
+   blue-greys, desaturated violet/blue accents, no neon glow and
+   no coloured shadows. Contrast on --adm-bg #0C0E13: ink 17.1:1,
+   muted 9.0:1, faint 6.4:1, violet-text 9.2:1, blue-text 10.0:1,
+   ok 11.8:1, warn 12.2:1, danger 9.8:1; white on the gradient
+   stops is 6.8-9.2:1. The legacy --neon-* names keep working for
+   shared components but now resolve to the calm palette. */
 :root {
-  --neon-cyan: #22d3ee;
-  --neon-violet: #8b5cf6;
-  --neon-1: #8b5cf6;
-  --neon-2: #22d3ee;
-  --neon-3: #3b82f6;
-  --adm-violet: #8b5cf6;
-  --adm-blue: #3b82f6;
-  --adm-cyan: #22d3ee;
-  --adm-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 45%, #0ea5e9 100%);
+  --adm-bg: #0C0E13;
+  --adm-ink: #F4F1EA;
+  --adm-muted: #A9B1C0;
+  --adm-faint: #8B95A7;
+  --adm-violet: #8A7BC4;
+  --adm-violet-text: #B9ACDF;
+  --adm-blue: #728FB8;
+  --adm-blue-text: #A3BDDD;
+  --adm-cyan: #7FA3B0;
+  --adm-ok: #7FB69A;
+  --adm-warn: #C9A86A;
+  --adm-danger: #C48383;
+  --adm-gradient: linear-gradient(135deg, #5B4E8F 0%, #46598C 52%, #35586E 100%);
+  --neon-cyan: #7FA3B0;
+  --neon-violet: #8A7BC4;
+  --neon-1: #8A7BC4;
+  --neon-2: #7FA3B0;
+  --neon-3: #728FB8;
+
+  /* Remap the saturated Tailwind palette stops the admin pages use
+     (text-cyan-400, bg-rose-500/10, ...) to the calm palette.
+     Tailwind v4 utilities resolve through these variables, and this
+     file only loads in the admin app, so the store is unaffected. */
+  --color-cyan-300: #9FC0CC;
+  --color-cyan-400: #7FA3B0;
+  --color-sky-300: #A3BDDD;
+  --color-sky-400: #728FB8;
+  --color-blue-400: #728FB8;
+  --color-blue-500: #5E7CA6;
+  --color-violet-300: #B9ACDF;
+  --color-violet-400: #9A8ACB;
+  --color-violet-500: #8A7BC4;
+  --color-purple-400: #9A8ACB;
+  --color-indigo-400: #8B99C2;
+  --color-indigo-500: #6E7FB0;
+  --color-emerald-200: #C4E2D1;
+  --color-emerald-300: #A9D4BC;
+  --color-emerald-400: #7FB69A;
+  --color-emerald-500: #679C80;
+  --color-amber-400: #C9A86A;
+  --color-amber-500: #B39255;
+  --color-rose-200: #EFD3D3;
+  --color-rose-300: #E5AAAA;
+  --color-rose-400: #C48383;
+  --color-rose-500: #B06E6E;
+  --color-rose-600: #8A4A54;
+  --color-red-200: #EFD3D3;
+  --color-red-400: #C48383;
+  --color-red-500: #B06E6E;
+  --color-slate-400: #A9B1C0;
+  --color-gray-400: #A9B1C0;
+}
+
+body {
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 

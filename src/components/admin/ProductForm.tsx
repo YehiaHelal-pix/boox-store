@@ -85,7 +85,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
     homepage_section: 'latest',
     display_order: 0,
     badge_text: '',
-    badge_color: '#06b6d4',
+    badge_color: '#728FB8',
     meta_title: '',
     meta_description: '',
     internal_notes: '',
@@ -256,7 +256,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
       </div>
 
       {/* Tab Content */}
-      <div className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 min-h-[500px]">
+      <div className="adm-card rounded-[32px] border border-white/5 bg-[#11141B]/60 backdrop-blur-xl p-8 min-h-[500px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}

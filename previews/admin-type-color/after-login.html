@@ -1,0 +1,113 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{font-family:'IBM Plex Sans Arabic',sans-serif}
+:root{--font-headline:'Alexandria';--font-body:'IBM Plex Sans Arabic'}/* Owner auth visuals (login + owner creation), shared by the store
+   gate page and the separate admin app. Identity: calm luxury dark
+   (deep blue-charcoal, warm white, desaturated violet/blue, neutral
+   shadows, no neon glow), frosted glass, big touch targets.
+   Type tokens mirror admin-studio.css. */
+:root {
+  --adm-bg: #0C0E13;
+  --adm-ink: #F4F1EA;
+  --adm-muted: #A9B1C0;
+  --adm-faint: #8B95A7;
+  --adm-violet: #8A7BC4;
+  --adm-violet-text: #B9ACDF;
+  --adm-blue: #728FB8;
+  --adm-blue-text: #A3BDDD;
+  --adm-cyan: #7FA3B0;
+  --adm-gradient: linear-gradient(135deg, #5B4E8F 0%, #46598C 52%, #35586E 100%);
+  --adm-text-page-title: clamp(27px, 6vw, 38px);
+  --adm-text-body: 16px;
+  --adm-text-small: 14.5px;
+  --adm-text-label: 13.5px;
+  --adm-text-button: 16px;
+  --adm-leading-body: 1.85;
+}
+
+@keyframes adm-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes adm-glow-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-24px, 18px, 0) scale(1.08); }
+}
+.adm-rise { animation: adm-rise .55s cubic-bezier(.22, 1, .36, 1) both; }
+.adm-rise-1 { animation-delay: .06s; }
+.adm-rise-2 { animation-delay: .12s; }
+.adm-glow-drift { animation: adm-glow-drift 9s ease-in-out infinite alternate; }
+
+.adm-glass {
+  box-sizing: border-box;
+  background: linear-gradient(160deg, rgba(244,241,234,.05), rgba(244,241,234,.02) 55%, rgba(138,123,196,.04));
+  border: 1px solid rgba(244,241,234,.10);
+  box-shadow: 0 28px 70px rgba(0,0,0,.50), inset 0 1px 0 rgba(244,241,234,.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.adm-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  border-radius: 16px;
+  border: 1px solid rgba(244,241,234,.11);
+  background: rgba(244,241,234,.04);
+  color: var(--adm-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  line-height: 1.6;
+  padding: 14px 48px 14px 16px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.adm-input::placeholder { color: var(--adm-faint); }
+.adm-input:focus {
+  border-color: rgba(138,123,196,.65);
+  background: rgba(138,123,196,.05);
+  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
+}
+.adm-btn-primary {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  border-radius: 16px;
+  border: 0;
+  background: var(--adm-gradient);
+  color: #fff;
+  font-family: var(--font-headline), sans-serif;
+  font-size: var(--adm-text-button);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
+  transition: transform .18s, filter .18s, opacity .18s;
+}
+.adm-btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.adm-btn-primary:active:not(:disabled) { transform: scale(.985); }
+.adm-btn-primary:disabled { opacity: .65; cursor: not-allowed; }
+.adm-spinner {
+  width: 20px; height: 20px; border-radius: 999px;
+  border: 2.5px solid rgba(255,255,255,.35);
+  border-top-color: #fff;
+  animation: adm-spin .7s linear infinite;
+}
+@keyframes adm-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-rise, .adm-glow-drift, .adm-spinner { animation: none; }
+  .adm-btn-primary { transition: none; }
+}
+
+body{background:#0C0E13;color:#F4F1EA} h1{font-family:var(--font-headline)} label{display:block;font-size:14px;font-weight:600;margin:0 0 8px}</style></head>
+<body><div style="position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:40px 16px"><div style="position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(138,123,196,0.16),transparent 65%);filter:blur(40px);top:-160px;right:-15%"></div><div style="position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(114,143,184,0.12),transparent 65%);filter:blur(40px);bottom:-20%;left:-12%"></div><div style="position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(110,127,176,0.08),transparent 65%);filter:blur(40px);top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+<div class="adm-glass adm-rise" style="position:relative;width:100%;max-width:420px;border-radius:28px;padding:32px 24px">
+<p style="text-align:center;color:var(--adm-violet);font-weight:800;letter-spacing:.2em;font-size:12px">BOOX STORE</p>
+<h1 style="text-align:center;font-size:30px;font-weight:800;margin:10px 0 6px">تسجيل دخول المالك</h1>
+<p style="text-align:center;color:#A9B1C0;line-height:1.85;margin-bottom:26px">ادخل بيانات حساب المالك للوصول إلى لوحة التحكم.</p>
+<label>البريد الإلكتروني</label><input class="adm-input" placeholder="owner@example.com" style="margin-bottom:18px">
+<label>كلمة المرور</label><input class="adm-input" type="password" value="password123" style="margin-bottom:24px">
+<button class="adm-btn-primary">دخول</button>
+<p style="text-align:center;color:#8B95A7;font-size:13px;margin-top:18px;line-height:1.8">هذه اللوحة خاصة بصاحب المتجر فقط.</p>
+</div></div></body></html>

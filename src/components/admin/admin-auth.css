@@ -1,11 +1,25 @@
 /* Owner auth visuals (login + owner creation), shared by the store
-   gate page and the separate admin app. Identity: dark premium,
-   violet/blue neon glow, frosted glass, big touch targets. */
+   gate page and the separate admin app. Identity: calm luxury dark
+   (deep blue-charcoal, warm white, desaturated violet/blue, neutral
+   shadows, no neon glow), frosted glass, big touch targets.
+   Type tokens mirror admin-studio.css. */
 :root {
-  --adm-violet: #8b5cf6;
-  --adm-blue: #3b82f6;
-  --adm-cyan: #22d3ee;
-  --adm-gradient: linear-gradient(135deg, #7c3aed 0%, #4f46e5 48%, #0369a1 100%);
+  --adm-bg: #0C0E13;
+  --adm-ink: #F4F1EA;
+  --adm-muted: #A9B1C0;
+  --adm-faint: #8B95A7;
+  --adm-violet: #8A7BC4;
+  --adm-violet-text: #B9ACDF;
+  --adm-blue: #728FB8;
+  --adm-blue-text: #A3BDDD;
+  --adm-cyan: #7FA3B0;
+  --adm-gradient: linear-gradient(135deg, #5B4E8F 0%, #46598C 52%, #35586E 100%);
+  --adm-text-page-title: clamp(27px, 6vw, 38px);
+  --adm-text-body: 16px;
+  --adm-text-small: 14.5px;
+  --adm-text-label: 13.5px;
+  --adm-text-button: 16px;
+  --adm-leading-body: 1.85;
 }
 
 @keyframes adm-rise {
@@ -23,9 +37,9 @@
 
 .adm-glass {
   box-sizing: border-box;
-  background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.03) 55%, rgba(139,92,246,.06));
-  border: 1px solid rgba(255,255,255,.12);
-  box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  background: linear-gradient(160deg, rgba(244,241,234,.05), rgba(244,241,234,.02) 55%, rgba(138,123,196,.04));
+  border: 1px solid rgba(244,241,234,.10);
+  box-shadow: 0 28px 70px rgba(0,0,0,.50), inset 0 1px 0 rgba(244,241,234,.08);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -34,19 +48,21 @@
   width: 100%;
   min-height: 56px;
   border-radius: 16px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.045);
-  color: #f5f5f7;
+  border: 1px solid rgba(244,241,234,.11);
+  background: rgba(244,241,234,.04);
+  color: var(--adm-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  line-height: 1.6;
   padding: 14px 48px 14px 16px;
   font-size: 16px;
   outline: none;
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
-.adm-input::placeholder { color: #7d8598; }
+.adm-input::placeholder { color: var(--adm-faint); }
 .adm-input:focus {
-  border-color: rgba(139,92,246,.75);
-  background: rgba(139,92,246,.07);
-  box-shadow: 0 0 0 4px rgba(99,102,241,.18), 0 0 24px rgba(99,102,241,.18);
+  border-color: rgba(138,123,196,.65);
+  background: rgba(138,123,196,.05);
+  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
 }
 .adm-btn-primary {
   box-sizing: border-box;
@@ -56,17 +72,18 @@
   border: 0;
   background: var(--adm-gradient);
   color: #fff;
-  font-size: 17px;
-  font-weight: 800;
+  font-family: var(--font-headline), sans-serif;
+  font-size: var(--adm-text-button);
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 14px 34px rgba(99,102,241,.38), inset 0 1px 0 rgba(255,255,255,.35);
+  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
   transition: transform .18s, filter .18s, opacity .18s;
 }
-.adm-btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+.adm-btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
 .adm-btn-primary:active:not(:disabled) { transform: scale(.985); }
 .adm-btn-primary:disabled { opacity: .65; cursor: not-allowed; }
 .adm-spinner {
