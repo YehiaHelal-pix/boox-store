@@ -19,6 +19,10 @@ export async function GET() {
     return new Response(htmlContent, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'private, no-store, max-age=0',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'same-origin',
+        'Content-Security-Policy': "frame-ancestors 'self'",
       },
     })
   } catch (error) {
