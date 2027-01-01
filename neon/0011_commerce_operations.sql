@@ -83,7 +83,7 @@ CREATE TABLE public.store_locations (
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
  CONSTRAINT store_locations_code_unique UNIQUE(shop_id,code),
- CONSTRAINT store_locations_geo_check CHECK ((latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
+ CONSTRAINT store_locations_geo_check CHECK (((latitude IS NULL) = (longitude IS NULL)) AND (latitude IS NULL OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)))
 );
 
 CREATE TABLE public.delivery_carriers (
@@ -1022,7 +1022,6 @@ CREATE INDEX idx_repair_jobs_maintenance_request ON public.repair_jobs(maintenan
 CREATE INDEX idx_repair_jobs_order ON public.repair_jobs(order_id);
 CREATE INDEX idx_warranties_order_item ON public.warranties(order_item_id);
 CREATE INDEX idx_warranty_claims_warranty ON public.warranty_claims(warranty_id);
-CREATE INDEX idx_installment_documents_application ON public.installment_documents(application_id);
 CREATE INDEX idx_installment_schedule_contract_due ON public.installment_schedule(contract_id,due_date);
 CREATE INDEX idx_notification_outbox_shop_status ON public.notification_outbox(shop_id,status,scheduled_at);
 
@@ -1108,7 +1107,7 @@ ALTER TABLE public.support_proposals ENABLE ROW LEVEL SECURITY;
 CREATE POLICY app_access ON public.support_proposals FOR ALL TO boox_app USING (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid)) WITH CHECK (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid));
 DROP POLICY IF EXISTS customer_addresses_signed_session ON public.customer_addresses;
 ALTER TABLE public.customer_addresses ENABLE ROW LEVEL SECURITY;
-CREATE POLICY app_access ON public.customer_addresses FOR ALL TO boox_app USING (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid)) WITH CHECK (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid));
+CREATE POLICY app_access ON public.customer_addresses FOR ALL TO boox_app USING (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid) AND session_id = NULLIF(current_setting('app.customer_session_id', true), '')) WITH CHECK (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid) AND session_id = NULLIF(current_setting('app.customer_session_id', true), ''));
 DROP POLICY IF EXISTS app_access ON public.admin_activity_log;
 ALTER TABLE public.admin_activity_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY app_access ON public.admin_activity_log FOR ALL TO boox_app USING (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid)) WITH CHECK (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid));
