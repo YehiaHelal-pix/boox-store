@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:support": "node scripts/test-support-engine.cjs"
+    "test:support": "node scripts/test-support-engine.cjs",
+    "test:commerce-db": "node scripts/test-commerce-schema.cjs"
   },
   "dependencies": {
     "@neondatabase/auth": "^0.7.0-beta",
