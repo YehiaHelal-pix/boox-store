@@ -1,5 +1,7 @@
+import { parseOrderNotes } from '@/lib/order-notes'
 import type {
   Category,
+  OrderItemSnapshot,
   DashboardStats,
   Order,
   OrderRow,
@@ -167,11 +169,22 @@ export function normalizeProductRow(
 }
 
 export function normalizeOrderRow(row: OrderRow & { products?: Pick<ProductRow, 'name' | 'slug'> | null }): Order {
+  const parsedNotes = parseOrderNotes(row.notes)
+  const metadata = parsedNotes.metadata
+  const items: OrderItemSnapshot[] | null = metadata?.items ?? null
+  const productName = row.products?.name
+    ?? (items?.length === 1 ? items[0].product_name : items && items.length > 1 ? `عدة منتجات (${items.length})` : null)
+
   return {
     ...row,
+    notes: parsedNotes.customerNotes,
     quantity: row.quantity ?? 1,
     total_price: toNumber(row.total_price),
-    product_name: row.products?.name ?? null,
+    subtotal_price: metadata ? metadata.subtotal_cents / 100 : toNumber(row.total_price),
+    discount_amount: metadata ? metadata.discount_cents / 100 : 0,
+    coupon_code: metadata?.coupon_code ?? null,
+    items,
+    product_name: productName,
     product_slug: row.products?.slug ?? null,
   }
 }

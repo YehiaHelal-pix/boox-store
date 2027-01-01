@@ -298,7 +298,11 @@ export async function getCustomerPaymentTracking(orderNumber: string, customerPh
       o.updated_at,
       o.total_price,
       o.quantity,
-      p.name AS product_name
+      CASE
+        WHEN p.name IS NOT NULL THEN p.name
+        WHEN o.product_id IS NULL AND o.notes LIKE 'BOOX_ORDER_V1:%' THEN 'طلب متعدد المنتجات'
+        ELSE NULL
+      END AS product_name
     FROM public.orders o
     LEFT JOIN public.products p ON p.id = o.product_id
     WHERE o.order_number = $1 AND o.customer_phone = $2

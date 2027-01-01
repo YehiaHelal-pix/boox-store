@@ -1,0 +1,426 @@
+import type { PoolClient } from 'pg'
+import { getPool } from '@/lib/db'
+import { calculateCouponDiscountCents, DEFAULT_COUPONS } from '@/lib/coupons'
+import type { OrderItemSnapshot, OrderRow, OrderStatus } from '@/types/database'
+import { parseOrderNotes, serializeOrderNotes, type OrderNoteMetadata } from '@/lib/order-notes'
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const MAX_ORDER_CENTS = 999_999_999_999
+const MAX_LINE_QUANTITY = 100
+const MAX_CART_LINES = 20
+
+export class OrderServiceError extends Error {
+  readonly statusCode: number
+
+  constructor(message: string, statusCode = 400) {
+    super(message)
+    this.name = 'OrderServiceError'
+    this.statusCode = statusCode
+  }
+}
+
+function toCents(value: number | string | null): number | null {
+  if (value === null || value === '') return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(parsed) || parsed < 0) return null
+  const cents = Math.round(parsed * 100)
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+function toAvailableStock(stockQuantity: number | null, inStock: boolean | null): number {
+  const stock = stockQuantity === null ? (inStock === true ? 1 : 0) : Number(stockQuantity)
+  return Number.isSafeInteger(stock) && stock >= 0 ? stock : -1
+}
+
+interface CreateOrderInput {
+  customer_name: string
+  customer_phone: string
+  customer_address: string | null
+  items: Array<{ product_id: string; quantity: number }>
+  coupon_code: string | null
+  idempotency_key: string
+}
+
+interface LockedProduct {
+  id: string
+  name: string
+  price: number | string | null
+  price_on_inquiry: boolean | null
+  is_available: boolean | null
+  is_visible: boolean | null
+  in_stock: boolean | null
+  stock_quantity: number | null
+}
+
+interface InventoryProduct {
+  id: string
+  in_stock: boolean | null
+  is_available: boolean | null
+  is_visible: boolean | null
+  stock_quantity: number | null
+}
+
+export interface CreatedOrderResult {
+  order_number: string
+  total_price: number
+  reused: boolean
+}
+
+function validateAndAggregateItems(items: CreateOrderInput['items']): Map<string, number> {
+  if (!Array.isArray(items) || items.length === 0 || items.length > MAX_CART_LINES) {
+    throw new OrderServiceError('السلة غير صالحة. حدّث الصفحة وحاول مرة أخرى.', 400)
+  }
+
+  const quantities = new Map<string, number>()
+  for (const item of items) {
+    if (!item || typeof item.product_id !== 'string' || !UUID_PATTERN.test(item.product_id)) {
+      throw new OrderServiceError('أحد المنتجات في السلة غير صالح.', 400)
+    }
+    if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_LINE_QUANTITY) {
+      throw new OrderServiceError('كمية أحد المنتجات غير صحيحة.', 400)
+    }
+
+    const nextQuantity = (quantities.get(item.product_id) ?? 0) + item.quantity
+    if (nextQuantity > MAX_LINE_QUANTITY) {
+      throw new OrderServiceError('الكمية المطلوبة من المنتج تتجاوز الحد المسموح.', 400)
+    }
+    quantities.set(item.product_id, nextQuantity)
+  }
+
+  if (quantities.size > MAX_CART_LINES) {
+    throw new OrderServiceError('عدد المنتجات في السلة يتجاوز الحد المسموح.', 400)
+  }
+  return quantities
+}
+
+function validateCoupon(code: string | null, subtotalCents: number) {
+  if (!code) return { couponCode: null, discountCents: 0 }
+
+  if (!/^[A-Z0-9_-]{1,32}$/.test(code)) {
+    throw new OrderServiceError('كود الخصم غير صالح.', 400)
+  }
+
+  const coupon = DEFAULT_COUPONS.find((candidate) => candidate.code === code)
+  if (!coupon || !coupon.is_active) {
+    throw new OrderServiceError('كود الخصم غير صحيح أو غير متاح.', 400)
+  }
+
+  if (coupon.max_uses !== undefined && coupon.used_count >= coupon.max_uses) {
+    throw new OrderServiceError('انتهى عدد مرات استخدام كود الخصم.', 409)
+  }
+
+  if (coupon.expires_at) {
+    const expiresAt = Date.parse(coupon.expires_at)
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      throw new OrderServiceError('انتهت صلاحية كود الخصم.', 409)
+    }
+  }
+
+  if (coupon.min_order !== undefined && subtotalCents < Math.round(coupon.min_order * 100)) {
+    throw new OrderServiceError(`الحد الأدنى لاستخدام الكود هو ${coupon.min_order} جنيه.`, 400)
+  }
+
+  return {
+    couponCode: coupon.code,
+    discountCents: calculateCouponDiscountCents(coupon, subtotalCents),
+  }
+}
+
+export async function createOrderTransaction(input: CreateOrderInput): Promise<CreatedOrderResult> {
+  const customerName = input.customer_name.trim()
+  const customerPhone = input.customer_phone.trim()
+  const customerAddress = input.customer_address?.trim() || null
+  const idempotencyKey = input.idempotency_key
+
+  if (!customerName || customerName.length > 120) {
+    throw new OrderServiceError('الاسم مطلوب ويجب ألا يتجاوز 120 حرفاً.', 400)
+  }
+  if (!customerPhone || customerPhone.length > 20) {
+    throw new OrderServiceError('رقم الهاتف غير صالح.', 400)
+  }
+  if (customerAddress && customerAddress.length > 1200) {
+    throw new OrderServiceError('العنوان طويل أكثر من اللازم.', 400)
+  }
+  if (typeof idempotencyKey !== 'string' || !UUID_PATTERN.test(idempotencyKey)) {
+    throw new OrderServiceError('تعذر التحقق من محاولة الطلب. أعد المحاولة.', 400)
+  }
+
+  const quantities = validateAndAggregateItems(input.items)
+  const productIds = [...quantities.keys()].sort()
+  const client = await getPool().connect()
+
+  try {
+    await client.query('BEGIN')
+    // Serialize retries with the same key so one customer action cannot create
+    // two separate orders if the browser retries after a network timeout.
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [idempotencyKey])
+    const existing = await client.query<{ order_number: string; total_price: string | number }>(
+      `SELECT order_number, total_price
+       FROM public.orders
+       WHERE position($1 in COALESCE(notes, '')) > 0
+       LIMIT 1`,
+      [`"idempotency_key":"${idempotencyKey}"`],
+    )
+
+    if (existing.rows[0]) {
+      await client.query('COMMIT')
+      return {
+        order_number: existing.rows[0].order_number,
+        total_price: Number(existing.rows[0].total_price ?? 0),
+        reused: true,
+      }
+    }
+
+    const productResult = await client.query<LockedProduct>(
+      `SELECT id, name, price, price_on_inquiry, is_available, is_visible, in_stock, stock_quantity
+       FROM public.products
+       WHERE id = ANY($1::uuid[])
+       ORDER BY id
+       FOR UPDATE`,
+      [productIds],
+    )
+    const products = new Map(productResult.rows.map((product) => [product.id, product]))
+
+    if (products.size !== productIds.length) {
+      throw new OrderServiceError('أحد المنتجات لم يعد موجوداً. حدّث السلة.', 409)
+    }
+
+    const snapshots: OrderItemSnapshot[] = []
+    let subtotalCents = 0
+    let totalQuantity = 0
+
+    for (const productId of productIds) {
+      const product = products.get(productId)
+      const quantity = quantities.get(productId) ?? 0
+      if (!product) throw new OrderServiceError('أحد المنتجات لم يعد متاحاً.', 409)
+
+      if (product.is_available === false || product.is_visible === false || product.in_stock === false) {
+        throw new OrderServiceError(`المنتج "${product.name}" غير متاح حالياً.`, 409)
+      }
+      if (product.price_on_inquiry === true) {
+        throw new OrderServiceError(`المنتج "${product.name}" يتطلب تأكيد السعر ولا يمكن طلبه من السلة.`, 409)
+      }
+
+      const stock = toAvailableStock(product.stock_quantity, product.in_stock)
+      if (stock < 0 || stock < quantity) {
+        throw new OrderServiceError(`الكمية المتاحة من "${product.name}" غير كافية.`, 409)
+      }
+
+      const unitPriceCents = toCents(product.price)
+      if (unitPriceCents === null) {
+        throw new OrderServiceError(`سعر المنتج "${product.name}" غير صالح للطلب.`, 409)
+      }
+
+      const lineTotalCents = unitPriceCents * quantity
+      if (!Number.isSafeInteger(lineTotalCents)) {
+        throw new OrderServiceError('قيمة الطلب تتجاوز الحد المسموح.', 400)
+      }
+      subtotalCents += lineTotalCents
+      totalQuantity += quantity
+
+      snapshots.push({
+        product_id: product.id,
+        product_name: product.name,
+        quantity,
+        unit_price: unitPriceCents / 100,
+        line_total: lineTotalCents / 100,
+      })
+    }
+
+    if (!Number.isSafeInteger(subtotalCents) || subtotalCents > MAX_ORDER_CENTS) {
+      throw new OrderServiceError('قيمة الطلب تتجاوز الحد المسموح.', 400)
+    }
+
+    const couponResult = validateCoupon(input.coupon_code, subtotalCents)
+    const totalCents = subtotalCents - couponResult.discountCents
+    if (totalCents < 0 || totalCents > MAX_ORDER_CENTS) {
+      throw new OrderServiceError('إجمالي الطلب غير صالح.', 400)
+    }
+
+    // Reserve inventory in the same transaction as the order insert.
+    // A failed order insert rolls the inventory updates back as well.
+    for (const productId of productIds) {
+      const product = products.get(productId)!
+      const quantity = quantities.get(productId)!
+      const remaining = toAvailableStock(product.stock_quantity, product.in_stock) - quantity
+      await client.query(
+        `UPDATE public.products
+         SET stock_quantity = $2,
+             in_stock = $3,
+             updated_at = now()
+         WHERE id = $1`,
+        [productId, remaining, remaining > 0],
+      )
+    }
+
+    const metadata: OrderNoteMetadata = {
+      version: 1,
+      idempotency_key: idempotencyKey,
+      items: snapshots,
+      subtotal_cents: subtotalCents,
+      discount_cents: couponResult.discountCents,
+      coupon_code: couponResult.couponCode,
+    }
+    const deliveryNote = customerAddress === 'استلام من المحل' ? 'طريقة الاستلام: من المتجر' : 'طريقة الاستلام: توصيل'
+    const notes = serializeOrderNotes(metadata, deliveryNote)
+    const singleProductId = productIds.length === 1 ? productIds[0] : null
+    const inserted = await client.query<{ order_number: string; total_price: string | number }>(
+      `INSERT INTO public.orders
+         (customer_name, customer_phone, customer_address, product_id, quantity, total_price, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING order_number, total_price`,
+      [customerName, customerPhone, customerAddress, singleProductId, totalQuantity, totalCents / 100, notes],
+    )
+
+    if (!inserted.rows[0]) {
+      throw new Error('Order insert returned no row')
+    }
+
+    await client.query('COMMIT')
+    return {
+      order_number: inserted.rows[0].order_number,
+      total_price: Number(inserted.rows[0].total_price),
+      reused: false,
+    }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+function orderInventoryLines(order: OrderRow): Array<{ product_id: string; quantity: number }> {
+  // Only orders created by this version contain a real stock reservation.
+  // Legacy orders are deliberately not restocked because they never reserved stock.
+  const metadata = parseOrderNotes(order.notes).metadata
+  return metadata?.items?.map((item) => ({ product_id: item.product_id, quantity: item.quantity })) ?? []
+}
+
+async function lockInventoryProducts(
+  client: PoolClient,
+  productIds: string[],
+): Promise<Map<string, InventoryProduct>> {
+  if (productIds.length === 0) return new Map()
+  const result = await client.query<InventoryProduct>(
+    `SELECT id, stock_quantity, in_stock, is_available, is_visible
+     FROM public.products
+     WHERE id = ANY($1::uuid[])
+     ORDER BY id
+     FOR UPDATE`,
+    [productIds],
+  )
+  return new Map(result.rows.map((product) => [product.id, product]))
+}
+
+export interface OrderStatusUpdateResult {
+  previous: OrderRow
+  updated: OrderRow
+}
+
+export async function updateOrderStatusTransaction(
+  orderId: string,
+  nextStatus: OrderStatus | undefined,
+  nextNotes: string | undefined,
+): Promise<OrderStatusUpdateResult | null> {
+  const client = await getPool().connect()
+
+  try {
+    await client.query('BEGIN')
+    const previousResult = await client.query<OrderRow>(
+      'SELECT * FROM public.orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    )
+    const previous = previousResult.rows[0]
+    if (!previous) {
+      await client.query('ROLLBACK')
+      return null
+    }
+
+    const targetStatus = nextStatus ?? previous.status
+    if (targetStatus === 'cancelled' && previous.status !== 'cancelled') {
+      if (previous.status === 'shipped' || previous.status === 'delivered') {
+        throw new OrderServiceError('لا يمكن إلغاء طلب تم شحنه أو تسليمه من شاشة الطلبات.', 409)
+      }
+      if (previous.payment_status === 'verified') {
+        throw new OrderServiceError('الطلب مدفوع بالفعل؛ يجب تسجيل تسوية الاسترداد قبل إلغائه.', 409)
+      }
+    }
+    const inventoryLines = orderInventoryLines(previous)
+    const productIds = [...new Set(inventoryLines.map((line) => line.product_id))].sort()
+    const inventory = await lockInventoryProducts(client, productIds)
+
+    if (previous.status !== 'cancelled' && targetStatus === 'cancelled') {
+      // A cancellation releases the reservation exactly once.
+      for (const line of inventoryLines) {
+        const product = inventory.get(line.product_id)
+        if (!product) continue
+        const current = toAvailableStock(product.stock_quantity, product.in_stock)
+        const next = Math.max(0, current) + line.quantity
+        if (!Number.isSafeInteger(next) || next > 2_147_483_647) {
+          throw new OrderServiceError('تعذر إعادة المخزون بسبب تجاوز حد الكمية.', 409)
+        }
+        await client.query(
+          `UPDATE public.products
+           SET stock_quantity = $2, in_stock = $3, updated_at = now()
+           WHERE id = $1`,
+          [line.product_id, next, next > 0],
+        )
+      }
+    } else if (previous.status === 'cancelled' && targetStatus !== 'cancelled') {
+      if (inventoryLines.length === 0) {
+        throw new OrderServiceError('لا يمكن إعادة تفعيل الطلب لعدم توفر تفاصيل مخزون موثوقة.', 409)
+      }
+      if (inventory.size !== productIds.length) {
+        throw new OrderServiceError('تعذر إعادة تفعيل الطلب لأن أحد المنتجات لم يعد موجوداً.', 409)
+      }
+
+      for (const line of inventoryLines) {
+        const product = inventory.get(line.product_id)
+        if (!product) throw new OrderServiceError('أحد المنتجات لم يعد موجوداً.', 409)
+        const current = toAvailableStock(product.stock_quantity, product.in_stock)
+        if (
+          product.is_available === false ||
+          product.is_visible === false ||
+          product.in_stock === false ||
+          current < line.quantity
+        ) {
+          throw new OrderServiceError('المخزون الحالي لا يسمح بإعادة تفعيل هذا الطلب.', 409)
+        }
+        const remaining = current - line.quantity
+        await client.query(
+          `UPDATE public.products
+           SET stock_quantity = $2, in_stock = $3, updated_at = now()
+           WHERE id = $1`,
+          [line.product_id, remaining, remaining > 0],
+        )
+      }
+    }
+
+    const parsedNotes = parseOrderNotes(previous.notes)
+    const customerNotes = nextNotes === undefined
+      ? parsedNotes.customerNotes
+      : nextNotes.trim() || null
+    const storedNotes = parsedNotes.metadata
+      ? serializeOrderNotes(parsedNotes.metadata, customerNotes)
+      : customerNotes
+
+    const updatedResult = await client.query<OrderRow>(
+      `UPDATE public.orders
+       SET status = $2, notes = $3, updated_at = now()
+       WHERE id = $1
+       RETURNING *`,
+      [orderId, targetStatus, storedNotes],
+    )
+    const updated = updatedResult.rows[0]
+    if (!updated) throw new Error('Order status update returned no row')
+
+    await client.query('COMMIT')
+    return { previous, updated }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
+  }
+}

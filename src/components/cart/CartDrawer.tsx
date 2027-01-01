@@ -16,6 +16,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [createdOrderNumber, setCreatedOrderNumber] = useState('')
+  const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState<string | null>(null)
   const [checkoutError, setCheckoutError] = useState('')
   const en = useSiteLanguage() === 'en'
 
@@ -41,40 +42,37 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
     if (wantsDelivery && !address) return
 
     setIsSubmitting(true)
-    const discount = getDiscount(totalPrice)
-    const finalTotal = totalPrice - discount
+    setCheckoutError('')
+    const idempotencyKey = checkoutIdempotencyKey ?? crypto.randomUUID()
+    if (!checkoutIdempotencyKey) setCheckoutIdempotencyKey(idempotencyKey)
 
     try {
-      // Create notes with product details
-      const itemsDetails = items.map(i => `${i.name} (x${i.quantity})`).join(' | ')
-      
-      const deliveryNote = wantsDelivery ? `[توصيل] العنوان: ${address}` : '[استلام من المحل]'
-      const couponNote = appliedCoupon ? ` | خصم: ${appliedCoupon.code} (-${discount}ج)` : ''
       const payload = {
-        customer_name: name,
-        customer_phone: phone,
-        customer_address: wantsDelivery ? address : 'استلام من المحل',
-        product_id: items.length === 1 ? items[0].id : null,
-        quantity: items.length === 1 ? items[0].quantity : items.reduce((sum, i) => sum + i.quantity, 0),
-        total_price: finalTotal,
-        notes: [items.length > 1 ? `المنتجات: ${itemsDetails}` : '', deliveryNote].filter(Boolean).join(' | ') + couponNote
+        customer_name: name.trim(),
+        customer_phone: phone.trim(),
+        customer_address: wantsDelivery ? address.trim() : 'استلام من المحل',
+        items: items.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+        coupon_code: appliedCoupon?.code ?? null,
+        idempotency_key: idempotencyKey,
       }
 
-      // Save to database
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       })
       const result = await response.json() as { order_number?: string; error?: string }
-      if (!response.ok || !result.order_number) throw new Error(result.error || 'تعذّر تسجيل الطلب. حاول مرة أخرى.')
+      if (!response.ok || !result.order_number) {
+        throw new Error(result.error || 'تعذّر تسجيل الطلب. حاول مرة أخرى.')
+      }
 
       setCreatedOrderNumber(result.order_number)
       setIsSuccess(true)
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : 'تعذّر تسجيل الطلب. حاول مرة أخرى.')
+    } finally {
+      setIsSubmitting(false)
     }
-    setIsSubmitting(false)
   }
   return (
     <div className="fixed inset-0 z-50 flex justify-end" dir={en ? 'ltr' : 'rtl'}>
@@ -87,7 +85,11 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
             <span>{isCheckingOut ? (en ? 'Checkout' : 'إتمام الطلب') : (en ? 'Cart' : 'سلة المشتريات')}</span>
           </h2>
           <button onClick={() => {
-            if (isCheckingOut && !isSuccess) setIsCheckingOut(false)
+            if (isCheckingOut && !isSuccess) {
+              setIsCheckingOut(false)
+              setCheckoutIdempotencyKey(null)
+              setCheckoutError('')
+            }
             else onClose()
           }} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/5 bg-white/5 p-2 transition-all hover:bg-white/10">
             <ArrowRight size={20} />

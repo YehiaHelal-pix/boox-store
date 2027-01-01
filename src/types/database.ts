@@ -138,9 +138,21 @@ export type CustomerPaymentTracking = Pick<
   product_name: string | null
 }
 
+export interface OrderItemSnapshot {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price: number
+  line_total: number
+}
+
 export interface Order extends Omit<OrderRow, 'quantity' | 'total_price'> {
   quantity: number
   total_price: number | null
+  subtotal_price: number | null
+  discount_amount: number
+  coupon_code: string | null
+  items: OrderItemSnapshot[] | null
   product_name: string | null
   product_slug: string | null
 }
