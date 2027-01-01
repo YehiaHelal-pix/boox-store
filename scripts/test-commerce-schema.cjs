@@ -62,6 +62,14 @@ for (const table of [
 ]) {
   assert.match(commerce, new RegExp('REVOKE UPDATE, DELETE ON TABLE[\\s\\S]*?public\\.' + table), table + ' should be append-only for the app role')
 }
+for (const table of [
+  'supplier_payment_events', 'payment_transaction_events', 'refund_events', 'cod_settlement_events',
+  'installment_application_events', 'installment_contract_events', 'warranty_claim_events',
+  'coupon_redemption_events', 'loyalty_ledger', 'store_credit_ledger', 'gift_card_transactions',
+  'customer_consents',
+]) {
+  assert.match(backoffice, new RegExp('REVOKE UPDATE,DELETE ON TABLE[\\s\\S]*?public\\.' + table), table + ' should be append-only for the app role')
+}
 
 assert.match(commerce, /device_serial_ciphertext/)
 assert.match(commerce, /serial_number_hash/)
@@ -79,7 +87,15 @@ for (const statement of healthStatements) {
 
 assert.match(access, /customer_addresses_signed_session|customer_addresses/)
 assert.match(orders, /valid_orders AS/)
-for (const table of ['suppliers','purchase_orders','goods_receipts','stock_transfers','stock_counts','loyalty_ledger','store_credit_ledger','gift_card_transactions','customer_consents','payment_transaction_events','refund_events','cod_settlement_events','installment_application_events','installment_contract_events','warranty_claim_events','coupon_redemption_events','supplier_payment_events']) {
+for (const table of [
+  'suppliers','supplier_products','purchase_orders','purchase_order_lines','goods_receipts','goods_receipt_lines',
+  'supplier_invoices','supplier_invoice_lines','supplier_payments','supplier_payment_events','stock_transfers',
+  'stock_transfer_lines','stock_counts','stock_count_lines','payment_transaction_events','refund_events',
+  'cod_settlement_events','installment_application_events','installment_contract_events','warranty_claim_events',
+  'coupon_redemption_events','carrier_webhook_inbox','loyalty_programs','loyalty_accounts','loyalty_ledger',
+  'store_credit_accounts','store_credit_ledger','gift_cards','gift_card_transactions',
+  'customer_notification_preferences','customer_consents','shipment_packages',
+]) {
   assert.match(backoffice, new RegExp('ALTER TABLE public\\.' + table + ' ENABLE ROW LEVEL SECURITY'))
 }
 
