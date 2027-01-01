@@ -1,0 +1,54 @@
+name: Release expired order reservations
+
+on:
+  # GitHub's scheduler runs only from the default branch; this starts after
+  # this workflow is merged to main. Offset the minute to reduce queue delays.
+  schedule:
+    - cron: '2/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boox-order-reservation-expiry
+  cancel-in-progress: false
+
+jobs:
+  release-expired-reservations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Invoke protected reservation expiry endpoint
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.BOOX_CRON_SECRET }}
+          BASE_URL: ${{ vars.BOOX_SITE_URL }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "${CRON_SECRET:-}" ]]; then
+            echo "::error title=Missing secret::Configure BOOX_CRON_SECRET in repository Actions secrets."
+            exit 1
+          fi
+
+          if [[ -z "${BASE_URL:-}" ]]; then
+            echo "::error title=Missing variable::Configure BOOX_SITE_URL as the public HTTPS store origin."
+            exit 1
+          fi
+
+          if [[ ! "${BASE_URL}" =~ ^https:// ]]; then
+            echo "::error title=Invalid site URL::BOOX_SITE_URL must start with https://."
+            exit 1
+          fi
+
+          BASE_URL="${BASE_URL%/}"
+          curl \
+            --fail-with-body \
+            --silent \
+            --show-error \
+            --max-time 30 \
+            --retry 2 \
+            --retry-delay 2 \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            "${BASE_URL}/api/cron/expire-order-reservations"
