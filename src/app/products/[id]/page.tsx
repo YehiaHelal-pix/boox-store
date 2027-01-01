@@ -90,22 +90,23 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (!product) return
+    const currentProduct = product
     const controller = new AbortController()
 
     async function loadRelated() {
       try {
         const variantQuery = new URLSearchParams({ limit: '24' })
-        if (product.category) variantQuery.set('category', product.category)
-        if (product.model?.trim()) variantQuery.set('model', product.model.trim())
+        if (currentProduct.category) variantQuery.set('category', currentProduct.category)
+        if (currentProduct.model?.trim()) variantQuery.set('model', currentProduct.model.trim())
 
         const similarQuery = new URLSearchParams({ limit: '8' })
-        if (product.category) similarQuery.set('category', product.category)
+        if (currentProduct.category) similarQuery.set('category', currentProduct.category)
 
         const [variantResponse, similarResponse] = await Promise.all([
-          product.model?.trim()
+          currentProduct.model?.trim()
             ? fetch('/api/products?' + variantQuery.toString(), { cache: 'no-store', signal: controller.signal })
             : Promise.resolve(null),
-          product.category
+          currentProduct.category
             ? fetch('/api/products?' + similarQuery.toString(), { cache: 'no-store', signal: controller.signal })
             : Promise.resolve(null),
         ])
@@ -120,10 +121,10 @@ export default function ProductPage() {
         if (controller.signal.aborted) return
 
         setVariants(variantPayload.filter((item) =>
-          item.id !== product.id && item.model === product.model && item.is_available && item.is_visible,
+          item.id !== currentProduct.id && item.model === currentProduct.model && item.is_available && item.is_visible,
         ))
         setSimilar(similarPayload
-          .filter((item) => item.id !== product.id && item.is_available && item.is_visible)
+          .filter((item) => item.id !== currentProduct.id && item.is_available && item.is_visible)
           .slice(0, 4))
       } catch {
         if (!controller.signal.aborted) {
