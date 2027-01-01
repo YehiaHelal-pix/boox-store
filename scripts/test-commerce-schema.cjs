@@ -89,7 +89,7 @@ for (const statement of healthStatements) {
 assert.match(installments, /CREATE TABLE public\.installment_leads[\s\S]*?consented_at TIMESTAMPTZ NOT NULL/)
 assert.match(installments, /CREATE POLICY app_access ON public\.installment_leads[\s\S]*?current_setting\('app\.shop_id',true\)/)
 assert.match(installments, /REVOKE UPDATE,DELETE ON public\.installment_leads FROM boox_app/)
-assert.match(installments, /FOREIGN KEY\(shop_id,product_id\) REFERENCES public\.products\(shop_id,id\)/)
+assert.match(installments, /FOREIGN KEY\s*\(shop_id,product_id\)\s+REFERENCES public\.products\s*\(shop_id,id\)/)
 assert.match(installments, /idx_installment_leads_product_fk/)
 assert.doesNotMatch(installments, /shop_id UUID NOT NULL DEFAULT/i, 'installment leads must require explicit shop context')
 assert.doesNotMatch(installments, /card_number|cvv|\botp\b|pin_code|national_id_number/i, 'the enquiry table must not collect card credentials or identity numbers')
