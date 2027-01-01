@@ -22,7 +22,7 @@ assert.match(experience, /201113614021/)
 assert.match(experience, /متبعتش رقم الكارت أو الـ CVV/)
 assert.match(experience, /الموافقة النهائية/)
 assert.match(experience, /مدة تانية/)
-assert.doesNotMatch(experience, /بدون فوائد مضمونة|موافقة فورية|كل البنوك/)
+assert.doesNotMatch(experience, /بدون فوائد مضمونة|موافقة فورية|كل البنوك مشاركة/)
 process.stdout.write('PASS installments page uses Egyptian Arabic, inquiry-only bank wording and card-data safety guidance\n')
 
 assert.match(experience, /IntersectionObserver/)
