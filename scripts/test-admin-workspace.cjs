@@ -45,6 +45,6 @@ assert.match(filtersPage, /display_order: order/)
 assert.match(filtersPage, /aria-modal="true"/)
 assert.match(filtersPage, /لا توجد نتائج مطابقة/)
 assert.match(coupons, /discountValue > 1_000_000/)
-assert.match(coupons, /discountType === 'fixed' && discountValue > 1_000_000/)
+assert.equal((coupons.match(/discountType === 'fixed' && discountValue > 1_000_000/g) || []).length, 2)
 
 process.stdout.write('PASS admin shell is role-gated, navigable and responsive; dashboard metrics are live; filter CRUD is complete, protected and audited; coupon discount limits are enforced\n')

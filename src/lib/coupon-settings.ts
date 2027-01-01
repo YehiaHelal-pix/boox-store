@@ -110,7 +110,7 @@ export function validateAdminCouponPayload(input: unknown, previous: Coupon[]): 
     if (discountType !== 'percentage' && discountType !== 'fixed') {
       throw new CouponSettingsError(`حدد نوع الخصم للكوبون ${code}.`)
     }
-    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percentage' && discountValue > 100)) {
+    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percentage' && discountValue > 100) || (discountType === 'fixed' && discountValue > 1_000_000)) {
       throw new CouponSettingsError(`قيمة الخصم للكوبون ${code} غير صالحة.`)
     }
     if (!Number.isFinite(minOrder) || minOrder < 0 || minOrder > 10_000_000) {
