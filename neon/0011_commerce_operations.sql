@@ -1334,3 +1334,11 @@ CREATE POLICY app_access ON public.notification_outbox FOR ALL TO boox_app USING
 DROP POLICY IF EXISTS app_access ON public.notification_attempts;
 ALTER TABLE public.notification_attempts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY app_access ON public.notification_attempts FOR ALL TO boox_app USING (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid)) WITH CHECK (shop_id = COALESCE(NULLIF(current_setting('app.shop_id', true), '')::uuid, '26dce327-d386-4396-8f66-7e24fd2f01fd'::uuid));
+
+REVOKE UPDATE, DELETE ON TABLE public.order_items, public.inventory_movements, public.product_stock_movements, public.part_stock_movements, public.shipment_events, public.order_status_events, public.return_events, public.repair_diagnostics, public.repair_status_events, public.trade_in_events, public.notification_attempts FROM boox_app;
+
+COMMENT ON COLUMN public.delivery_carriers.configuration IS 'Non-secret configuration only. Store API credentials in the deployment secret manager, never in this JSON.';
+COMMENT ON COLUMN public.installment_documents.storage_object_key IS 'Private object-storage key only; document bytes must stay in private encrypted storage.';
+COMMENT ON COLUMN public.repair_jobs.device_serial_ciphertext IS 'Application-encrypted device identifier; never store raw IMEI or serial values here.';
+COMMENT ON COLUMN public.trade_in_assessments.serial_number_hash IS 'Store a keyed HMAC digest, not a raw or unsalted device identifier.';
+COMMENT ON COLUMN public.payment_transactions.proof_object_key IS 'Private object-storage key only; never store a public receipt URL or file bytes.';
