@@ -38,8 +38,8 @@
    layer (later + equal specificity wins); admin-studio.css owns the
    real input styling. */
 @layer base {
-  .admin-studio :is(input, select, textarea):is(:valid, :invalid):not(:placeholder-shown),
-  .admin-studio :is(input, select, textarea):hover:not(:placeholder-shown) {
+  .admin-studio :is(input, select, textarea):is(:valid, :invalid):not(:placeholder-shown):not(:focus),
+  .admin-studio :is(input, select, textarea):hover:not(:placeholder-shown):not(:focus) {
     border-color: rgba(255, 255, 255, .1) !important;
     box-shadow: none !important;
   }
