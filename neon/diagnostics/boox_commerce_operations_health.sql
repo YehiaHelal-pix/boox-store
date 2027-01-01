@@ -25,7 +25,7 @@ FROM (VALUES
  ('finance_providers'),('installment_programs'),('installment_applications'),
  ('installment_documents'),('installment_contracts'),('installment_schedule'),
  ('promotions'),('promotion_products'),('promotion_categories'),('coupons'),('coupon_redemptions'),
- ('payment_transactions'),('notification_outbox'),('notification_attempts')
+ ('payment_transactions'),('notification_outbox'),('notification_attempts'),('suppliers'),('supplier_products'),('purchase_orders'),('purchase_order_lines'),('goods_receipts'),('goods_receipt_lines'),('supplier_invoices'),('supplier_invoice_lines'),('supplier_payments'),('supplier_payment_events'),('stock_transfers'),('stock_transfer_lines'),('stock_counts'),('stock_count_lines'),('payment_transaction_events'),('refund_events'),('cod_settlement_events'),('installment_application_events'),('installment_contract_events'),('warranty_claim_events'),('coupon_redemption_events'),('carrier_webhook_inbox'),('loyalty_programs'),('loyalty_accounts'),('loyalty_ledger'),('store_credit_accounts'),('store_credit_ledger'),('gift_cards'),('gift_card_transactions'),('customer_notification_preferences'),('customer_consents'),('shipment_packages')
 ) AS expected(table_name)
 ORDER BY expected.table_name;
 
@@ -92,6 +92,16 @@ SELECT tablename,policyname,roles,cmd,qual,with_check
 FROM pg_policies
 WHERE schemaname='public' AND tablename IN ('shops','site_settings','smart_invoice_data','shop_settings')
 ORDER BY tablename,policyname;
+
+SELECT
+ (SELECT count(*) FROM public.suppliers WHERE status='active') AS active_suppliers,
+ (SELECT count(*) FROM public.purchase_orders WHERE status NOT IN ('received','cancelled','closed')) AS open_purchase_orders,
+ (SELECT count(*) FROM public.goods_receipts WHERE status NOT IN ('posted','cancelled')) AS open_goods_receipts,
+ (SELECT count(*) FROM public.stock_transfers WHERE status NOT IN ('received','cancelled')) AS open_stock_transfers,
+ (SELECT count(*) FROM public.stock_counts WHERE status NOT IN ('posted','cancelled')) AS open_stock_counts,
+ (SELECT count(*) FROM public.loyalty_accounts WHERE status='active') AS active_loyalty_accounts,
+ (SELECT count(*) FROM public.gift_cards WHERE status='active') AS active_gift_cards,
+ (SELECT count(*) FROM public.carrier_webhook_inbox WHERE processing_status IN ('received','verified','processing','failed')) AS pending_carrier_webhooks;
 
 SELECT count(*) AS products_with_stock_flag_mismatch
 FROM public.products
