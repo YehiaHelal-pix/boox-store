@@ -63,6 +63,21 @@ CREATE INDEX IF NOT EXISTS idx_orders_unpaid_reservation_expiry
     AND payment_status IN ('not_submitted', 'rejected')
     AND notes LIKE 'BOOX_ORDER_V1:%';
 
+-- Actual API paths sort the admin order list and public catalog by recency.
+CREATE INDEX IF NOT EXISTS idx_orders_created_id
+  ON public.orders (created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_products_public_newest
+  ON public.products (created_at DESC, id DESC)
+  WHERE is_visible = true AND is_available = true;
+
+-- Complete FK-side indexes found missing in both inspected schemas.
+CREATE INDEX IF NOT EXISTS idx_orders_product_id
+  ON public.orders (product_id)
+  WHERE product_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_reservations_product_id
+  ON public.reservations (product_id)
+  WHERE product_id IS NOT NULL;
+
 -- Purchase-time snapshots. Product deletion nulls product_id, never the snapshot.
 CREATE TABLE IF NOT EXISTS public.order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -79,8 +94,6 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   CONSTRAINT order_items_order_line_unique UNIQUE (order_id, line_number)
 );
 
-CREATE INDEX IF NOT EXISTS idx_order_items_order_line
-  ON public.order_items (order_id, line_number);
 CREATE INDEX IF NOT EXISTS idx_order_items_product
   ON public.order_items (product_id)
   WHERE product_id IS NOT NULL;
@@ -170,8 +183,6 @@ CREATE INDEX IF NOT EXISTS idx_inventory_movements_product_created
   WHERE product_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_inventory_movements_order_created
   ON public.inventory_movements (order_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_inventory_movements_event
-  ON public.inventory_movements (event_id);
 
 -- Missing leading-key indexes for existing foreign-key joins/deletes.
 CREATE INDEX IF NOT EXISTS idx_admin_users_shop_id
