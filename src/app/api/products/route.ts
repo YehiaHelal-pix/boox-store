@@ -30,11 +30,6 @@ const PUBLIC_PRODUCT_COLUMNS = [
   'meta_description',
 ].join(', ')
 
-function paramsPlaceholder(index: number): string {
-  return `${index}`
-}
-
-
 function parseListParam(value: string | null): string[] {
   if (!value) return []
   return value
@@ -119,7 +114,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (search) {
-      const placeholder = paramsPlaceholder(where.build().params.length + 1)
+      const placeholder = '$' + (where.build().params.length + 1)
       where.raw(
         `(name ILIKE ${placeholder} OR model ILIKE ${placeholder} OR description ILIKE ${placeholder} OR color ILIKE ${placeholder} OR storage_size ILIKE ${placeholder} OR category IN (SELECT slug FROM public.categories WHERE name_ar ILIKE ${placeholder} OR name ILIKE ${placeholder}))`,
       )

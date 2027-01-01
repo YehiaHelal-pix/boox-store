@@ -12,7 +12,7 @@ const queries = read('src/lib/supabase/queries.ts')
 
 assert.match(api, /name ILIKE/)
 assert.match(api, /description ILIKE/)
-assert.match(api, /LIMIT \\$\\$\{params\.length \+ 1\} OFFSET \\$\\$\{params\.length \+ 2\}/)
+assert.ok(api.includes('LIMIT $${params.length + 1} OFFSET $${params.length + 2}'))
 assert.match(api, /offset > 10000/)
 assert.match(api, /PUBLIC_PRODUCT_COLUMNS/)
 assert.match(api, /X-Has-More/)

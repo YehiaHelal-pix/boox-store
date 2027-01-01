@@ -116,7 +116,11 @@ export function useProducts(queryString = '') {
     const pageSize = getPageSize(queryString)
     params.set('limit', String(pageSize))
     params.set('offset', String(currentProducts.current.length))
-    const timeout = window.setTimeout(() => controller.abort(), 12_000)
+    let timedOut = false
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 12_000)
 
     try {
       const response = await fetch(`/api/products?${params.toString()}`, {
@@ -143,11 +147,14 @@ export function useProducts(queryString = '') {
         setHasMore(response.headers.get('X-Has-More') === 'true')
       }
     } catch (fetchError) {
-      if (mounted.current && !controller.signal.aborted) {
-        setLoadMoreError(fetchError instanceof Error ? fetchError.message : 'تعذر تحميل المزيد من المنتجات')
-      } else if (mounted.current && controller.signal.aborted) {
-        setLoadMoreError('انتهت مهلة تحميل المنتجات. حاول مرة أخرى.')
-      }
+      if (!mounted.current || (controller.signal.aborted && !timedOut)) return
+      setLoadMoreError(
+        timedOut
+          ? 'انتهت مهلة تحميل المنتجات. حاول مرة أخرى.'
+          : fetchError instanceof Error
+            ? fetchError.message
+            : 'تعذر تحميل المزيد من المنتجات',
+      )
     } finally {
       window.clearTimeout(timeout)
       if (moreRequest.current === controller) {
