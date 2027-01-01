@@ -46,6 +46,7 @@ interface LockedProduct {
   name: string
   price: number | string | null
   price_on_inquiry: boolean | null
+  price_hidden: boolean | null
   is_available: boolean | null
   is_visible: boolean | null
   in_stock: boolean | null
@@ -172,7 +173,7 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     }
 
     const productResult = await client.query<LockedProduct>(
-      `SELECT id, name, price, price_on_inquiry, is_available, is_visible, in_stock, stock_quantity
+      `SELECT id, name, price, price_on_inquiry, price_hidden, is_available, is_visible, in_stock, stock_quantity
        FROM public.products
        WHERE id = ANY($1::uuid[])
        ORDER BY id
@@ -197,7 +198,7 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
       if (product.is_available === false || product.is_visible === false || product.in_stock === false) {
         throw new OrderServiceError(`المنتج "${product.name}" غير متاح حالياً.`, 409)
       }
-      if (product.price_on_inquiry === true) {
+      if (product.price_on_inquiry === true || product.price_hidden === true) {
         throw new OrderServiceError(`المنتج "${product.name}" يتطلب تأكيد السعر ولا يمكن طلبه من السلة.`, 409)
       }
 
@@ -338,12 +339,15 @@ export async function updateOrderStatusTransaction(
     }
 
     const targetStatus = nextStatus ?? previous.status
+    if (['confirmed', 'shipped', 'delivered'].includes(targetStatus) && previous.payment_status !== 'verified') {
+      throw new OrderServiceError('لا يمكن تأكيد الطلب أو شحنه قبل اعتماد الدفع من الإدارة.', 409)
+    }
     if (targetStatus === 'cancelled' && previous.status !== 'cancelled') {
       if (previous.status === 'shipped' || previous.status === 'delivered') {
         throw new OrderServiceError('لا يمكن إلغاء طلب تم شحنه أو تسليمه من شاشة الطلبات.', 409)
       }
-      if (previous.payment_status === 'verified') {
-        throw new OrderServiceError('الطلب مدفوع بالفعل؛ يجب تسجيل تسوية الاسترداد قبل إلغائه.', 409)
+      if (previous.payment_status === 'verified' || previous.payment_status === 'waiting_confirmation') {
+        throw new OrderServiceError('لا يمكن إلغاء الطلب قبل حسم حالة إثبات الدفع وتسوية أي تحويل محتمل.', 409)
       }
     }
     const inventoryLines = orderInventoryLines(previous)

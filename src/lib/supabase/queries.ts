@@ -249,6 +249,7 @@ export async function submitOrderPaymentProof(
         updated_at = now()
     WHERE order_number = $1
       AND customer_phone = $2
+      AND status = 'pending'
       AND payment_status IN ('not_submitted', 'rejected')
     RETURNING *
   `, [orderNumber, customerPhone, paymentMethod, transactionReference, receiptUrl]);
@@ -269,7 +270,7 @@ export async function reviewOrderPayment(
           payment_verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END,
           status = CASE WHEN $2 = 'verified' THEN 'confirmed' ELSE status END,
           updated_at = now()
-      WHERE id = $1 AND payment_status = 'waiting_confirmation'
+      WHERE id = $1 AND status = 'pending' AND payment_status = 'waiting_confirmation'
       RETURNING *
     ), audit AS (
       INSERT INTO public.admin_activity_log (action, entity_type, entity_id, new_data)
