@@ -56,3 +56,21 @@ process.stdout.write('PASS close + handoff resolution execute in one row-locked 
 process.stdout.write('PASS admin reply + handoff transition execute in one row-locked transaction\n')
 process.stdout.write('PASS closed conversations reject late admin replies\n')
 process.stdout.write('3 support lifecycle regression checks passed.\n')
+
+const supportChat = read('src/components/support/SupportChat.tsx')
+const client = read('src/lib/support/client.ts')
+
+assert.match(supportChat, /setConversationStatus\(data\.status\)/)
+assert.match(supportChat, /conversationStatus === 'closed'/)
+assert.match(supportChat, /text\.closed/)
+assert.match(supportChat, /onClick=\{startNewConversation\}/)
+assert.match(supportChat, /window\.localStorage\.removeItem\(STORAGE_CONVERSATION\)/)
+assert.match(supportChat, /setRestoreFailed\(true\)/)
+assert.match(supportChat, /err instanceof SupportApiError && err\.status === 409/)
+assert.match(client, /status !== 'active' && status !== 'handed_off' && status !== 'closed'/)
+assert.match(client, /throw new SupportApiError\(await readError\(response\), response\.status\)/)
+
+process.stdout.write('PASS closed conversations display a terminal state and offer a new thread\n')
+process.stdout.write('PASS failed restores preserve the old id until the customer explicitly starts over\n')
+process.stdout.write('PASS a 409 close race refreshes canonical conversation status\n')
+process.stdout.write('PASS malformed API conversation status is rejected instead of defaulting to active\n')

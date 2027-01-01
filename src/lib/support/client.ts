@@ -25,6 +25,13 @@ export interface ChatPostResponse {
   phone: string
 }
 
+export class SupportApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+    this.name = 'SupportApiError'
+  }
+}
+
 export interface ConversationResponse {
   id: string
   customer_phone: string
@@ -90,13 +97,18 @@ function parseConversationResponse(value: unknown): ConversationResponse {
   }
   const status = value['status']
   const language = value['language']
+  if (status !== 'active' && status !== 'handed_off' && status !== 'closed') {
+    throw new Error('حالة المحادثة غير صالحة من الخادم')
+  }
+  if (language !== 'ar' && language !== 'en') {
+    throw new Error('لغة المحادثة غير صالحة من الخادم')
+  }
   return {
     id: value['id'],
     customer_phone: value['customer_phone'],
     customer_name: typeof value['customer_name'] === 'string' ? value['customer_name'] : null,
-    status:
-      status === 'active' || status === 'handed_off' || status === 'closed' ? status : 'active',
-    language: language === 'en' ? 'en' : 'ar',
+    status,
+    language,
     messages: value['messages'],
     has_more_messages: value['has_more_messages'] === true,
   }
@@ -130,7 +142,7 @@ export async function sendChatMessage(input: {
       language: input.language,
     }),
   })
-  if (!response.ok) throw new Error(await readError(response))
+  if (!response.ok) throw new SupportApiError(await readError(response), response.status)
   const data: unknown = await response.json()
   return parseChatPostResponse(data)
 }
@@ -147,7 +159,7 @@ export async function fetchConversationHistory(input: {
   })
   if (input.before) params.set('before', input.before)
   const response = await fetch(`/api/support/chat/${input.conversationId}?${params.toString()}`)
-  if (!response.ok) throw new Error(await readError(response))
+  if (!response.ok) throw new SupportApiError(await readError(response), response.status)
   const data: unknown = await response.json()
   return parseConversationResponse(data)
 }

@@ -14,6 +14,8 @@ import {
   fetchConversationHistory,
   sendChatMessage,
   type ChatMessageItem,
+  type ConversationResponse,
+  SupportApiError,
 } from '@/lib/support/client'
 import { normalizeDigits } from '@/lib/support/normalize'
 import type { SupportLanguage } from '@/types/database'
@@ -46,6 +48,10 @@ type UiText = {
   start: string
   send: string
   handoff: string
+  closed: string
+  newConversation: string
+  restoreError: string
+  closedDuringSend: string
   loadOlder: string
   phoneError: string
   sendError: string
@@ -62,6 +68,10 @@ const UI_TEXT: Record<SupportLanguage, UiText> = {
     start: 'ابدأ المحادثة',
     send: 'إرسال',
     handoff: 'محادثتك بقت عند فريق المتجر، وكل التفاصيل اللي قلتها ظاهرة لهم. أول ما يردوا هتلاقي الرد هنا.',
+    closed: 'تم إغلاق المحادثة دي بواسطة فريق المتجر. تقدر تبدأ محادثة جديدة في أي وقت.',
+    newConversation: 'بدء محادثة جديدة',
+    restoreError: 'تعذر استعادة المحادثة السابقة. ابدأ محادثة جديدة للمتابعة؛ بيانات المحادثة السابقة لم تُحذف من سجل المتجر.',
+    closedDuringSend: 'المحادثة اتقفلت أثناء إرسال رسالتك. تقدر تبدأ محادثة جديدة.',
     loadOlder: 'عرض رسائل أقدم',
     phoneError: 'اكتب رقم هاتف صحيح (11 رقم يبدأ بـ 01)',
     sendError: 'تعذر إرسال الرسالة — حاول مرة تانية',
@@ -76,6 +86,10 @@ const UI_TEXT: Record<SupportLanguage, UiText> = {
     start: 'Start chatting',
     send: 'Send',
     handoff: 'Your conversation is with the store team, and they can see the details you shared. Their reply will appear here.',
+    closed: 'The store team has closed this conversation. You can start a new one at any time.',
+    newConversation: 'Start a new conversation',
+    restoreError: 'We could not restore the previous conversation. Start a new one to continue; the previous conversation remains in the store record.',
+    closedDuringSend: 'The conversation was closed while your message was being sent. You can start a new one.',
     loadOlder: 'Load older messages',
     phoneError: 'Enter a valid phone number (11 digits starting with 01)',
     sendError: 'Could not send the message — please try again',
@@ -101,7 +115,8 @@ export default function SupportChat({ productName }: { productName?: string | nu
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [messages, setMessages] = useState<ChatMessageItem[]>([])
   const [hasMore, setHasMore] = useState(false)
-  const [handedOff, setHandedOff] = useState(false)
+  const [conversationStatus, setConversationStatus] = useState<ConversationResponse['status'] | null>(null)
+  const [restoreFailed, setRestoreFailed] = useState(false)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -131,12 +146,13 @@ export default function SupportChat({ productName }: { productName?: string | nu
           setMessages(data.messages)
           setHasMore(data.has_more_messages)
           setLang(data.language)
-          setHandedOff(data.status === 'handed_off')
+          setConversationStatus(data.status)
         })
         .catch(() => {
-          // A failed restore just starts a fresh chat; the stored id
-          // stays and the next send will surface the real error.
+          // Keep the stored id so a transient network problem does not
+          // silently discard the customer's ability to restore history.
           setConversationId(null)
+          setRestoreFailed(true)
         })
         .finally(() => {
           setLoading(false)
@@ -178,7 +194,7 @@ export default function SupportChat({ productName }: { productName?: string | nu
             setMessages(data.messages)
             setHasMore(data.has_more_messages)
           }
-          setHandedOff(data.status === 'handed_off')
+          setConversationStatus(data.status)
         })
         .catch(() => {
           // Polling is best-effort; the next tick retries.
@@ -209,10 +225,21 @@ export default function SupportChat({ productName }: { productName?: string | nu
     setPhoneSet(true)
   }, [phone, name, text.phoneError])
 
+  const startNewConversation = useCallback(() => {
+    window.localStorage.removeItem(STORAGE_CONVERSATION)
+    setConversationId(null)
+    setMessages([])
+    setHasMore(false)
+    setConversationStatus(null)
+    setRestoreFailed(false)
+    setInput('')
+    setError('')
+  }, [])
+
   const send = useCallback(
     async (body: string) => {
       const trimmed = body.trim()
-      if (!trimmed || sending || !phoneSet) return
+      if (!trimmed || sending || !phoneSet || restoreFailed || conversationStatus === 'closed') return
       setError('')
       setSending(true)
       const optimistic: ChatMessageItem = {
@@ -244,16 +271,28 @@ export default function SupportChat({ productName }: { productName?: string | nu
             created_at: new Date().toISOString(),
           },
         ])
-        setHandedOff(result.handoff)
+        setConversationStatus(result.handoff ? 'handed_off' : 'active')
       } catch (err) {
         setMessages((prev) => prev.filter((message) => message.id !== optimistic.id))
-        setError(err instanceof Error ? err.message : text.sendError)
+        if (err instanceof SupportApiError && err.status === 409 && conversationId) {
+          try {
+            const latest = await fetchConversationHistory({ conversationId, phone })
+            setMessages(latest.messages)
+            setHasMore(latest.has_more_messages)
+            setConversationStatus(latest.status)
+            setError(latest.status === 'closed' ? text.closedDuringSend : err.message)
+          } catch {
+            setError(err.message)
+          }
+        } else {
+          setError(err instanceof Error ? err.message : text.sendError)
+        }
         setInput(trimmed)
       } finally {
         setSending(false)
       }
     },
-    [conversationId, lang, name, phone, phoneSet, sending, text.sendError],
+    [conversationId, conversationStatus, lang, name, phone, phoneSet, restoreFailed, sending, text.closedDuringSend, text.sendError],
   )
 
   const loadOlder = useCallback(async () => {
@@ -359,94 +398,142 @@ export default function SupportChat({ productName }: { productName?: string | nu
         </form>
       ) : (
         <>
-          {handedOff && (
-            <p className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl px-4 py-3">
-              {text.handoff}
-            </p>
-          )}
-
-          <div
-            ref={listRef}
-            className="bg-white/5 border border-white/10 rounded-2xl p-4 h-[55vh] overflow-y-auto flex flex-col gap-3"
-          >
-            {loading && messages.length === 0 ? (
-              <div className="flex items-center justify-center py-10">
-                <span className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              </div>
-            ) : (
-              <>
-                {hasMore && (
-                  <button
-                    type="button"
-                    onClick={loadOlder}
-                    disabled={loading}
-                    className="self-center text-white/50 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/10 bg-white/5 transition-colors disabled:opacity-40"
-                  >
-                    {text.loadOlder}
-                  </button>
-                )}
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                      message.role === 'customer'
-                        ? 'self-end bg-white/10 text-white'
-                        : 'self-start bg-white/5 border border-white/10 text-white/90'
-                    }`}
-                  >
-                    {message.role !== 'customer' && (
-                      <p className="text-white/40 text-xs font-semibold mb-1">{text.title}</p>
-                    )}
-                    {message.body}
-                  </div>
-                ))}
-                {sending && (
-                  <div className="self-start bg-white/5 border border-white/10 rounded-2xl px-4 py-3">
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {error && <p className="text-red-400 text-sm">{error}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            {(lang === 'ar' ? QUICK_AR : QUICK_EN).map((quick) => (
-              <button
-                key={quick}
-                type="button"
-                disabled={sending}
-                onClick={() => void send(quick)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-white/70 hover:border-white/30 hover:text-white transition-colors disabled:opacity-40"
-              >
-                {quick}
-              </button>
-            ))}
-          </div>
-
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void send(input)
-            }}
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder={text.placeholder}
-              className="flex-grow bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/30"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || sending}
-              className="rounded-xl py-3 px-5 bg-[#F5F5F7] text-[#050507] font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+          {restoreFailed ? (
+            <section
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5"
             >
-              {text.send}
-            </button>
-          </form>
+              <p className="text-sm leading-relaxed text-amber-200">{text.restoreError}</p>
+              <button
+                type="button"
+                onClick={startNewConversation}
+                className="mt-4 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+              >
+                {text.newConversation}
+              </button>
+            </section>
+          ) : (
+            <>
+              {conversationStatus === 'handed_off' && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"
+                >
+                  {text.handoff}
+                </p>
+              )}
+
+              {conversationStatus === 'closed' && (
+                <section
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-2xl border border-white/10 bg-white/5 p-5"
+                >
+                  <p className="text-sm leading-relaxed text-white/75">{text.closed}</p>
+                </section>
+              )}
+
+              <div
+                ref={listRef}
+                aria-live="polite"
+                aria-relevant="additions text"
+                className="flex h-[55vh] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-4"
+              >
+                {loading && messages.length === 0 ? (
+                  <div className="flex items-center justify-center py-10">
+                    <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  </div>
+                ) : (
+                  <>
+                    {hasMore && (
+                      <button
+                        type="button"
+                        onClick={loadOlder}
+                        disabled={loading}
+                        className="self-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/50 transition-colors hover:text-white disabled:opacity-40"
+                      >
+                        {text.loadOlder}
+                      </button>
+                    )}
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                          message.role === 'customer'
+                            ? 'self-end bg-white/10 text-white'
+                            : 'self-start border border-white/10 bg-white/5 text-white/90'
+                        }`}
+                      >
+                        {message.role !== 'customer' && (
+                          <p className="mb-1 text-xs font-semibold text-white/40">{text.title}</p>
+                        )}
+                        {message.body}
+                      </div>
+                    ))}
+                    {sending && (
+                      <div className="self-start rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+
+              {conversationStatus === 'closed' ? (
+                <button
+                  type="button"
+                  onClick={startNewConversation}
+                  className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 font-semibold text-white transition-colors hover:bg-white/15"
+                >
+                  {text.newConversation}
+                </button>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {(lang === 'ar' ? QUICK_AR : QUICK_EN).map((quick) => (
+                      <button
+                        key={quick}
+                        type="button"
+                        disabled={sending}
+                        onClick={() => void send(quick)}
+                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/70 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
+                      >
+                        {quick}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void send(input)
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={input}
+                      onChange={(event) => setInput(event.target.value)}
+                      placeholder={text.placeholder}
+                      disabled={sending}
+                      className="min-w-0 flex-grow rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/40 disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!input.trim() || sending}
+                      className="rounded-xl bg-[#F5F5F7] px-5 py-3 font-bold text-[#050507] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {text.send}
+                    </button>
+                  </form>
+                </>
+              )}
+            </>
+          )}
         </>
       )}
     </div>
