@@ -25,7 +25,7 @@ export default function AccountsPage() {
       </div>
 
       {/* Frame Container */}
-      <div className="adm-frame w-full h-[calc(100vh-260px)] md:h-[calc(100vh-220px)] rounded-2xl md:rounded-[32px] overflow-hidden border border-white/5 bg-[#0b0f16]/50 backdrop-blur-md relative">
+      <div className="adm-frame w-full h-[calc(100vh-260px)] md:h-[calc(100vh-220px)] rounded-2xl md:rounded-[32px] overflow-hidden border border-white/5 bg-[#151922]/50 backdrop-blur-md relative">
         <iframe
           src="/api/admin/accounts-html"
           className="w-full h-full border-none bg-transparent"

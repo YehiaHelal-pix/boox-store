@@ -75,7 +75,7 @@ export default function AdminLeadsPage() {
             key={lead.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 relative overflow-hidden group"
+            className="adm-card rounded-[32px] border border-white/5 bg-[#151922]/50 backdrop-blur-xl p-8 relative overflow-hidden group"
           >
             <div className="flex flex-col lg:flex-row gap-8">
                <div className="flex-1 space-y-4">
@@ -136,7 +136,7 @@ export default function AdminLeadsPage() {
                           className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-sm text-white outline-none focus:border-cyan-400 appearance-none"
                         >
                            {Object.keys(statusMap).map(status => (
-                             <option key={status} value={status} className="bg-[#0f172a]">{statusMap[status].label}</option>
+                             <option key={status} value={status} className="bg-[#151922]">{statusMap[status].label}</option>
                            ))}
                         </select>
                         <IoChevronDownOutline className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />

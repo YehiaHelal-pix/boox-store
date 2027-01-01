@@ -66,7 +66,7 @@ export default function AdminHomepagePage() {
         ) : sections.length === 0 ? (
           <div className="adm-empty"><IoSettingsOutline /><p>لا توجد أقسام للصفحة الرئيسية بعد.</p></div>
         ) : sections.map((section) => (
-          <div key={section.id} className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 group">
+          <div key={section.id} className="adm-card rounded-[32px] border border-white/5 bg-[#151922]/50 backdrop-blur-xl p-8 group">
             <div className="flex flex-col lg:flex-row gap-8 items-start lg:items-center">
                <div className="flex-1 space-y-6 w-full">
                   <div className="flex items-center justify-between">

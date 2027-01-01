@@ -123,7 +123,7 @@ export default function AdminCategoriesPage() {
         </button>
       </div>
 
-      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#151922]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
             <thead>
@@ -196,7 +196,7 @@ export default function AdminCategoriesPage() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج التصنيف"
+              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#151922] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج التصنيف"
             >
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-2xl font-black text-white">{editingCategory ? 'تعديل التصنيف' : 'إضافة تصنيف جديد'}</h2>

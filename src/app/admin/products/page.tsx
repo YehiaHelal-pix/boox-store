@@ -97,7 +97,7 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="adm-toolbar flex flex-col md:flex-row gap-4 p-4 rounded-[24px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-sm">
+      <div className="adm-toolbar flex flex-col md:flex-row gap-4 p-4 rounded-[24px] border border-white/5 bg-[#151922]/40 backdrop-blur-sm">
         <div className="relative flex-1">
           <IoSearchOutline className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500" />
           <input 
@@ -115,17 +115,17 @@ export default function AdminProductsPage() {
             onChange={(e) => setFilterCategory(e.target.value)}
             className="flex-1 bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-sm text-white outline-none focus:border-cyan-400/50 transition-colors appearance-none"
           >
-            <option value="all" className="bg-[#0b0f16]">كل الأقسام</option>
+            <option value="all" className="bg-[#151922]">كل الأقسام</option>
             {/* Categories would be dynamically loaded here */}
-            <option value="iPhone" className="bg-[#0b0f16]">آيفون</option>
-            <option value="iPad" className="bg-[#0b0f16]">آيباد</option>
-            <option value="MacBook" className="bg-[#0b0f16]">ماك بوك</option>
+            <option value="iPhone" className="bg-[#151922]">آيفون</option>
+            <option value="iPad" className="bg-[#151922]">آيباد</option>
+            <option value="MacBook" className="bg-[#151922]">ماك بوك</option>
           </select>
         </div>
       </div>
 
       {/* Table Section */}
-      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#151922]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
             <thead>
@@ -256,7 +256,7 @@ export default function AdminProductsPage() {
            <motion.div 
              initial={{ scale: 0.9, opacity: 0 }}
              animate={{ scale: 1, opacity: 1 }}
-             className="adm-modal relative w-full max-w-sm rounded-[32px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl text-center" role="alertdialog" aria-modal="true" aria-label="تأكيد حذف المنتج"
+             className="adm-modal relative w-full max-w-sm rounded-[32px] border border-white/10 bg-[#151922] p-8 shadow-2xl text-center" role="alertdialog" aria-modal="true" aria-label="تأكيد حذف المنتج"
            >
               <div className="w-16 h-16 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center mx-auto mb-6">
                  <IoTrashOutline className="text-3xl" />

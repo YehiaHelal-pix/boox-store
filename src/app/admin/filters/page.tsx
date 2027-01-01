@@ -108,7 +108,7 @@ export default function AdminFiltersPage() {
         </button>
       </div>
 
-      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#151922]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
          <table className="w-full text-right">
             <thead>
               <tr className="border-b border-white/5 bg-white/[0.02]">
@@ -147,7 +147,7 @@ export default function AdminFiltersPage() {
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج الفلتر"
+              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#151922] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج الفلتر"
             >
               <h2 className="text-2xl font-black text-white mb-8">{editingFilter ? 'تعديل الفلتر' : 'إضافة فلتر جديد'}</h2>
               <form onSubmit={handleSubmit} className="space-y-6">

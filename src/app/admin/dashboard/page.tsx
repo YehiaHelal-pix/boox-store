@@ -67,7 +67,7 @@ const ADMIN_NAV: Array<{ key: AdminTab; label: string; icon: LucideIcon }> = [
 // --- UI COMPONENTS ---
 function SectionShell({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`adm-card relative overflow-hidden rounded-[24px] border border-white/5 bg-[#0a0f18]/80 p-6 md:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-2xl transition-all ${className}`}>
+    <div className={`adm-card relative overflow-hidden rounded-[24px] border border-white/5 bg-[#151922]/80 p-6 md:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-2xl transition-all ${className}`}>
       {children}
     </div>
   )
@@ -78,7 +78,7 @@ function Input({ label, ...props }: { label: string } & React.InputHTMLAttribute
     <div className="flex flex-col gap-2 w-full">
       <label className="text-sm font-bold text-gray-400">{label}</label>
       <input
-        className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-500 outline-none transition-all focus:border-[var(--neon-cyan)] focus:bg-[var(--neon-cyan)]/5 disabled:opacity-50"
+        className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-500 outline-none transition-all focus:border-[#8A7BC4] focus:bg-[var(--neon-cyan)]/5 disabled:opacity-50"
         {...props}
       />
     </div>
@@ -90,7 +90,7 @@ function Select({ label, children, ...props }: { label: string; children: ReactN
     <div className="flex flex-col gap-2 w-full">
       <label className="text-sm font-bold text-gray-400">{label}</label>
       <select
-        className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[var(--neon-cyan)] focus:bg-[var(--neon-cyan)]/5"
+        className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[#8A7BC4] focus:bg-[var(--neon-cyan)]/5"
         {...props}
       >
         {children}
@@ -381,7 +381,7 @@ export default function PremiumAdminDashboard() {
   }
 
   return (
-    <div className="adm-dashboard adm-page flex min-h-screen bg-[#03050a] font-sans text-white selection:bg-[var(--neon-cyan)] selection:text-black" dir="rtl">
+    <div className="adm-dashboard adm-page flex min-h-screen bg-[#0C0E13] font-sans text-white selection:bg-[var(--neon-cyan)] selection:text-black" dir="rtl">
       {/* Background Effects */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] rounded-full bg-[var(--neon-cyan)]/5 blur-[120px]"></div>
@@ -399,9 +399,9 @@ export default function PremiumAdminDashboard() {
       )}
 
       {/* SIDEBAR */}
-      <aside className="relative z-10 w-72 flex-shrink-0 border-l border-white/5 bg-[#070b12]/80 backdrop-blur-3xl hidden lg:flex flex-col">
+      <aside className="relative z-10 w-72 flex-shrink-0 border-l border-white/5 bg-[#0C0E13]/80 backdrop-blur-3xl hidden lg:flex flex-col">
         <div className="p-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_0_30px_rgba(34,211,238,0.3)]">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_10px_26px_rgba(0,0,0,0.30)]">
             <LayoutDashboard className="text-white" size={24} />
           </div>
           <h1 className="mt-4 text-2xl font-black tracking-tight">Boox Admin</h1>
@@ -419,7 +419,7 @@ export default function PremiumAdminDashboard() {
                 aria-pressed={active}
                 className={`adm-nav-item relative flex w-full items-center gap-4 rounded-2xl px-4 py-4 transition-all overflow-hidden group ${active ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
               >
-                {active && <div className="absolute inset-y-0 right-0 w-1 bg-[var(--neon-cyan)] shadow-[0_0_10px_rgba(34,211,238,0.8)]"></div>}
+                {active && <div className="absolute inset-y-0 right-0 w-1 bg-[var(--neon-cyan)] shadow-[0_2px_8px_rgba(0,0,0,0.35)]"></div>}
                 <Icon size={20} className={active ? 'text-[var(--neon-cyan)]' : 'group-hover:text-gray-200'} />
                 <span className="font-bold text-sm">{item.label}</span>
               </button>
@@ -439,9 +439,9 @@ export default function PremiumAdminDashboard() {
 
       {/* MAIN CONTENT */}
       <main className="relative z-10 flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-40 flex h-20 items-center justify-between border-b border-white/5 bg-[#03050a]/80 px-4 md:px-8 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 flex h-20 items-center justify-between border-b border-white/5 bg-[#0C0E13]/80 px-4 md:px-8 backdrop-blur-xl">
           <div className="flex items-center gap-3">
-            <div className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+            <div className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--neon)] to-[var(--neon-cyan)] shadow-[0_10px_26px_rgba(0,0,0,0.30)]">
               <LayoutDashboard className="text-white" size={20} />
             </div>
             <h2 className="text-lg md:text-xl font-black">
@@ -451,7 +451,7 @@ export default function PremiumAdminDashboard() {
           <div className="flex items-center gap-2 md:gap-4">
             <button aria-label="التنبيهات" className="adm-icon-btn flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition relative">
               <BellRing size={18} />
-              {notifCount > 0 && <span className="absolute top-0 right-0 h-3 w-3 rounded-full bg-red-500 border-2 border-[#03050a]"></span>}
+              {notifCount > 0 && <span className="absolute top-0 right-0 h-3 w-3 rounded-full bg-red-500 border-2 border-[#0C0E13]"></span>}
             </button>
             <div className="hidden md:flex items-center gap-3 rounded-full border border-white/10 bg-white/5 pl-4 pr-1 py-1">
               <span className="text-sm font-bold text-gray-300 ml-2">المدير العام</span>
@@ -461,7 +461,7 @@ export default function PremiumAdminDashboard() {
         </header>
 
         {/* MOBILE NAVIGATION */}
-        <div className="lg:hidden sticky top-20 z-30 bg-[#03050a]/90 backdrop-blur-md border-b border-white/5 overflow-x-auto hide-scrollbar">
+        <div className="lg:hidden sticky top-20 z-30 bg-[#0C0E13]/90 backdrop-blur-md border-b border-white/5 overflow-x-auto hide-scrollbar">
           <div className="flex px-4 py-3 gap-2 min-w-max">
             {ADMIN_NAV.map((item) => {
               const active = activeTab === item.key
@@ -502,7 +502,7 @@ export default function PremiumAdminDashboard() {
               </div>
 
               {/* Recent Activity — Compact Cards */}
-              <div className="rounded-2xl border border-white/5 bg-[#0a0f18]/80 backdrop-blur-2xl p-6">
+              <div className="rounded-2xl border border-white/5 bg-[#151922]/80 backdrop-blur-2xl p-6">
                 <h3 className="text-lg font-black mb-5 flex items-center gap-3">
                   <ClipboardList className="text-[var(--neon-cyan)]" size={20} /> أحدث النشاطات
                 </h3>
@@ -557,7 +557,7 @@ export default function PremiumAdminDashboard() {
               </div>
 
               {logs.map((log) => (
-                <div key={log.id} className="flex items-center justify-between rounded-2xl border border-white/5 bg-[#0a0f18]/80 backdrop-blur-xl px-5 py-4 hover:border-white/10 transition group">
+                <div key={log.id} className="flex items-center justify-between rounded-2xl border border-white/5 bg-[#151922]/80 backdrop-blur-xl px-5 py-4 hover:border-white/10 transition group">
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-sm text-white truncate">{log.action}</div>
                     <div className="flex items-center gap-3 mt-1.5">
@@ -726,7 +726,7 @@ export default function PremiumAdminDashboard() {
                   <Input label="اسم المنتج (يظهر للعملاء)" value={productForm.name} onChange={e => setProductForm({...productForm, name: e.target.value})} required />
                   <div className="flex flex-col gap-2">
                     <label className="text-sm font-bold text-gray-400">الوصف</label>
-                    <textarea rows={3} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[var(--neon-cyan)] focus:bg-[var(--neon-cyan)]/5" value={productForm.description} onChange={e => setProductForm({...productForm, description: e.target.value})} />
+                    <textarea rows={3} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[#8A7BC4] focus:bg-[var(--neon-cyan)]/5" value={productForm.description} onChange={e => setProductForm({...productForm, description: e.target.value})} />
                   </div>
 
                   {/* ── Price ── */}
@@ -807,7 +807,7 @@ export default function PremiumAdminDashboard() {
                   <Search className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
                   <input
                     placeholder="ابحث عن منتج بالاسم أو الموديل..."
-                    className="w-full rounded-[24px] border border-white/10 bg-white/5 py-4 pl-6 pr-14 text-white outline-none backdrop-blur-md transition-all focus:border-[var(--neon-cyan)] focus:bg-white/10"
+                    className="w-full rounded-[24px] border border-white/10 bg-white/5 py-4 pl-6 pr-14 text-white outline-none backdrop-blur-md transition-all focus:border-[#8A7BC4] focus:bg-white/10"
                     value={productSearch}
                     onChange={e => setProductSearch(e.target.value)}
                   />
@@ -973,7 +973,7 @@ export default function PremiumAdminDashboard() {
                   <Toggle label="تفعيل شريط الإعلانات" checked={announcement.is_visible || false} onChange={v => setAnnouncement({...announcement, is_visible: v})} />
                   <div className="flex flex-col gap-2">
                     <label className="text-sm font-bold text-gray-400">نص الإعلان</label>
-                    <textarea rows={4} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[var(--neon-cyan)] focus:bg-[var(--neon-cyan)]/5" value={announcement.text || ''} onChange={e => setAnnouncement({...announcement, text: e.target.value})} />
+                    <textarea rows={4} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition-all focus:border-[#8A7BC4] focus:bg-[var(--neon-cyan)]/5" value={announcement.text || ''} onChange={e => setAnnouncement({...announcement, text: e.target.value})} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">

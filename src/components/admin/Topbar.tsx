@@ -21,7 +21,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   }, [])
 
   return (
-    <header className="h-20 border-b border-white/5 bg-[#0D1016]/50 backdrop-blur-md sticky top-0 z-40 px-4 md:px-8 lg:px-10">
+    <header className="h-20 border-b border-white/5 bg-[#0C0E13]/50 backdrop-blur-md sticky top-0 z-40 px-4 md:px-8 lg:px-10">
       <div className="flex items-center justify-between w-full h-full max-w-7xl mx-auto">
         
         {/* Left/Start Side: Mobile menu icon and search on larger screens */}
@@ -40,7 +40,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
               type="text" 
               placeholder="بحث في لوحة التحكم..."
               aria-label="بحث في لوحة التحكم" 
-              className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pr-12 pl-4 text-base text-white outline-none transition focus:border-[#8A7BC4]/65 focus:shadow-[0_0_0_4px_rgba(138,123,196,0.16)]"
+              className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pr-12 pl-4 text-base text-white outline-none transition focus:border-[#8A7BC4] focus:shadow-[0_0_0_3px_rgba(138,123,196,0.30)]"
             />
           </div>
         </div>

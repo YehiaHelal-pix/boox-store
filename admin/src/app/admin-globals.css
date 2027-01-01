@@ -19,10 +19,11 @@
 /* Boox admin identity (admin app only, storefront untouched):
    calm luxury dark — deep blue-charcoal, warm white ink, muted
    blue-greys, desaturated violet/blue accents, no neon glow and
-   no coloured shadows. Contrast on --adm-bg #0C0E13: ink 17.1:1,
-   muted 9.0:1, faint 6.4:1, violet-text 9.2:1, blue-text 10.0:1,
-   ok 11.8:1, warn 12.2:1, danger 9.8:1; white on the gradient
-   stops is 6.8-9.2:1. The legacy --neon-* names keep working for
+   no coloured shadows. Contrast on --adm-bg #0C0E13 (computed):
+   ink 17.1:1, muted 9.0:1, faint 6.4:1, violet-text 9.2:1,
+   blue-text 10.0:1, ok 8.3:1, warn 8.5:1, danger 6.4:1,
+   violet (focus border) 5.3:1; white on the gradient stops is
+   6.8-7.6:1. The legacy --neon-* names keep working for
    shared components but now resolve to the calm palette. */
 :root {
   --adm-bg: #0C0E13;
@@ -38,6 +39,7 @@
   --adm-warn: #C9A86A;
   --adm-danger: #C48383;
   --adm-gradient: linear-gradient(135deg, #5B4E8F 0%, #46598C 52%, #35586E 100%);
+  --neon: #8A7BC4;
   --neon-cyan: #7FA3B0;
   --neon-violet: #8A7BC4;
   --neon-1: #8A7BC4;
@@ -74,8 +76,14 @@
   --color-red-200: #EFD3D3;
   --color-red-400: #C48383;
   --color-red-500: #B06E6E;
+  --color-slate-300: #C6CBD6;
   --color-slate-400: #A9B1C0;
+  --color-slate-500: #8B95A7;
+  --color-gray-300: #C6CBD6;
   --color-gray-400: #A9B1C0;
+  --color-gray-500: #8B95A7;
+  --color-gray-600: #8B95A7;
+  --color-purple-500: #8A7BC4;
 }
 
 body {
@@ -97,11 +105,28 @@ body {
    real input styling. */
 @layer base {
   .admin-studio :is(input, select, textarea):is(:valid, :invalid):not(:placeholder-shown):not(:focus),
-  .admin-studio :is(input, select, textarea):hover:not(:placeholder-shown):not(:focus) {
+  .admin-studio :is(input, select, textarea):hover:not(:focus),
+  input.adm-input:is(:valid, :invalid):not(:placeholder-shown):not(:focus),
+  textarea.adm-input:is(:valid, :invalid):not(:placeholder-shown):not(:focus),
+  input.adm-input:hover:not(:focus),
+  textarea.adm-input:hover:not(:focus) {
     border-color: rgba(255, 255, 255, .1) !important;
     box-shadow: none !important;
   }
-  .admin-studio :is(input, select, textarea):focus {
+  /* Focus indicator, repeated in this layer because the store
+     globals' indigo pulse / validation paint are layered
+     !important and would otherwise beat the unlayered
+     admin-studio/admin-auth focus rules: solid violet border
+     (5.25:1 on --adm-bg) + calm halo ring. */
+  .admin-studio :is(input, select, textarea):focus,
+  .admin-studio :is(input, select, textarea):is(:valid, :invalid):focus,
+  input.adm-input:focus, textarea.adm-input:focus,
+  input.adm-input:is(:valid, :invalid):focus,
+  textarea.adm-input:is(:valid, :invalid):focus {
+    border-color: #8A7BC4 !important;
+    background: rgba(138, 123, 196, .06) !important;
+    box-shadow: 0 0 0 3px rgba(138, 123, 196, .30), 0 10px 26px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(244, 241, 234, .14) !important;
     animation: none !important;
+    outline: none !important;
   }
 }

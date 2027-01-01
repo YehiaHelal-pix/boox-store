@@ -32,7 +32,7 @@ export default function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-72 hidden lg:flex flex-col h-screen sticky top-0 border-l border-white/5 bg-[#0D1016]/60 backdrop-blur-xl z-50">
+    <aside className="w-72 hidden lg:flex flex-col h-screen sticky top-0 border-l border-white/5 bg-[#0C0E13]/60 backdrop-blur-xl z-50">
       <div className="p-8 border-b border-white/5">
         <Link href="/" className="flex items-center gap-3">
           <Image src="/assets/boox-store-logo-neon.png" alt="Boox Store" width={76} height={51} className="h-auto w-[76px]" />

@@ -33,6 +33,11 @@
   --adm-warn: #C9A86A;
   --adm-danger: #C48383;
   --adm-gradient: linear-gradient(135deg, #5B4E8F 0%, #46598C 52%, #35586E 100%);
+  /* legacy store names, calm values inside admin only (catalog.css
+     defines --neon:#6366f1 / --neon-cyan:#22d3ee for the storefront) */
+  --neon: #8A7BC4;
+  --neon-cyan: #7FA3B0;
+  --neon-violet: #8A7BC4;
   --adm-gradient-soft: linear-gradient(160deg, rgba(244,241,234,.05), rgba(244,241,234,.02) 58%, rgba(138,123,196,.045));
   --adm-glass: linear-gradient(160deg, rgba(244,241,234,.05), rgba(244,241,234,.02) 60%, rgba(114,143,184,.035));
   --adm-shadow: 0 18px 44px rgba(0,0,0,.36), inset 0 1px 0 rgba(244,241,234,.06);
@@ -93,8 +98,8 @@
    900 black everywhere reads harsh; 800/700 is the luxury weight. */
 .admin-studio .font-black { font-weight: 800; }
 .admin-studio .font-extrabold { font-weight: 800; }
-.admin-studio .text-xs { font-size: 12.5px; line-height: 1.7; }
-.admin-studio .text-sm { font-size: var(--adm-text-small); line-height: 1.8; }
+.admin-studio .text-xs:not(input,select,textarea) { font-size: 12.5px; line-height: 1.7; }
+.admin-studio .text-sm:not(input,select,textarea) { font-size: var(--adm-text-small); line-height: 1.8; }
 .admin-studio main :is(td, .admin-metric strong, .adm-stat strong) { font-variant-numeric: tabular-nums; }
 .admin-studio :is(button,a,input,select,textarea):focus-visible {
   outline: 2px solid var(--adm-violet);
@@ -227,8 +232,7 @@
 .admin-studio .adm-icon-btn:active { transform: scale(.94); }
 
 /* ---------- inputs ---------- */
-.admin-studio main :is(input,select,textarea),
-.admin-studio .adm-modal :is(input,select,textarea) {
+.admin-studio :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]) {
   color: var(--adm-ink);
   border: 1px solid var(--adm-line) !important;
   background-color: rgba(255,255,255,.05) !important;
@@ -238,16 +242,21 @@
   transition: border-color .18s, box-shadow .18s, background .18s;
 }
 .admin-studio main :is(input,select):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
-.admin-studio .adm-modal :is(input,select):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]) {
+.admin-studio .adm-modal :is(input,select):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+.admin-studio header :is(input,select):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]) {
   min-height: 56px; padding-block: 12px;
 }
 .admin-studio main textarea, .admin-studio .adm-modal textarea { padding: 14px 16px; min-height: 96px; }
-.admin-studio main :is(input,select,textarea)::placeholder { color: var(--adm-faint); }
-.admin-studio main :is(input,select,textarea):focus,
-.admin-studio .adm-modal :is(input,select,textarea):focus {
-  border-color: rgba(138,123,196,.8) !important;
-  background: rgba(138,123,196,.06);
-  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
+.admin-studio :is(input,select,textarea)::placeholder { color: var(--adm-faint); }
+.admin-studio :is(input,select,textarea):focus,
+.admin-studio :is(input,select,textarea):is(:valid,:invalid):focus {
+  /* solid violet = 5.25:1 on --adm-bg + calm halo; specificity and
+     !important beat the store globals' indigo pulse / green-red
+     validation paint (admin-globals repeats this inside layer(base)
+     for the admin app, where layered !important wins) */
+  border-color: var(--adm-violet) !important;
+  background: rgba(138,123,196,.06) !important;
+  box-shadow: 0 0 0 3px rgba(138,123,196,.30), 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14) !important;
   outline: none !important;
   animation: none !important;
 }
@@ -258,7 +267,7 @@
   background-repeat: no-repeat; background-position: left 16px center;
 }
 .admin-studio main select option, .admin-studio .adm-modal select option { background: #151922; color: var(--adm-ink); }
-.admin-studio main td select { min-height: 48px; font-size: 14px; }
+.admin-studio main td select { min-height: 48px; font-size: 16px; }
 .admin-studio main :is(input[type="checkbox"],input[type="radio"]) {
   width: 24px; height: 24px; min-height: 0; flex: none; cursor: pointer;
   accent-color: var(--adm-violet-text); border-radius: 7px;
@@ -274,6 +283,20 @@
 @media (hover: hover) { .adm-check-row:hover { border-color: rgba(138,123,196,.35) !important; background: rgba(138,123,196,.06) !important; } }
 .adm-toggle { min-height: 60px; border-radius: 16px !important; }
 .adm-toggle:focus-within { outline: 2px solid var(--adm-violet); outline-offset: 2px; }
+
+/* ---------- calm palette completion ----------
+   Utility stops the admin pages still use, resolved to the calm
+   palette inside .admin-studio only (storefront untouched).
+   text-gray-500 was #6b7280 = 3.99:1 on --adm-bg; --adm-faint is
+   6.4:1, --adm-muted 9.0:1, violet-text 9.2:1. */
+.admin-studio .text-gray-600, .admin-studio .text-gray-500 { color: var(--adm-faint); }
+.admin-studio .text-gray-400, .admin-studio .text-slate-400 { color: var(--adm-muted); }
+.admin-studio .text-gray-300, .admin-studio .text-slate-300 { color: #C6CBD6; }
+.admin-studio .placeholder-gray-500::placeholder { color: var(--adm-faint); }
+.admin-studio .text-purple-400 { color: var(--adm-violet-text); }
+.admin-studio .bg-purple-500\/10 { background-color: rgba(138,123,196,.12); }
+.admin-studio .bg-purple-500\/20 { background-color: rgba(138,123,196,.16); }
+.admin-studio .bg-red-500 { background-color: #B06E6E; }
 
 /* ---------- badges ---------- */
 .admin-studio .adm-badge {

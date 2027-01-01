@@ -59,10 +59,22 @@
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .adm-input::placeholder { color: var(--adm-faint); }
-.adm-input:focus {
-  border-color: rgba(138,123,196,.65);
-  background: rgba(138,123,196,.05);
-  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14);
+input.adm-input:focus, textarea.adm-input:focus,
+input.adm-input:is(:valid,:invalid):focus, textarea.adm-input:is(:valid,:invalid):focus {
+  /* solid violet border = 5.25:1 on --adm-bg (was rgba .65 = 2.87:1,
+     under the 3:1 non-text floor) + calm halo ring, same indicator
+     as admin-studio inputs; !important + specificity beat the store
+     globals' indigo pulse and green/red validation paint */
+  border-color: var(--adm-violet) !important;
+  background: rgba(138,123,196,.05) !important;
+  box-shadow: 0 0 0 3px rgba(138,123,196,.30), 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(244,241,234,.14) !important;
+  animation: none !important;
+}
+input.adm-input:is(:valid,:invalid):not(:placeholder-shown):not(:focus),
+textarea.adm-input:is(:valid,:invalid):not(:placeholder-shown):not(:focus),
+input.adm-input:hover:not(:focus), textarea.adm-input:hover:not(:focus) {
+  border-color: rgba(244,241,234,.11) !important;
+  box-shadow: none !important;
 }
 .adm-btn-primary {
   box-sizing: border-box;
