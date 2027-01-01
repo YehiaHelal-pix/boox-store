@@ -8,6 +8,7 @@ import { Moon, Search, Sun, X } from 'lucide-react'
 import CartButton from '@/components/cart/CartButton'
 import type { Product } from '@/types/database'
 import { getStoreProductHref } from '@/lib/products'
+import { getStoreProducts } from '@/lib/client-products'
 
 const CartDrawer = dynamic(() => import('@/components/cart/CartDrawer'), { ssr: false })
 
@@ -39,16 +40,13 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    const controller = new AbortController()
-    void fetch('/api/products', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return []
-        const data: unknown = await response.json()
-        return Array.isArray(data) ? (data as Product[]) : []
-      })
-      .then(setProducts)
-      .catch(() => undefined)
-    return () => controller.abort()
+    let mounted = true
+    void getStoreProducts().then((data) => {
+      if (mounted) setProducts(data)
+    }).catch(() => {
+      // Search remains usable as soon as the shared product request recovers.
+    })
+    return () => { mounted = false }
   }, [])
 
   const term = searchValue.trim().toLocaleLowerCase()
@@ -81,7 +79,7 @@ export default function Navbar() {
 
   function openSearch() {
     setExpanded(true)
-    window.setTimeout(() => inputRef.current?.focus(), 80)
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   useEffect(() => {

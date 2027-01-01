@@ -17,7 +17,7 @@ const visiblePrice = (product: Product): number | null =>
     : null
 
 export default function ProductsGrid() {
-  const { products, loading, error } = useProducts()
+  const { products, loading, error, refresh } = useProducts()
   const reduceMotion = useReducedMotion() === true
   const language = useSiteLanguage()
   const en = language === 'en'
@@ -127,7 +127,10 @@ export default function ProductsGrid() {
       </div>
       <div className="boox-desktop-filters">{filters}</div>
       {loading ? <p className="boox-catalog-message" role="status">{en ? 'Loading products' : 'جارٍ تحميل المنتجات'}</p>
-        : error ? <p className="boox-catalog-message" role="alert">{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
+        : error ? <div className="boox-catalog-message" role="alert">
+          <p>{en ? 'Products are temporarily unavailable' : 'تعذر تحميل المنتجات حالياً'}</p>
+          <button type="button" className="boox-filter-clear" onClick={() => void refresh()}>{en ? 'Try again' : 'إعادة المحاولة'}</button>
+        </div>
         : filtered.length === 0 ? <p className="boox-catalog-message">{en ? 'No matching products. Try changing the filters.' : 'لا توجد منتجات مطابقة. جرّب تعديل الفلاتر.'}</p>
         : <motion.div layout={!reduceMotion} className="products-grid boox-product-grid">
           <AnimatePresence mode="popLayout">

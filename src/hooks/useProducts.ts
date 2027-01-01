@@ -1,8 +1,10 @@
 'use client'
+
 import { useCallback, useEffect, useState } from 'react'
 import type { Product } from '@/types/database'
+import { getStoreProducts } from '@/lib/client-products'
 
-export function useProducts(queryString = '') {
+export function useProducts() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -14,49 +16,42 @@ export function useProducts(queryString = '') {
     }
 
     try {
-      const response = await fetch(`/api/products${queryString ? `?${queryString}` : ''}`, {
-        cache: 'no-store',
-      })
-
-      const payload = (await response.json()) as Product[] | { error?: string }
-
-      if (!response.ok || !Array.isArray(payload)) {
-        if (!background) {
-          setProducts([])
-          setError(!Array.isArray(payload) ? payload.error ?? 'تعذر تحميل المنتجات' : 'تعذر تحميل المنتجات')
-        }
-        return
-      }
-
-      setProducts(payload)
+      const nextProducts = await getStoreProducts(background)
+      setProducts(nextProducts)
+      setError(null)
     } catch (fetchError) {
       const message = fetchError instanceof Error ? fetchError.message : 'تعذر تحميل المنتجات'
-      if (!background) {
-        setProducts([])
-        setError(message)
-      }
+      setError(message)
+      if (!background) setProducts([])
     } finally {
       if (!background) setLoading(false)
     }
-  }, [queryString])
+  }, [])
 
   useEffect(() => {
-    void fetchProducts()
-  }, [fetchProducts])
+    let mounted = true
+    void getStoreProducts().then((data) => {
+      if (!mounted) return
+      setProducts(data)
+      setError(null)
+    }).catch((fetchError: unknown) => {
+      if (!mounted) return
+      setError(fetchError instanceof Error ? fetchError.message : 'تعذر تحميل المنتجات')
+    }).finally(() => {
+      if (mounted) setLoading(false)
+    })
+    return () => { mounted = false }
+  }, [])
 
-  // Product visibility, stock and pricing are controlled by the separate
-  // admin dashboard. Re-read the existing API so open catalogs reflect edits.
+  // Refresh only when the visitor returns to the tab. A shared 30-second
+  // cache prevents the navbar and catalog from issuing duplicate requests.
   useEffect(() => {
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void fetchProducts(true)
     }
-    const timer = window.setInterval(refreshWhenVisible, 15_000)
     document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
+    return () => document.removeEventListener('visibilitychange', refreshWhenVisible)
   }, [fetchProducts])
 
-  return { products, loading, error, refresh: fetchProducts }
+  return { products, loading, error, refresh: () => fetchProducts(false) }
 }
