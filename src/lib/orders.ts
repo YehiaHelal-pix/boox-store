@@ -475,7 +475,7 @@ export async function updateOrderStatusTransaction(
             inventoryEventId,
             previous.id,
             line.product_id,
-            product.name || line.product_name,
+            line.product_name || product.name,
             line.quantity,
             before,
             next,
@@ -723,7 +723,7 @@ export async function expireUnpaidOrderReservations(options: {
 
           stockUpdates.push({
             product_id: productId,
-            product_name: product.name || productNames.get(productId) || 'Deleted product',
+            product_name: productNames.get(productId) || product.name || 'Deleted product',
             quantity: quantities.get(productId) ?? 0,
             stock_before: currentStock,
             stock_after: nextStock,
