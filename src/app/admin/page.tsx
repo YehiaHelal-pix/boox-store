@@ -33,10 +33,11 @@ export default function DashboardPage() {
   }, [revision])
   return <div className="admin-overview" dir="rtl">
     <div className="admin-overview-heading">
-      <div><p className="admin-muted">Boox Admin</p><h1>نظرة عامة</h1><p className="admin-muted">ملخص أداء المتجر والإجراءات التي تحتاج متابعتك.</p></div>
+      <div><p className="adm-eyebrow">Boox Admin</p><h1>نظرة عامة</h1><p className="admin-muted">ملخص أداء المتجر والإجراءات التي تحتاج متابعتك.</p></div>
       <button className="admin-refresh" type="button" onClick={() => { setError(false); setStats(null); setRevision(v => v + 1) }}><RefreshCw size={17}/> تحديث</button>
     </div>
-    {error && <p role="alert">تعذر تحميل الإحصاءات. اضغط تحديث للمحاولة مرة أخرى.</p>}
+    {error && <p className="adm-error" role="alert">تعذر تحميل الإحصاءات. اضغط تحديث للمحاولة مرة أخرى.</p>}
+    {!stats && !error && <div className="adm-skeleton" aria-label="جارٍ تحميل الإحصاءات"><i/><i/><i/></div>}
     <div className="admin-metrics">
       {metrics.map(({key,label,icon:Icon}) => <div className="admin-metric" key={key}>
         <span className="admin-metric-icon"><Icon size={23}/></span>

@@ -56,23 +56,26 @@ export default function AdminLeadsPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-black text-white">الطلبات والاستفسارات</h1>
-        <p className="text-gray-400 mt-1">إدارة تواصل العملاء من "اسأل Boox" والطلبات المباشرة.</p>
+    <div className="adm-page space-y-8">
+      <div className="adm-page-head">
+        <div>
+          <p className="adm-eyebrow">Boox Admin</p>
+          <h1 className="text-3xl font-black text-white">الطلبات والاستفسارات</h1>
+          <p className="text-gray-400 mt-1">إدارة تواصل العملاء من "اسأل Boox" والطلبات المباشرة.</p>
+        </div>
       </div>
 
       <div className="grid gap-6">
         {loading ? (
-          <div className="p-20 text-center text-gray-500 font-bold">جارٍ التحميل...</div>
+          <div className="adm-skeleton" aria-label="جارٍ تحميل الطلبات"><i/><i/><i/></div>
         ) : leads.length === 0 ? (
-          <div className="p-20 text-center text-gray-500 font-bold bg-[#0b0f16]/50 rounded-[32px] border border-white/5">لا توجد طلبات حالياً.</div>
+          <div className="adm-empty"><IoChatbubblesOutline /><p>لا توجد طلبات حالياً.</p></div>
         ) : leads.map((lead) => (
           <motion.div 
             key={lead.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 relative overflow-hidden group"
+            className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 relative overflow-hidden group"
           >
             <div className="flex flex-col lg:flex-row gap-8">
                <div className="flex-1 space-y-4">
@@ -88,7 +91,7 @@ export default function AdminLeadsPage() {
                            </p>
                         </div>
                      </div>
-                     <span className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${statusMap[lead.status || 'new'].color}`}>
+                     <span className={`adm-badge ${statusMap[lead.status || 'new'].color}`}>
                         {statusMap[lead.status || 'new'].label}
                      </span>
                   </div>
@@ -110,14 +113,14 @@ export default function AdminLeadsPage() {
                      <div className="grid grid-cols-2 gap-2">
                         <a 
                           href={`tel:${lead.customer_phone}`}
-                          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/5 text-white hover:bg-white/10 transition-all text-sm font-bold"
+                          className="adm-btn-ghost flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/5 text-white hover:bg-white/10 transition-all text-sm font-bold"
                         >
                            <IoCallOutline /> اتصال
                         </a>
                         <a 
                           href={`https://wa.me/2${lead.customer_phone}`}
                           target="_blank"
-                          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all text-sm font-bold"
+                          className="adm-btn-ghost flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all text-sm font-bold"
                         >
                            <IoLogoWhatsapp /> واتساب
                         </a>

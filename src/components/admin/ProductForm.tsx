@@ -13,7 +13,9 @@ import {
   IoSearchOutline,
   IoAddOutline,
   IoTrashOutline,
-  IoCheckmarkCircle
+  IoCheckmarkCircle,
+  IoChevronBackOutline,
+  IoChevronForwardOutline
 } from 'react-icons/io5'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -204,14 +206,15 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 pb-20">
+    <form onSubmit={handleSubmit} className="adm-page space-y-8 pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="adm-page-head">
         <div className="flex items-center gap-4">
-          <Link href="/admin/products" className="p-3 rounded-2xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors">
+          <Link href="/admin/products" aria-label="الرجوع للمنتجات" className="adm-icon-btn p-3 rounded-2xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors">
             <IoArrowBackOutline className="text-xl rotate-180" />
           </Link>
           <div>
+            <p className="adm-eyebrow">Boox Admin</p>
             <h1 className="text-3xl font-black text-white">{mode === 'create' ? 'إضافة منتج جديد' : 'تعديل المنتج'}</h1>
             <p className="text-gray-400 mt-1">{formData.name || 'أدخل بيانات المنتج'}</p>
           </div>
@@ -219,7 +222,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
         <button 
           type="submit" 
           disabled={loading}
-          className="cta-glossy flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-sm font-bold text-white shadow-xl disabled:opacity-50"
+          className="cta-glossy adm-btn-primary flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-sm font-bold text-white shadow-xl disabled:opacity-50"
         >
           {loading ? (
             <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
@@ -231,7 +234,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-white/5 overflow-x-auto no-scrollbar">
+      <div className="adm-tabs flex items-center gap-2 border-b border-white/5 overflow-x-auto no-scrollbar" role="tablist">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id
           return (
@@ -239,8 +242,10 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-6 py-4 text-sm font-bold transition-all border-b-2 whitespace-nowrap ${
-                isActive ? 'text-cyan-400 border-cyan-400 bg-cyan-400/5' : 'text-gray-500 border-transparent hover:text-white'
+              role="tab"
+              aria-selected={isActive}
+              className={`adm-tab flex items-center gap-2 px-6 py-4 text-sm font-bold transition-all border-b-2 whitespace-nowrap ${
+                isActive ? 'adm-tab-active text-cyan-400 border-cyan-400 bg-cyan-400/5' : 'text-gray-500 border-transparent hover:text-white'
               }`}
             >
               <tab.icon className="text-lg" />
@@ -251,7 +256,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
       </div>
 
       {/* Tab Content */}
-      <div className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 min-h-[500px]">
+      <div className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 min-h-[500px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -298,7 +303,7 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
             {activeTab === 'images' && (
               <div className="space-y-8">
                 <div 
-                  className="border-2 border-dashed border-white/10 rounded-[32px] p-12 text-center hover:border-cyan-400/30 transition-colors cursor-pointer group"
+                  className="adm-upload border-2 border-dashed border-white/10 rounded-[32px] p-12 text-center hover:border-cyan-400/30 transition-colors cursor-pointer group"
                   onClick={() => document.getElementById('file-upload')?.click()}
                 >
                   <input type="file" id="file-upload" multiple className="hidden" onChange={handleFileChange} accept="image/*" />
@@ -315,14 +320,14 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
                       <div key={item.id} className="relative group aspect-square rounded-2xl overflow-hidden border border-white/5 bg-white/5">
                         <img src={item.url} alt={`Preview ${i}`} className="w-full h-full object-contain p-2" />
                         <div className="absolute inset-x-0 bottom-0 bg-black/65 flex items-center justify-center gap-1 p-1">
-                           <button type="button" aria-label="تقديم الصورة" disabled={i === 0 || Boolean(images[i - 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, -1)} className="px-2 py-1 text-white disabled:opacity-30">→</button>
-                           <button type="button" aria-label="تأخير الصورة" disabled={i === images.length - 1 || Boolean(images[i + 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, 1)} className="px-2 py-1 text-white disabled:opacity-30">←</button>
-                           <button type="button" onClick={() => removeImage(item.id)} className="p-2 rounded-xl bg-rose-500 text-white hover:bg-rose-600 transition-colors">
+                           <button type="button" aria-label="تقديم الصورة" disabled={i === 0 || Boolean(images[i - 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, -1)} className="adm-icon-btn text-white disabled:opacity-30"><IoChevronForwardOutline /></button>
+                           <button type="button" aria-label="تأخير الصورة" disabled={i === images.length - 1 || Boolean(images[i + 1]?.file) !== Boolean(item.file)} onClick={() => moveImage(i, 1)} className="adm-icon-btn text-white disabled:opacity-30"><IoChevronBackOutline /></button>
+                           <button type="button" aria-label="حذف الصورة" onClick={() => removeImage(item.id)} className="adm-icon-btn p-2 rounded-xl bg-rose-500 text-white hover:bg-rose-600 transition-colors">
                               <IoTrashOutline />
                            </button>
                         </div>
                         {i === 0 && (
-                          <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-cyan-400 text-black text-[10px] font-black uppercase">الأساسية</div>
+                          <div className="adm-badge adm-badge-info absolute top-2 right-2">الأساسية</div>
                         )}
                       </div>
                     ))}
@@ -376,15 +381,15 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
                 <FormField label="سعر الشراء (للحسابات فقط)" name="purchase_price" type="number" value={formData.purchase_price} onChange={handleChange} />
                 <FormField label="نسبة الخصم (%)" name="discount_percentage" type="number" value={formData.discount_percentage} onChange={handleChange} />
                 <FormField label="عدد أيام الضمان (فاضي = غير محدد)" name="warranty_days" type="number" value={formData.warranty_days ?? ''} onChange={handleChange} />
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="price_hidden" checked={formData.price_hidden} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">إخفاء السعر (السعر عند الطلب)</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_available" checked={formData.is_available} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">المنتج متاح حالياً</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="in_stock" checked={formData.in_stock} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">متوفر في المخزون</label>
                 </div>
@@ -393,23 +398,23 @@ export default function ProductForm({ initialData, categories, mode }: ProductFo
 
             {activeTab === 'visibility' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_visible" checked={formData.is_visible} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">ظاهر في الموقع</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_featured" checked={formData.is_featured} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">تمييز المنتج (Featured)</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_new_arrival" checked={formData.is_new_arrival} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">وصل حديثاً (New Arrival)</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="is_best_seller" checked={formData.is_best_seller} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">الأكثر مبيعاً (Best Seller)</label>
                 </div>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/5">
                    <input type="checkbox" name="show_on_homepage" checked={formData.show_on_homepage} onChange={handleChange} className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-cyan-400 focus:ring-0" />
                    <label className="text-sm font-bold text-white">عرض في الصفحة الرئيسية</label>
                 </div>

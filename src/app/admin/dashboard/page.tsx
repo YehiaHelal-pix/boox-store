@@ -19,7 +19,8 @@ import {
   XCircle,
   UploadCloud,
   ChevronLeft,
-  BellRing
+  BellRing,
+  X
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -66,7 +67,7 @@ const ADMIN_NAV: Array<{ key: AdminTab; label: string; icon: LucideIcon }> = [
 // --- UI COMPONENTS ---
 function SectionShell({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-[24px] border border-white/5 bg-[#0a0f18]/80 p-6 md:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-2xl transition-all ${className}`}>
+    <div className={`adm-card relative overflow-hidden rounded-[24px] border border-white/5 bg-[#0a0f18]/80 p-6 md:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-2xl transition-all ${className}`}>
       {children}
     </div>
   )
@@ -100,7 +101,7 @@ function Select({ label, children, ...props }: { label: string; children: ReactN
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between cursor-pointer rounded-2xl border border-white/5 bg-white/[0.02] p-4 transition-all hover:bg-white/[0.04]">
+    <label className="adm-toggle flex items-center justify-between cursor-pointer rounded-2xl border border-white/5 bg-white/[0.02] p-4 transition-all hover:bg-white/[0.04]">
       <span className="text-sm font-bold text-gray-300">{label}</span>
       <div className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-[var(--neon-cyan)]' : 'bg-white/10'}`}>
         <div className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${checked ? 'left-1' : 'left-6'}`} />
@@ -212,7 +213,7 @@ export default function PremiumAdminDashboard() {
             }
             notifAudioRef.current.play().catch(() => {})
           } catch {}
-          showToast(`🔔 فيه ${diff} طلبات جديدة!`, 'success')
+          showToast(`فيه ${diff} طلبات جديدة!`, 'success')
         }
         setLastSeenOrders(newOrders)
         setLastSeenMaint(newMaint)
@@ -372,14 +373,15 @@ export default function PremiumAdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#05080e]">
-        <div className="h-16 w-16 animate-spin rounded-full border-4 border-white/10 border-t-[var(--neon-cyan)]"></div>
+      <div className="adm-page space-y-6" aria-label="جارٍ تحميل لوحة الطلبات والصيانة">
+        <div className="adm-skeleton"><i/><i/><i/></div>
+        <div className="flex justify-center"><div className="adm-spinner"></div></div>
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-screen bg-[#03050a] font-sans text-white selection:bg-[var(--neon-cyan)] selection:text-black" dir="rtl">
+    <div className="adm-dashboard adm-page flex min-h-screen bg-[#03050a] font-sans text-white selection:bg-[var(--neon-cyan)] selection:text-black" dir="rtl">
       {/* Background Effects */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] rounded-full bg-[var(--neon-cyan)]/5 blur-[120px]"></div>
@@ -389,7 +391,7 @@ export default function PremiumAdminDashboard() {
       {/* Toast */}
       {toast && (
         <div className="fixed top-6 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-4">
-          <div className={`flex items-center gap-3 rounded-full px-6 py-3 shadow-2xl backdrop-blur-xl ${toast.type === 'success' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30' : 'bg-red-500/20 text-red-200 border border-red-500/30'}`}>
+          <div role="status" className={`adm-toast flex items-center gap-3 rounded-full px-6 py-3 shadow-2xl backdrop-blur-xl ${toast.type === 'success' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30' : 'bg-red-500/20 text-red-200 border border-red-500/30'}`}>
             {toast.type === 'success' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
             <span className="font-bold text-sm">{toast.msg}</span>
           </div>
@@ -414,7 +416,8 @@ export default function PremiumAdminDashboard() {
               <button
                 key={item.key}
                 onClick={() => setTab(item.key)}
-                className={`relative flex w-full items-center gap-4 rounded-2xl px-4 py-4 transition-all overflow-hidden group ${active ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
+                aria-pressed={active}
+                className={`adm-nav-item relative flex w-full items-center gap-4 rounded-2xl px-4 py-4 transition-all overflow-hidden group ${active ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
               >
                 {active && <div className="absolute inset-y-0 right-0 w-1 bg-[var(--neon-cyan)] shadow-[0_0_10px_rgba(34,211,238,0.8)]"></div>}
                 <Icon size={20} className={active ? 'text-[var(--neon-cyan)]' : 'group-hover:text-gray-200'} />
@@ -446,7 +449,7 @@ export default function PremiumAdminDashboard() {
             </h2>
           </div>
           <div className="flex items-center gap-2 md:gap-4">
-            <button className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition relative">
+            <button aria-label="التنبيهات" className="adm-icon-btn flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition relative">
               <BellRing size={18} />
               {notifCount > 0 && <span className="absolute top-0 right-0 h-3 w-3 rounded-full bg-red-500 border-2 border-[#03050a]"></span>}
             </button>
@@ -467,7 +470,8 @@ export default function PremiumAdminDashboard() {
                 <button
                   key={item.key}
                   onClick={() => setTab(item.key)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap transition-all ${active ? 'bg-[var(--neon-cyan)]/10 text-[var(--neon-cyan)] border border-[var(--neon-cyan)]/30' : 'bg-white/5 text-gray-400 border border-transparent hover:bg-white/10'}`}
+                  aria-pressed={active}
+                  className={`adm-tab-pill flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap transition-all ${active ? 'bg-[var(--neon-cyan)]/10 text-[var(--neon-cyan)] border border-[var(--neon-cyan)]/30' : 'bg-white/5 text-gray-400 border border-transparent hover:bg-white/10'}`}
                 >
                   <Icon size={16} />
                   <span className="text-xs font-bold">{item.label}</span>
@@ -490,7 +494,7 @@ export default function PremiumAdminDashboard() {
                   { l: 'الطلبات المعلقة', v: stats.pending_orders, c: 'border-amber-500/30', t: 'text-amber-400', bg: 'bg-amber-500/10' },
                   { l: 'منتجات غير مفعلة', v: stats.total_products - stats.active_products, c: 'border-rose-500/30', t: 'text-rose-400', bg: 'bg-rose-500/10' },
                 ].map((s, i) => (
-                  <div key={i} className={`rounded-2xl border ${s.c} ${s.bg} backdrop-blur-md p-5 text-center`}>
+                  <div key={i} className={`adm-stat rounded-2xl border ${s.c} ${s.bg} backdrop-blur-md p-5 text-center`}>
                     <div className="text-xs font-bold text-gray-400 mb-2">{s.l}</div>
                     <div className={`text-3xl font-black ${s.t}`}>{s.v}</div>
                   </div>
@@ -517,14 +521,14 @@ export default function PremiumAdminDashboard() {
                             showToast('تم حذف السجل', 'success')
                           } catch (err: any) { showToast(err.message, 'error') }
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition mr-3 p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                        className="adm-icon-btn opacity-0 group-hover:opacity-100 transition mr-3 p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"
                         title="حذف"
                       >
                         <Trash2 size={14} />
                       </button>
                     </div>
                   ))}
-                  {logs.length === 0 && <p className="text-center text-gray-500 text-sm py-6">لا توجد نشاطات بعد</p>}
+                  {logs.length === 0 && <div className="adm-empty"><ClipboardList /><p>لا توجد نشاطات بعد</p></div>}
                 </div>
               </div>
             </div>
@@ -545,7 +549,7 @@ export default function PremiumAdminDashboard() {
                         showToast('تم مسح كل السجلات', 'success')
                       } catch (err: any) { showToast(err.message, 'error') }
                     }}
-                    className="text-xs font-bold bg-red-500/10 text-red-400 px-4 py-2 rounded-full hover:bg-red-500/20 transition"
+                    className="adm-btn-ghost text-xs font-bold bg-red-500/10 text-red-400 px-4 py-2 rounded-full hover:bg-red-500/20 transition"
                   >
                     مسح الكل
                   </button>
@@ -569,7 +573,7 @@ export default function PremiumAdminDashboard() {
                         showToast('تم حذف السجل', 'success')
                       } catch (err: any) { showToast(err.message, 'error') }
                     }}
-                    className="opacity-0 group-hover:opacity-100 transition mr-4 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-bold"
+                    className="adm-btn-ghost opacity-0 group-hover:opacity-100 transition mr-4 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-bold"
                     title="حذف"
                   >
                     <Trash2 size={14} /> حذف
@@ -578,8 +582,8 @@ export default function PremiumAdminDashboard() {
               ))}
 
               {logs.length === 0 && (
-                <div className="py-16 text-center text-gray-500 font-bold border-2 border-dashed border-white/10 rounded-3xl bg-white/[0.01]">
-                  لا توجد سجلات نشاط
+                <div className="adm-empty">
+                  <ClipboardList /><p>لا توجد سجلات نشاط</p>
                 </div>
               )}
             </div>
@@ -612,8 +616,8 @@ export default function PremiumAdminDashboard() {
                     ) : (
                       <div className="flex gap-2 items-end">
                         <Input label="اسم القسم الجديد" value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} placeholder="مثال: ساعات" />
-                        <button type="button" onClick={handleAddCategory} className="shrink-0 bg-[var(--neon-cyan)] text-black px-4 py-3.5 rounded-2xl text-xs font-black hover:scale-105 transition">إضافة</button>
-                        <button type="button" onClick={() => { setShowNewCategory(false); setNewCategoryName('') }} className="shrink-0 bg-white/10 text-white px-3 py-3.5 rounded-2xl text-xs font-bold hover:bg-white/20 transition">✕</button>
+                        <button type="button" onClick={handleAddCategory} className="adm-btn-primary shrink-0 px-4 py-3.5 rounded-2xl text-xs font-black transition">إضافة</button>
+                        <button type="button" aria-label="إلغاء إضافة القسم" onClick={() => { setShowNewCategory(false); setNewCategoryName('') }} className="adm-icon-btn shrink-0 bg-white/10 text-white rounded-2xl hover:bg-white/20 transition"><X size={18} /></button>
                       </div>
                     )}
                   </div>
@@ -770,7 +774,7 @@ export default function PremiumAdminDashboard() {
 
                   {/* ── Image Upload ── */}
                   <div className="pt-4 border-t border-white/5">
-                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/20 rounded-2xl cursor-pointer hover:bg-white/5 transition bg-white/[0.02]">
+                    <label className="adm-upload flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/20 rounded-2xl cursor-pointer hover:bg-white/5 transition bg-white/[0.02]">
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
                         <UploadCloud className="w-8 h-8 text-gray-400 mb-2" />
                         <p className="text-sm text-gray-400 font-bold">اضغط لرفع صور المنتج</p>
@@ -784,14 +788,14 @@ export default function PremiumAdminDashboard() {
                         {existingImages.map(img => (
                           <div key={img} className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/10 shrink-0">
                             <img src={img} className="w-full h-full object-cover" alt="" />
-                            <button type="button" onClick={() => setExistingImages(curr => curr.filter(i => i !== img))} className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"><XCircle size={12} /></button>
+                            <button type="button" aria-label="حذف الصورة" onClick={() => setExistingImages(curr => curr.filter(i => i !== img))} className="adm-icon-btn absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"><XCircle size={16} /></button>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  <button type="submit" disabled={savingState} className="w-full mt-6 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[var(--neon)] to-[var(--neon-cyan)] py-4 text-base font-black text-black shadow-[0_0_20px_rgba(34,211,238,0.3)] transition hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100">
+                  <button type="submit" disabled={savingState} className="adm-btn-primary w-full mt-6 flex items-center justify-center gap-2 rounded-2xl py-4 text-base font-black transition disabled:opacity-50">
                     {savingState ? 'جارٍ الحفظ...' : (editingProductId ? 'حفظ التعديلات' : 'إضافة المنتج للمتجر')}
                   </button>
                 </form>
@@ -826,10 +830,10 @@ export default function PremiumAdminDashboard() {
                             {product.price_on_inquiry ? 'السعر عند الطلب' : `${product.price?.toLocaleString('ar-EG')} جنيه`}
                           </div>
                           <div className="flex flex-wrap gap-1.5 mt-2">
-                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${product.is_visible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-gray-400'}`}>
+                            <span className={`adm-badge ${product.is_visible ? 'adm-badge-ok' : 'adm-badge-muted'}`}>
                               {product.is_visible ? 'مرئي' : 'مخفي'}
                             </span>
-                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${product.in_stock ? 'bg-blue-500/20 text-blue-300' : 'bg-red-500/20 text-red-300'}`}>
+                            <span className={`adm-badge ${product.in_stock ? 'adm-badge-info' : 'adm-badge-danger'}`}>
                               {product.in_stock ? 'متوفر' : 'نفد'}
                             </span>
                           </div>
@@ -837,18 +841,18 @@ export default function PremiumAdminDashboard() {
                       </div>
                       
                       <div className="mt-4 flex gap-2 pt-4 border-t border-white/5 opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0">
-                        <button onClick={() => handleEdit(product)} className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-xs font-bold hover:bg-white/20 transition">
+                        <button onClick={() => handleEdit(product)} className="adm-btn-ghost flex-1 flex items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-xs font-bold hover:bg-white/20 transition">
                           <Pencil size={14} /> تعديل
                         </button>
-                        <button onClick={() => handleDelete(product.id)} className="flex items-center justify-center w-10 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition">
+                        <button aria-label="حذف المنتج" onClick={() => handleDelete(product.id)} className="adm-icon-btn flex items-center justify-center rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition">
                           <Trash2 size={16} />
                         </button>
                       </div>
                     </div>
                   ))}
                   {filteredProducts.length === 0 && (
-                    <div className="col-span-2 py-12 text-center text-gray-500 font-bold border-2 border-dashed border-white/10 rounded-3xl bg-white/[0.01]">
-                      لا توجد منتجات مطابقة للبحث
+                    <div className="adm-empty col-span-2">
+                      <Package2 /><p>لا توجد منتجات مطابقة للبحث</p>
                     </div>
                   )}
                 </div>
@@ -858,7 +862,7 @@ export default function PremiumAdminDashboard() {
 
           {/* ORDERS TAB */}
           {activeTab === 'orders' && (
-            <SectionShell>
+            <SectionShell className="adm-table-card">
               <h3 className="text-xl font-black mb-6">الطلبات الحديثة</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-sm">
@@ -875,14 +879,14 @@ export default function PremiumAdminDashboard() {
                   <tbody className="divide-y divide-white/5">
                     {orders.map(order => (
                       <tr key={order.id} className="hover:bg-white/[0.02] transition">
-                        <td className="py-4 font-mono text-gray-300">{order.order_number}</td>
-                        <td className="py-4">
+                        <td className="py-4 font-mono text-gray-300" data-label="رقم الطلب">{order.order_number}</td>
+                        <td className="py-4" data-label="العميل">
                           <div className="font-bold text-white">{order.customer_name}</div>
                           <div className="text-xs text-gray-500 mt-1">{order.customer_phone}</div>
                         </td>
-                        <td className="py-4 font-bold text-[var(--neon-cyan)]">{order.product_name || '—'}<div className="mt-1 text-xs font-semibold text-gray-400">{order.total_price === null ? 'المبلغ غير محدد' : `${Number(order.total_price).toLocaleString('ar-EG')} جنيه`}</div></td>
-                        <td className="py-4 text-gray-400">{new Date(order.created_at).toLocaleDateString('ar-EG')}</td>
-                        <td className="py-4">
+                        <td className="py-4 font-bold text-[var(--neon-cyan)]" data-label="المنتج">{order.product_name || '—'}<div className="mt-1 text-xs font-semibold text-gray-400">{order.total_price === null ? 'المبلغ غير محدد' : `${Number(order.total_price).toLocaleString('ar-EG')} جنيه`}</div></td>
+                        <td className="py-4 text-gray-400" data-label="التاريخ">{new Date(order.created_at).toLocaleDateString('ar-EG')}</td>
+                        <td className="py-4" data-label="الحالة">
                           <select 
                             value={order.status} 
                             onChange={async (e) => {
@@ -897,28 +901,28 @@ export default function PremiumAdminDashboard() {
                             {ORDER_STATUS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                           </select>
                         </td>
-                        <td className="py-4 min-w-[250px]">
+                        <td className="py-4 min-w-[250px]" data-label="الدفع والتحويل">
                           <div className="space-y-2">
                             <div className="text-xs font-bold">
-                              {order.payment_status === 'verified' ? <span className="text-emerald-400">تم تأكيد الدفع</span>
-                                : order.payment_status === 'waiting_confirmation' ? <span className="text-amber-400">بانتظار مراجعة التحويل</span>
-                                : order.payment_status === 'rejected' ? <span className="text-rose-400">مرفوض — يحتاج متابعة</span>
-                                : <span className="text-gray-500">لم يرسل إثبات دفع</span>}
+                              {order.payment_status === 'verified' ? <span className="adm-badge adm-badge-ok">تم تأكيد الدفع</span>
+                                : order.payment_status === 'waiting_confirmation' ? <span className="adm-badge adm-badge-warn">بانتظار مراجعة التحويل</span>
+                                : order.payment_status === 'rejected' ? <span className="adm-badge adm-badge-danger">مرفوض — يحتاج متابعة</span>
+                                : <span className="adm-badge adm-badge-muted">لم يرسل إثبات دفع</span>}
                             </div>
                             {order.payment_method && <div className="text-xs text-gray-400">{order.payment_method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</div>}
                             {order.payment_transaction_reference && <div className="text-xs text-gray-400 break-all">رقم العملية: <b className="text-white">{order.payment_transaction_reference}</b></div>}
                             {order.payment_status === 'waiting_confirmation' && (
                               <div className="flex flex-wrap gap-2">
-                                {order.payment_receipt_url && <a href={`/api/admin/orders/${order.id}/payment`} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10">تنزيل الإيصال</a>}
-                                <button onClick={() => handleReviewPayment(order, 'verified')} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">تأكيد الدفع</button>
-                                <button onClick={() => handleReviewPayment(order, 'rejected')} className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">رفض</button>
+                                {order.payment_receipt_url && <a href={`/api/admin/orders/${order.id}/payment`} target="_blank" rel="noreferrer" className="adm-btn-ghost rounded-lg border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10">تنزيل الإيصال</a>}
+                                <button onClick={() => handleReviewPayment(order, 'verified')} className="adm-btn-ghost rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">تأكيد الدفع</button>
+                                <button onClick={() => handleReviewPayment(order, 'rejected')} className="adm-btn-ghost rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">رفض</button>
                               </div>
                             )}
                           </div>
                         </td>
                       </tr>
                     ))}
-                    {orders.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-gray-500">لا توجد طلبات حالياً</td></tr>}
+                    {orders.length === 0 && <tr><td colSpan={6} className="py-8"><div className="adm-empty"><ShoppingBag /><p>لا توجد طلبات حالياً</p></div></td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -931,7 +935,7 @@ export default function PremiumAdminDashboard() {
               <SectionShell>
                 <div className="flex items-center justify-between mb-8">
                   <h3 className="text-xl font-black">إعدادات المتجر العامة</h3>
-                  <button onClick={handleSaveSettings} disabled={savingState} className="bg-[var(--neon-cyan)] text-black font-black px-6 py-2.5 rounded-full text-sm hover:scale-105 transition disabled:opacity-50 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+                  <button onClick={handleSaveSettings} disabled={savingState} className="adm-btn-primary font-black px-6 py-2.5 rounded-full text-sm transition disabled:opacity-50">
                     {savingState ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
                   </button>
                 </div>
@@ -992,7 +996,7 @@ export default function PremiumAdminDashboard() {
               <h3 className="text-xl font-black mb-6">{activeTab === 'maintenance' ? 'طلبات الصيانة' : 'طلبات الاستبدال'}</h3>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {(activeTab === 'maintenance' ? maintenance : trade).map((req: any) => (
-                  <div key={req.id} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                  <div key={req.id} className="adm-card rounded-2xl border border-white/5 bg-white/[0.02] p-5">
                     <div className="font-bold text-white text-lg">{req.customer_name}</div>
                     <div className="text-sm text-[var(--neon-cyan)] mt-1">{req.customer_phone}</div>
                     <div className="mt-4 text-sm text-gray-300 leading-relaxed bg-black/20 rounded-xl p-3 border border-white/5">
@@ -1004,7 +1008,7 @@ export default function PremiumAdminDashboard() {
                   </div>
                 ))}
                 {(activeTab === 'maintenance' ? maintenance : trade).length === 0 && (
-                  <div className="col-span-full py-12 text-center text-gray-500 font-bold">لا توجد طلبات حالياً</div>
+                  <div className="adm-empty col-span-full"><ClipboardList /><p>لا توجد طلبات حالياً</p></div>
                 )}
               </div>
             </SectionShell>

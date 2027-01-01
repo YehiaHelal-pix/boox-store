@@ -80,15 +80,16 @@ export default function AdminProductsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="adm-page space-y-8">
       {/* Header Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="adm-page-head">
         <div>
+          <p className="adm-eyebrow">Boox Admin</p>
           <h1 className="text-3xl font-black text-white">إدارة المنتجات</h1>
           <p className="text-gray-400 mt-1">تعديل، إضافة أو حذف المنتجات من المتجر.</p>
         </div>
         <Link href="/admin/products/new">
-          <button className="cta-glossy flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl">
+          <button className="cta-glossy adm-btn-primary flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl">
             <IoAddOutline className="text-xl" />
             إضافة منتج جديد
           </button>
@@ -96,7 +97,7 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="flex flex-col md:flex-row gap-4 p-4 rounded-[24px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-sm">
+      <div className="adm-toolbar flex flex-col md:flex-row gap-4 p-4 rounded-[24px] border border-white/5 bg-[#0b0f16]/40 backdrop-blur-sm">
         <div className="relative flex-1">
           <IoSearchOutline className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500" />
           <input 
@@ -124,7 +125,7 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Table Section */}
-      <div className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
             <thead>
@@ -141,19 +142,16 @@ export default function AdminProductsPage() {
               <AnimatePresence>
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-20 text-center">
-                       <div className="flex flex-col items-center gap-4">
-                          <div className="w-10 h-10 border-4 border-white/10 border-t-cyan-400 rounded-full animate-spin"></div>
-                          <p className="text-gray-500 text-sm font-bold">جارٍ تحميل المنتجات...</p>
-                       </div>
+                    <td colSpan={6} className="px-6 py-10">
+                       <div className="adm-skeleton" aria-label="جارٍ تحميل المنتجات"><i/><i/><i/></div>
                     </td>
                   </tr>
                 ) : filteredProducts.length === 0 ? (
                    <tr>
-                    <td colSpan={6} className="px-6 py-20 text-center">
-                       <div className="flex flex-col items-center gap-4 opacity-50">
-                          <IoCubeOutline className="text-6xl text-gray-600" />
-                          <p className="text-gray-500 text-sm font-bold">لا توجد منتجات تطابق البحث</p>
+                    <td colSpan={6} className="px-6 py-10">
+                       <div className="adm-empty">
+                          <IoCubeOutline />
+                          <p>لا توجد منتجات تطابق البحث</p>
                        </div>
                     </td>
                   </tr>
@@ -166,7 +164,7 @@ export default function AdminProductsPage() {
                       exit={{ opacity: 0 }}
                       className="hover:bg-white/[0.02] transition-colors group"
                     >
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4" data-label="المنتج">
                         <div className="flex items-center gap-4">
                           <div className="relative w-12 h-12 rounded-xl bg-white/[0.03] border border-white/5 overflow-hidden flex items-center justify-center p-1 group-hover:border-cyan-400/30 transition-colors">
                             <Image 
@@ -183,24 +181,24 @@ export default function AdminProductsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/5 border border-white/5 text-gray-400">
+                      <td className="px-6 py-4" data-label="القسم">
+                        <span className="adm-badge adm-badge-violet">
                           {p.category_name_ar}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-black text-sm text-cyan-400">
+                      <td className="px-6 py-4 font-black text-sm text-cyan-400" data-label="السعر">
                         {p.price.toLocaleString('ar-EG')} ج.م
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4" data-label="التوفر">
                         <div className="flex justify-center">
                           {p.in_stock ? (
-                            <IoCheckmarkCircleOutline className="text-emerald-400 text-xl" />
+                            <span className="adm-badge adm-badge-ok"><IoCheckmarkCircleOutline /> متوفر</span>
                           ) : (
-                            <IoCloseCircleOutline className="text-rose-500 text-xl" />
+                            <span className="adm-badge adm-badge-danger"><IoCloseCircleOutline /> غير متوفر</span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4" data-label="مميز">
                         <div className="flex justify-center">
                           {p.is_featured ? (
                             <IoStar className="text-amber-400 text-lg" />
@@ -209,18 +207,18 @@ export default function AdminProductsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-left">
+                      <td className="px-6 py-4 text-left" data-label="الإجراءات">
                         <div className="flex items-center justify-end gap-2">
-                           <Link href={`/products/${p.id}`} target="_blank" className="p-2.5 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all" title="معاينة">
+                           <Link href={`/products/${p.id}`} target="_blank" className="adm-icon-btn p-2.5 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all" title="معاينة" aria-label="معاينة المنتج">
                               <IoEyeOutline />
                            </Link>
-                           <Link href={`/admin/products/${p.id}`} className="p-2.5 rounded-xl bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all" title="تعديل">
+                           <Link href={`/admin/products/${p.id}`} className="adm-icon-btn p-2.5 rounded-xl bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all" title="تعديل" aria-label="تعديل المنتج">
                               <IoPencilOutline />
                            </Link>
                            <button 
                              onClick={() => setShowDeleteModal(p.id)}
-                             className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:bg-rose-500 hover:text-white transition-all" 
-                             title="حذف"
+                             className="adm-icon-btn p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:bg-rose-500 hover:text-white transition-all" 
+                             title="حذف" aria-label="حذف المنتج"
                            >
                               <IoTrashOutline />
                            </button>
@@ -238,13 +236,13 @@ export default function AdminProductsPage() {
         <div className="px-6 py-5 border-t border-white/5 bg-white/[0.01] flex items-center justify-between text-xs font-bold text-gray-500">
            <p>عرض {filteredProducts.length} من أصل {products.length} منتج</p>
            <div className="flex items-center gap-2">
-              <button className="p-2 rounded-lg bg-white/5 border border-white/5 disabled:opacity-30 cursor-not-allowed">
+              <button aria-label="الصفحة السابقة" className="adm-icon-btn p-2 rounded-lg bg-white/5 border border-white/5 disabled:opacity-30 cursor-not-allowed">
                  <IoChevronForwardOutline className="rotate-180" />
               </button>
               <div className="flex items-center gap-1">
                  <span className="w-8 h-8 rounded-lg bg-cyan-400 text-black flex items-center justify-center">١</span>
               </div>
-              <button className="p-2 rounded-lg bg-white/5 border border-white/5 disabled:opacity-30 cursor-not-allowed">
+              <button aria-label="الصفحة التالية" className="adm-icon-btn p-2 rounded-lg bg-white/5 border border-white/5 disabled:opacity-30 cursor-not-allowed">
                  <IoChevronBackOutline className="rotate-180" />
               </button>
            </div>
@@ -254,11 +252,11 @@ export default function AdminProductsPage() {
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(null)}></div>
+           <div className="adm-modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(null)}></div>
            <motion.div 
              initial={{ scale: 0.9, opacity: 0 }}
              animate={{ scale: 1, opacity: 1 }}
-             className="relative w-full max-w-sm rounded-[32px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl text-center"
+             className="adm-modal relative w-full max-w-sm rounded-[32px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl text-center" role="alertdialog" aria-modal="true" aria-label="تأكيد حذف المنتج"
            >
               <div className="w-16 h-16 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center mx-auto mb-6">
                  <IoTrashOutline className="text-3xl" />
@@ -270,13 +268,13 @@ export default function AdminProductsPage() {
               <div className="mt-8 flex gap-3">
                  <button 
                    onClick={() => handleDelete(showDeleteModal)}
-                   className="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-2xl transition-colors"
+                   className="adm-btn-danger flex-1 text-white font-bold py-3 rounded-2xl transition-colors"
                  >
                    نعم، احذف المنتج
                  </button>
                  <button 
                    onClick={() => setShowDeleteModal(null)}
-                   className="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-2xl border border-white/5 transition-colors"
+                   className="adm-btn-ghost flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-2xl border border-white/5 transition-colors"
                  >
                    تراجع
                  </button>

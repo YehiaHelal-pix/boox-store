@@ -69,7 +69,7 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
               </div>
               <button 
                 onClick={onClose}
-                className="grid h-11 w-11 place-items-center rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                className="adm-icon-btn grid h-12 w-12 place-items-center rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
                 aria-label="إغلاق القائمة"
               >
                 <IoCloseOutline className="text-2xl" />
@@ -82,7 +82,7 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
                 const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
                 return (
                   <Link key={item.href} href={item.href} onClick={onClose}>
-                    <div className={`relative flex min-h-[52px] items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group ${
+                    <div className={`adm-nav-item relative flex min-h-[54px] items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group ${
                       isActive ? 'text-white border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.28),rgba(14,165,233,0.16))]' : 'text-gray-400 hover:text-white hover:bg-white/5'
                     }`}>
                       <item.icon className={`text-xl transition-colors ${isActive ? 'text-cyan-300' : 'group-hover:text-violet-300'}`} />
@@ -99,7 +99,7 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
             {/* Bottom Actions */}
             <div className="p-6 border-t border-white/5 space-y-2">
               <Link href="/admin/settings" onClick={onClose}>
-                 <div className="flex min-h-[52px] items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
+                 <div className="adm-nav-item flex min-h-[54px] items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
                     <IoSettingsOutline className="text-xl group-hover:text-violet-300" />
                     <span className="font-bold text-sm">الإعدادات</span>
                  </div>
@@ -109,7 +109,7 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
                   onClose();
                   window.location.assign('/auth/logout');
                 }}
-                className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10 text-right"
+                className="adm-nav-item flex min-h-[54px] w-full items-center gap-3 px-4 py-3 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10 text-right"
               >
                 <IoLogOutOutline className="text-xl" />
                 <span className="font-bold text-sm">تسجيل الخروج</span>

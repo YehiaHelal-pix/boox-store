@@ -28,7 +28,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         <div className="flex items-center gap-3 lg:gap-4 flex-1">
           <button 
             onClick={onMenuClick}
-            className="grid h-11 w-11 place-items-center -mr-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all lg:hidden"
+            className="adm-icon-btn grid h-12 w-12 place-items-center -mr-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all lg:hidden"
             aria-label="القائمة"
           >
             <IoMenuOutline className="text-2xl" />
@@ -53,7 +53,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
         {/* Right Side: Icons, Profile */}
         <div className="flex items-center gap-2 md:gap-6 flex-1 lg:flex-initial justify-end">
-          <button aria-label="التنبيهات" className="relative grid h-11 w-11 place-items-center rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-colors">
+          <button aria-label="التنبيهات" className="adm-icon-btn relative grid h-12 w-12 place-items-center rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-colors">
             <IoNotificationsOutline className="text-2xl" />
             <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-cyan-300 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.9)]"></span>
           </button>
@@ -65,7 +65,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
               <p className="text-[10px] text-gray-500 font-bold text-left leading-none">أدمن المتجر</p>
               <p className="text-xs text-white font-black mt-1 leading-none">{userEmail || 'تحميل...'}</p>
             </div>
-            <div className="grid h-11 w-11 place-items-center overflow-hidden rounded-full border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.35),rgba(14,165,233,0.22))] text-white">
+            <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-violet-400/35 bg-[linear-gradient(135deg,rgba(139,92,246,0.35),rgba(14,165,233,0.22))] text-white shadow-[0_10px_24px_rgba(99,102,241,0.4)]">
               <IoPersonCircleOutline className="text-2xl" />
             </div>
           </div>

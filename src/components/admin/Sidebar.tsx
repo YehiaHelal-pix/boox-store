@@ -48,7 +48,7 @@ export default function Sidebar() {
           const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
           return (
             <Link key={item.href} href={item.href}>
-              <div className={`relative flex min-h-[52px] items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
+              <div className={`adm-nav-item relative flex min-h-[54px] items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
                 isActive ? 'text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}>
                 {isActive && (
@@ -75,14 +75,14 @@ export default function Sidebar() {
 
       <div className="p-6 border-t border-white/5 space-y-2">
         <Link href="/admin/settings">
-           <div className="flex min-h-[52px] items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
+           <div className="adm-nav-item flex min-h-[54px] items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors group">
               <IoSettingsOutline className="text-xl group-hover:text-violet-300" />
               <span className="font-bold text-sm">الإعدادات</span>
            </div>
         </Link>
         <button 
           onClick={() => window.location.assign('/auth/logout')}
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3.5 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10"
+          className="adm-nav-item flex min-h-[54px] w-full items-center gap-3 px-4 py-3.5 rounded-2xl text-rose-400/80 hover:text-rose-300 transition-colors group hover:bg-rose-500/10"
         >
           <IoLogOutOutline className="text-xl" />
           <span className="font-bold text-sm">تسجيل الخروج</span>

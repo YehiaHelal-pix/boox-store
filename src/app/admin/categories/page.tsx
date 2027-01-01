@@ -107,22 +107,23 @@ export default function AdminCategoriesPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="adm-page space-y-8">
+      <div className="adm-page-head">
         <div>
+          <p className="adm-eyebrow">Boox Admin</p>
           <h1 className="text-3xl font-black text-white">إدارة التصنيفات</h1>
           <p className="text-gray-400 mt-1">تنظيم المنتجات في أقسام لتسهيل التصفح.</p>
         </div>
         <button 
           onClick={() => openModal()}
-          className="cta-glossy flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl"
+          className="cta-glossy adm-btn-primary flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl"
         >
           <IoAddOutline className="text-xl" />
           إضافة تصنيف جديد
         </button>
       </div>
 
-      <div className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
             <thead>
@@ -135,10 +136,12 @@ export default function AdminCategoriesPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading ? (
-                <tr><td colSpan={4} className="px-6 py-10 text-center text-gray-500">جارٍ التحميل...</td></tr>
+                <tr><td colSpan={4} className="px-6 py-10"><div className="adm-skeleton" aria-label="جارٍ تحميل التصنيفات"><i/><i/><i/></div></td></tr>
+              ) : categories.length === 0 ? (
+                <tr><td colSpan={4} className="px-6 py-10"><div className="adm-empty"><IoLayersOutline /><p>لا توجد تصنيفات بعد. أضف أول تصنيف من الزر بالأعلى.</p></div></td></tr>
               ) : categories.map((cat) => (
                 <tr key={cat.id} className="hover:bg-white/[0.02] transition-colors group">
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4" data-label="اسم التصنيف">
                     <div className="flex items-center gap-3">
                        <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
                           <IoLayersOutline className="text-xl" />
@@ -149,24 +152,24 @@ export default function AdminCategoriesPage() {
                        </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-xs font-mono text-gray-400">{cat.slug}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4 text-xs font-mono text-gray-400" data-label="الرابط (Slug)">{cat.slug}</td>
+                  <td className="px-6 py-4" data-label="الحالة">
                     {cat.is_active ? (
-                      <span className="flex items-center gap-1 text-emerald-400 text-xs font-bold">
+                      <span className="adm-badge adm-badge-ok">
                         <IoCheckmarkCircleOutline /> نشط
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-gray-500 text-xs font-bold">
+                      <span className="adm-badge adm-badge-muted">
                         <IoCloseCircleOutline /> معطل
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-left">
+                  <td className="px-6 py-4 text-left" data-label="الإجراءات">
                     <div className="flex items-center justify-end gap-2">
-                       <button onClick={() => openModal(cat)} className="p-2.5 rounded-xl bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all">
+                       <button onClick={() => openModal(cat)} aria-label="تعديل التصنيف" className="adm-icon-btn p-2.5 rounded-xl bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all">
                           <IoPencilOutline />
                        </button>
-                       <button onClick={() => handleDelete(cat.id)} className="p-2.5 rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all">
+                       <button onClick={() => handleDelete(cat.id)} aria-label="حذف التصنيف" className="adm-icon-btn p-2.5 rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all">
                           <IoTrashOutline />
                        </button>
                     </div>
@@ -186,18 +189,18 @@ export default function AdminCategoriesPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md" 
+              className="adm-modal-backdrop absolute inset-0 bg-black/80 backdrop-blur-md" 
               onClick={() => setIsModalOpen(false)}
             />
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl"
+              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج التصنيف"
             >
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-2xl font-black text-white">{editingCategory ? 'تعديل التصنيف' : 'إضافة تصنيف جديد'}</h2>
-                <button onClick={() => setIsModalOpen(false)} className="p-2 rounded-full hover:bg-white/5 text-gray-400 transition-colors">
+                <button onClick={() => setIsModalOpen(false)} aria-label="إغلاق" className="adm-icon-btn p-2 rounded-full hover:bg-white/5 text-gray-400 transition-colors">
                   <IoCloseOutline className="text-2xl" />
                 </button>
               </div>
@@ -249,7 +252,7 @@ export default function AdminCategoriesPage() {
                   />
                 </div>
 
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/5 border border-white/5">
+                <div className="adm-check-row flex items-center gap-3 p-4 rounded-xl bg-white/5 border border-white/5">
                    <input 
                      type="checkbox" 
                      checked={formData.is_active}
@@ -261,7 +264,7 @@ export default function AdminCategoriesPage() {
 
                 <button 
                   type="submit"
-                  className="w-full bg-cyan-400 hover:bg-cyan-500 text-black font-black py-4 rounded-2xl transition-all shadow-xl shadow-cyan-400/10"
+                  className="adm-btn-primary w-full font-black py-4 rounded-2xl transition-all shadow-xl"
                 >
                   {editingCategory ? 'حفظ التعديلات' : 'إنشاء التصنيف'}
                 </button>

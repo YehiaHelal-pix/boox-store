@@ -5,7 +5,7 @@
 // (requireAdminPage) and every API route re-checks requireAdminApiAccess
 // via runAdminSupport — this page alone grants nothing.
 import { useCallback, useEffect, useState } from 'react'
-import { MessagesSquare, RefreshCw, Send } from 'lucide-react'
+import { MessagesSquare, RefreshCw, Send, UserRound } from 'lucide-react'
 
 type Conversation = {
   id: string
@@ -22,6 +22,12 @@ const STATUS_LABEL: Record<Conversation['status'], string> = {
   active: 'رد تلقائي',
   handed_off: 'محتاجة ردك',
   closed: 'مغلقة',
+}
+
+const STATUS_BADGE: Record<Conversation['status'], string> = {
+  active: 'adm-badge-ok',
+  handed_off: 'adm-badge-warn',
+  closed: 'adm-badge-muted',
 }
 
 export default function AdminSupportPage() {
@@ -79,10 +85,10 @@ export default function AdminSupportPage() {
   }
 
   return (
-    <div dir="rtl">
+    <div dir="rtl" className="adm-page">
       <div className="admin-overview-heading">
         <div>
-          <p className="admin-muted">Boox Admin</p>
+          <p className="adm-eyebrow">Boox Admin</p>
           <h1>رسائل خدمة العملاء</h1>
           <p className="admin-muted">الرد التلقائي بيرد من بيانات المتجر، والمحادثات اللي محتاجة إنسان بتظهر هنا.</p>
         </div>
@@ -90,37 +96,42 @@ export default function AdminSupportPage() {
           <RefreshCw size={17} /> تحديث
         </button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="adm-error" role="alert">{error}</p>}
       {/* Responsive: one column on the owner's phone, two on desktop. */}
       <div className="grid grid-cols-1 md:grid-cols-[minmax(240px,360px)_1fr] gap-4 items-start">
         <section className="admin-surface" aria-label="المحادثات">
           {conversations.length === 0 ? (
-            <p className="admin-muted">لا توجد محادثات بعد.</p>
+            <div className="adm-empty"><MessagesSquare /><p>لا توجد محادثات بعد.</p></div>
           ) : conversations.map((conversation) => (
             <button
               key={conversation.id}
               type="button"
               onClick={() => void open(conversation)}
               aria-pressed={selected?.id === conversation.id}
-              style={{ display: 'block', width: '100%', textAlign: 'right', padding: '12px 8px', borderBottom: '1px solid rgba(255,255,255,.08)' }}
+              className="adm-conv"
             >
-              <strong>{conversation.customer_name || conversation.customer_phone}</strong>
-              <span className="admin-muted" style={{ display: 'block' }}>
-                {STATUS_LABEL[conversation.status]} · {conversation.customer_phone}
+              <span className="adm-conv-avatar"><UserRound size={22} /></span>
+              <span className="adm-conv-main">
+                <strong>{conversation.customer_name || conversation.customer_phone}</strong>
+                <span className="admin-muted">{conversation.customer_phone}</span>
               </span>
+              <span className={`adm-badge ${STATUS_BADGE[conversation.status]}`}>{STATUS_LABEL[conversation.status]}</span>
             </button>
           ))}
         </section>
         <section className="admin-surface" aria-label="المحادثة المختارة">
           {!selected ? (
-            <p className="admin-muted"><MessagesSquare size={18} /> اختر محادثة لعرض رسائلها والرد عليها.</p>
+            <div className="adm-empty"><MessagesSquare /><p>اختر محادثة لعرض رسائلها والرد عليها.</p></div>
           ) : (
             <>
-              <h2>{selected.customer_name || selected.customer_phone} — {STATUS_LABEL[selected.status]}</h2>
-              <div style={{ display: 'grid', gap: 10, marginBlock: 16 }}>
+              <h2>{selected.customer_name || selected.customer_phone} <span className={`adm-badge ${STATUS_BADGE[selected.status]}`}>{STATUS_LABEL[selected.status]}</span></h2>
+              <div className="adm-thread">
                 {messages.map((message) => (
-                  <p key={message.id} style={{ margin: 0 }}>
-                    <strong>{message.role === 'customer' ? 'العميل' : message.role === 'admin' ? 'أنت' : 'الرد التلقائي'}: </strong>
+                  <p
+                    key={message.id}
+                    className={`adm-msg ${message.role === 'customer' ? 'adm-msg-customer' : message.role === 'admin' ? 'adm-msg-admin' : 'adm-msg-bot'}`}
+                  >
+                    <strong>{message.role === 'customer' ? 'العميل' : message.role === 'admin' ? 'أنت' : 'الرد التلقائي'}</strong>
                     {message.body}
                   </p>
                 ))}
@@ -132,10 +143,10 @@ export default function AdminSupportPage() {
                     onChange={(event) => setReply(event.target.value)}
                     placeholder="اكتب ردك للعميل…"
                     aria-label="رد المالك"
-                    style={{ flex: '1 1 200px', minWidth: 0, padding: '12px 14px', borderRadius: 12 }}
+                    style={{ flex: '1 1 200px', minWidth: 0 }}
                     onKeyDown={(event) => { if (event.key === 'Enter') void sendReply() }}
                   />
-                  <button type="button" className="admin-refresh" onClick={() => void sendReply()} disabled={sending || !reply.trim()}>
+                  <button type="button" className="adm-btn-primary" onClick={() => void sendReply()} disabled={sending || !reply.trim()}>
                     <Send size={16} /> إرسال
                   </button>
                 </div>

@@ -96,18 +96,19 @@ export default function AdminFiltersPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="adm-page space-y-8">
+      <div className="adm-page-head">
         <div>
+          <p className="adm-eyebrow">Boox Admin</p>
           <h1 className="text-3xl font-black text-white">إدارة الفلاتر</h1>
           <p className="text-gray-400 mt-1">تحديد فلاتر البحث المخصصة لكل قسم.</p>
         </div>
-        <button onClick={() => openModal()} className="cta-glossy flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl">
+        <button onClick={() => openModal()} className="cta-glossy adm-btn-primary flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white shadow-xl">
           <IoAddOutline className="text-xl" /> إضافة فلتر جديد
         </button>
       </div>
 
-      <div className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
+      <div className="adm-table-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl overflow-hidden shadow-2xl">
          <table className="w-full text-right">
             <thead>
               <tr className="border-b border-white/5 bg-white/[0.02]">
@@ -119,16 +120,18 @@ export default function AdminFiltersPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading ? (
-                <tr><td colSpan={4} className="px-6 py-10 text-center">جارٍ التحميل...</td></tr>
+                <tr><td colSpan={4} className="px-6 py-10"><div className="adm-skeleton" aria-label="جارٍ تحميل الفلاتر"><i/><i/><i/></div></td></tr>
+              ) : filters.length === 0 ? (
+                <tr><td colSpan={4} className="px-6 py-10"><div className="adm-empty"><IoFilterOutline /><p>لا توجد فلاتر بعد. أضف أول فلتر من الزر بالأعلى.</p></div></td></tr>
               ) : filters.map((f) => (
                 <tr key={f.id} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="px-6 py-4 font-bold text-white">{f.label_ar}</td>
-                  <td className="px-6 py-4 text-xs text-cyan-400 font-bold">{f.category?.name_ar || 'عام'}</td>
-                  <td className="px-6 py-4 text-xs font-mono text-gray-500">{f.field_name}</td>
-                  <td className="px-6 py-4 text-left">
+                  <td className="px-6 py-4 font-bold text-white" data-label="الفلتر">{f.label_ar}</td>
+                  <td className="px-6 py-4" data-label="القسم"><span className="adm-badge adm-badge-info">{f.category?.name_ar || 'عام'}</span></td>
+                  <td className="px-6 py-4 text-xs font-mono text-gray-500" data-label="الحقل">{f.field_name}</td>
+                  <td className="px-6 py-4 text-left" data-label="الإجراءات">
                      <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => openModal(f)} className="p-2.5 rounded-xl bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all"><IoPencilOutline /></button>
-                        <button className="p-2.5 rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all"><IoTrashOutline /></button>
+                        <button onClick={() => openModal(f)} aria-label="تعديل الفلتر" className="adm-icon-btn p-2.5 rounded-xl bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all"><IoPencilOutline /></button>
+                        <button aria-label="حذف الفلتر" className="adm-icon-btn p-2.5 rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all"><IoTrashOutline /></button>
                      </div>
                   </td>
                 </tr>
@@ -140,11 +143,11 @@ export default function AdminFiltersPage() {
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setIsModalOpen(false)}></div>
+            <div className="adm-modal-backdrop absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setIsModalOpen(false)}></div>
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl"
+              className="adm-modal relative w-full max-w-lg rounded-[36px] border border-white/10 bg-[#0f172a] p-8 shadow-2xl" role="dialog" aria-modal="true" aria-label="نموذج الفلتر"
             >
               <h2 className="text-2xl font-black text-white mb-8">{editingFilter ? 'تعديل الفلتر' : 'إضافة فلتر جديد'}</h2>
               <form onSubmit={handleSubmit} className="space-y-6">
@@ -165,7 +168,7 @@ export default function AdminFiltersPage() {
                        {categories.map(c => <option key={c.id} value={c.id}>{c.name_ar}</option>)}
                     </select>
                  </div>
-                 <button type="submit" className="w-full bg-cyan-400 text-black font-black py-4 rounded-2xl">حفظ الفلتر</button>
+                 <button type="submit" className="adm-btn-primary w-full font-black py-4 rounded-2xl">حفظ الفلتر</button>
               </form>
             </motion.div>
           </div>

@@ -51,17 +51,22 @@ export default function AdminHomepagePage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-black text-white">إدارة الصفحة الرئيسية</h1>
-        <p className="text-gray-400 mt-1">تخصيص العناوين وترتيب الأقسام في واجهة المتجر.</p>
+    <div className="adm-page space-y-8">
+      <div className="adm-page-head">
+        <div>
+          <p className="adm-eyebrow">Boox Admin</p>
+          <h1 className="text-3xl font-black text-white">إدارة الصفحة الرئيسية</h1>
+          <p className="text-gray-400 mt-1">تخصيص العناوين وترتيب الأقسام في واجهة المتجر.</p>
+        </div>
       </div>
 
       <div className="grid gap-6">
         {loading ? (
-          <div className="p-20 text-center text-gray-500 font-bold">جارٍ التحميل...</div>
+          <div className="adm-skeleton" aria-label="جارٍ تحميل أقسام الصفحة الرئيسية"><i/><i/><i/></div>
+        ) : sections.length === 0 ? (
+          <div className="adm-empty"><IoSettingsOutline /><p>لا توجد أقسام للصفحة الرئيسية بعد.</p></div>
         ) : sections.map((section) => (
-          <div key={section.id} className="rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 group">
+          <div key={section.id} className="adm-card rounded-[32px] border border-white/5 bg-[#0b0f16]/50 backdrop-blur-xl p-8 group">
             <div className="flex flex-col lg:flex-row gap-8 items-start lg:items-center">
                <div className="flex-1 space-y-6 w-full">
                   <div className="flex items-center justify-between">
@@ -76,9 +81,8 @@ export default function AdminHomepagePage() {
                      </div>
                      <button 
                        onClick={() => handleUpdate(section.id, { is_active: !section.is_active })}
-                       className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                         section.is_active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
-                       }`}
+                       aria-pressed={section.is_active}
+                       className={`adm-badge ${section.is_active ? 'adm-badge-ok' : 'adm-badge-danger'} transition-all`}
                      >
                         {section.is_active ? <IoEyeOutline /> : <IoEyeOffOutline />}
                         {section.is_active ? 'ظاهر' : 'مخفي'}

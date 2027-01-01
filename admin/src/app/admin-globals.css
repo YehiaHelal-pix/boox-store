@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @source '../../../src';
-@import '../../../src/app/globals.css';
+/* Store globals MUST stay in the base layer: unlayered author CSS beats
+   Tailwind's layered utilities, so importing it plain silently killed
+   every padding/margin utility in the admin (the `* {padding:0}` reset
+   and storefront `main`/`body` padding rules won over the padding/margin utilities), which
+   is why the inner admin pages rendered flush and cramped. In
+   layer(base) the utilities win again; shared store classes the admin
+   reuses (cta-glossy, hide-scrollbar) still apply underneath them. */
+@import '../../../src/app/globals.css' layer(base);
 
 /* The separate admin app reuses the single implementation in ../src.
    Tailwind v4 auto content detection only scans this app's root, so
@@ -24,3 +31,19 @@
   --adm-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 45%, #0ea5e9 100%);
 }
 
+
+/* The store globals paint valid inputs green / invalid red and pulse
+   focused inputs with !important rules. Inside layer(base) those beat
+   the unlayered admin-studio.css, so neutralise them here in the same
+   layer (later + equal specificity wins); admin-studio.css owns the
+   real input styling. */
+@layer base {
+  .admin-studio :is(input, select, textarea):is(:valid, :invalid):not(:placeholder-shown),
+  .admin-studio :is(input, select, textarea):hover:not(:placeholder-shown) {
+    border-color: rgba(255, 255, 255, .1) !important;
+    box-shadow: none !important;
+  }
+  .admin-studio :is(input, select, textarea):focus {
+    animation: none !important;
+  }
+}
