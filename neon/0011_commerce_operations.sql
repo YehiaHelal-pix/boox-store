@@ -1335,7 +1335,7 @@ DROP POLICY IF EXISTS app_access ON public.notification_attempts;
 ALTER TABLE public.notification_attempts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY app_access ON public.notification_attempts FOR ALL TO boox_app USING (shop_id = NULLIF(current_setting('app.shop_id', true), '')::uuid) WITH CHECK (shop_id = NULLIF(current_setting('app.shop_id', true), '')::uuid);
 
-REVOKE UPDATE, DELETE ON TABLE public.order_items, public.inventory_movements, public.product_stock_movements, public.part_stock_movements, public.shipment_events, public.order_status_events, public.return_events, public.repair_diagnostics, public.repair_status_events, public.trade_in_events, public.notification_attempts FROM boox_app;
+REVOKE UPDATE, DELETE ON TABLE public.admin_activity_log, public.order_items, public.inventory_movements, public.product_stock_movements, public.part_stock_movements, public.shipment_events, public.order_status_events, public.return_events, public.repair_diagnostics, public.repair_status_events, public.trade_in_events, public.notification_attempts FROM boox_app;
 
 
 
