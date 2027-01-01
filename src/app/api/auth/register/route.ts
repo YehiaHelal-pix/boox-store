@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuth } from '@/lib/auth/server'
 import { queryOne } from '@/lib/db'
@@ -67,21 +68,6 @@ export async function POST(request: NextRequest) {
       return jsonError('رابط المحل غير صالح. يجب أن يحتوي فقط على أحرف إنجليزية صغيرة، أرقام، وشرطة (-)', 400)
     }
 
-    // 2. التحقق من فرادة الـ slug في قاعدة البيانات
-    let existingShop: { id: string } | null
-    try {
-      existingShop = await queryOne<{ id: string }>(
-        `SELECT id FROM public.shops WHERE slug = $1`,
-        [trimmedSlug],
-      )
-    } catch {
-      return jsonError('حدث خطأ أثناء التحقق من توفر رابط المحل', 500)
-    }
-
-    if (existingShop) {
-      return jsonError('رابط المحل هذا محجوز مسبقاً، يرجى اختيار رابط آخر', 400)
-    }
-
     const normalizedEmail = email.trim().toLowerCase()
 
     // Bootstrap race guard: registration is for the OWNER's first
@@ -89,17 +75,41 @@ export async function POST(request: NextRequest) {
     // must match it, and once any active admin exists registration
     // is refused outright — opening the flag can never mint a
     // second admin for a stranger who finds the URL first.
+    // This gate runs BEFORE any slug/database work so strangers
+    // cannot enumerate slugs or hammer the DB while the flag is open.
     const ownerEmail = process.env.BOOX_OWNER_EMAIL?.trim().toLowerCase()
     const expectedCode = process.env.ADMIN_BOOTSTRAP_CODE?.trim()
+    const codeOk =
+      !!expectedCode &&
+      !!bootstrapCode &&
+      bootstrapCode.length === expectedCode.length &&
+      timingSafeEqual(Buffer.from(bootstrapCode), Buffer.from(expectedCode))
     // Fail closed: without the owner email AND a one-time bootstrap
     // code configured in the environment, registration never opens.
     // The code is proof of ownership — the email alone is public.
-    if (!ownerEmail || !expectedCode || bootstrapCode !== expectedCode) {
+    if (!ownerEmail || !codeOk || normalizedEmail !== ownerEmail) {
       return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
     }
-    if (normalizedEmail !== ownerEmail) {
-      return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
+
+    // 2. التحقق من فرادة الـ slug في قاعدة البيانات
+    let existingShop: { id: string } | null
+    try {
+      existingShop = await queryOne<{ id: string }>(
+        `SELECT id FROM public.shops WHERE slug = $1`,
+        [trimmedSlug],
+      )
+    } catch (error) {
+      // Server-side only: the pg error code/message names the real
+      // cause (missing table, permission, bad connection) in the
+      // deployment logs without leaking internals to the client.
+      console.error('[register] slug check failed:', error instanceof Error ? `${(error as { code?: string }).code ?? ''} ${error.message}` : 'unknown')
+      return jsonError('حدث خطأ أثناء التحقق من توفر رابط المحل', 500)
     }
+
+    if (existingShop) {
+      return jsonError('رابط المحل هذا محجوز مسبقاً، يرجى اختيار رابط آخر', 400)
+    }
+
     const existingAdmin = await queryOne<{ id: string }>(
       `SELECT id FROM public.admin_users WHERE is_active = true LIMIT 1`,
     )
