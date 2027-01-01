@@ -3,6 +3,7 @@ import { getAuth } from '@/lib/auth/server'
 import { queryOne } from '@/lib/db'
 import { deleteRowById, insertRow } from '@/lib/sql-helpers'
 import { fail, jsonError } from '@/lib/api-helpers'
+import { registrationAllowed } from '@/lib/app-role'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,10 @@ export async function POST(request: NextRequest) {
   // once (ALLOW_ADMIN_REGISTRATION=true in the deployment environment) to
   // create the admin account, then disables it again. The permanent model
   // (invite-only vs removed) is still the owner's decision.
-  if (process.env.ALLOW_ADMIN_REGISTRATION !== 'true') {
+  // Once separation is on (ADMIN_SEPARATED=true), registration is
+  // additionally restricted to the admin deployment (APP_ROLE=admin),
+  // never the public store domain. See src/lib/app-role.ts.
+  if (!registrationAllowed()) {
     return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
   }
 
@@ -42,8 +46,9 @@ export async function POST(request: NextRequest) {
       shopPhone?: string
       shopAddress?: string
       shopLogo?: string
+      bootstrapCode?: string
     }
-    const { email, password, shopName, shopSlug, shopPhone, shopAddress, shopLogo } = body
+    const { email, password, shopName, shopSlug, shopPhone, shopAddress, shopLogo, bootstrapCode } = body
 
     // 1. التحقق من المدخلات
     if (!email || !password || !shopName || !shopSlug || !shopPhone || !shopAddress) {
@@ -78,6 +83,29 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedEmail = email.trim().toLowerCase()
+
+    // Bootstrap race guard: registration is for the OWNER's first
+    // account only. When BOOX_OWNER_EMAIL is configured the email
+    // must match it, and once any active admin exists registration
+    // is refused outright — opening the flag can never mint a
+    // second admin for a stranger who finds the URL first.
+    const ownerEmail = process.env.BOOX_OWNER_EMAIL?.trim().toLowerCase()
+    const expectedCode = process.env.ADMIN_BOOTSTRAP_CODE?.trim()
+    // Fail closed: without the owner email AND a one-time bootstrap
+    // code configured in the environment, registration never opens.
+    // The code is proof of ownership — the email alone is public.
+    if (!ownerEmail || !expectedCode || bootstrapCode !== expectedCode) {
+      return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
+    }
+    if (normalizedEmail !== ownerEmail) {
+      return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
+    }
+    const existingAdmin = await queryOne<{ id: string }>(
+      `SELECT id FROM public.admin_users WHERE is_active = true LIMIT 1`,
+    )
+    if (existingAdmin) {
+      return jsonError('التسجيل مغلق — لإنشاء حساب أدمن تواصل مع مالك المتجر', 403)
+    }
 
     // 3. إدراج المحل الجديد في جدول shops
     const shopData = await insertRow<{ id: string }>(

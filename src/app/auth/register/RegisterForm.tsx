@@ -35,6 +35,7 @@ export function RegisterForm() {
   const [shopSlug, setShopSlug] = useState('')
   const [shopPhone, setShopPhone] = useState('')
   const [shopAddress, setShopAddress] = useState('')
+  const [bootstrapCode, setBootstrapCode] = useState('')
 
   // فحص وتنسيق الـ slug فورياً أثناء الكتابة
   function handleSlugChange(val: string) {
@@ -70,6 +71,7 @@ export function RegisterForm() {
           shopPhone,
           shopAddress,
           shopLogo: '/assets/boox-logo.jpg', // الشعار الافتراضي
+          bootstrapCode,
         }),
       })
 
@@ -178,6 +180,7 @@ export function RegisterForm() {
             </div>
           </div>
         </div>
+
       </div>
 
       <div className="my-6 border-t border-white/10"></div>
@@ -218,11 +221,24 @@ export function RegisterForm() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
+              aria-label="إظهار كلمة المرور"
               className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-white mb-2">رمز إنشاء المالك</label>
+          <input
+            type="password"
+            required
+            dir="ltr"
+            value={bootstrapCode}
+            onChange={(e) => setBootstrapCode(e.target.value)}
+            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white outline-none focus:border-[var(--neon-cyan)] transition"
+            placeholder="الرمز المضبوط في إعدادات النشر"
+          />
         </div>
       </div>
 
@@ -230,3 +246,4 @@ export function RegisterForm() {
     </form>
   )
 }
+

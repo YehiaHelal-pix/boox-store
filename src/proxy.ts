@@ -6,6 +6,7 @@ import {
   MODEL_CATALOG,
 } from '@/lib/model-catalog'
 import { fetchHiddenModelKeys } from '@/lib/hidden-models'
+import { decideRoleAccess } from '@/lib/app-role'
 
 // Auth gate for the admin area. The public storefront stays open: only
 // /admin/* (except /admin/login itself) requires a signed-in session.
@@ -42,6 +43,30 @@ function modelNotFoundResponse(): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const requestPath = request.nextUrl.pathname
+
+  // App-role separation (src/lib/app-role.ts): the admin deployment
+  // (APP_ROLE=admin) serves only the owner surface; the store
+  // deployment closes its admin surface once ADMIN_SEPARATED=true.
+  const roleDecision = decideRoleAccess(requestPath)
+  if (roleDecision.action === 'not-found') {
+    return requestPath.startsWith('/api/')
+      ? NextResponse.json({ error: 'not_found' }, { status: 404 })
+      : modelNotFoundResponse()
+  }
+  if (roleDecision.action === 'redirect-admin-home') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/admin'
+    return NextResponse.redirect(url)
+  }
+  if (roleDecision.action === 'redirect-admin-origin') {
+    try {
+      const target = new URL(requestPath, process.env.ADMIN_ORIGIN)
+      target.search = request.nextUrl.search
+      return NextResponse.redirect(target)
+    } catch {
+      return modelNotFoundResponse()
+    }
+  }
 
   // Model pages: unknown slugs are a real HTTP 404 and the 18 Pro
   // duplicate path redirects — decided here, before page streaming

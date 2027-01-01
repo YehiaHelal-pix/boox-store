@@ -80,6 +80,13 @@ export async function getAdminShopDetails(userId: string) {
 }
 
 export async function getAdminAuthState() {
+  // Separation: on the store deployment after ADMIN_SEPARATED=true an
+  // admin session must not unlock internal fields (internal_price,
+  // hidden products, inactive categories) through shared routes.
+  if (process.env.ADMIN_SEPARATED === 'true' && process.env.APP_ROLE !== 'admin') {
+    return { user: null, isAdmin: false, shopId: null, shopSlug: null, shopName: null }
+  }
+
   const user = await getAuthenticatedUser()
 
   if (!user) {
@@ -114,6 +121,16 @@ export async function requireAdminPage(nextPath = '/admin') {
 }
 
 export async function requireAdminApiAccess(): Promise<AdminApiAccess> {
+  // Separation (owner decision 2027-01-01): once ADMIN_SEPARATED=true,
+  // admin capabilities answer only on the admin deployment
+  // (APP_ROLE=admin) — including admin branches of shared routes
+  // (orders/products/settings/...) on the public store domain.
+  if (process.env.ADMIN_SEPARATED === 'true' && process.env.APP_ROLE !== 'admin') {
+    return {
+      response: NextResponse.json({ error: 'not_found' }, { status: 404 }),
+    }
+  }
+
   const user = await getAuthenticatedUser()
 
   if (!user) {
