@@ -60,8 +60,12 @@ export async function GET(request: NextRequest) {
   if (limited) return limited
   const sessionId = getSessionId(request)
   if (!sessionId) return jsonError('جلسة العميل غير صالحة. حدّث الصفحة وحاول مرة أخرى.', 401)
+
+  const client = await getPool().connect()
   try {
-    const result = await getPool().query(
+    await client.query('BEGIN')
+    await client.query("SELECT set_config('app.customer_session_id', $1, true)", [sessionId])
+    const result = await client.query(
       `SELECT id, label, recipient_name, recipient_phone, address_line, city,
               district, building, apartment, landmark, latitude, longitude,
               is_default, created_at, updated_at
@@ -70,9 +74,13 @@ export async function GET(request: NextRequest) {
        ORDER BY is_default DESC, created_at DESC`,
       [sessionId],
     )
+    await client.query('COMMIT')
     return NextResponse.json({ addresses: result.rows })
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
     return fail(error)
+  } finally {
+    client.release()
   }
 }
 
@@ -87,6 +95,7 @@ export async function POST(request: NextRequest) {
     const client = await getPool().connect()
     try {
       await client.query('BEGIN')
+      await client.query("SELECT set_config('app.customer_session_id', $1, true)", [sessionId])
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [sessionId])
       const existing = await client.query('SELECT id FROM public.customer_addresses WHERE session_id = $1 LIMIT 1', [sessionId])
       const makeDefault = input.is_default || existing.rowCount === 0
@@ -130,6 +139,7 @@ export async function DELETE(request: NextRequest) {
     const client = await getPool().connect()
     try {
       await client.query('BEGIN')
+      await client.query("SELECT set_config('app.customer_session_id', $1, true)", [sessionId])
       const removed = await client.query(
         'DELETE FROM public.customer_addresses WHERE id = $1 AND session_id = $2 RETURNING id, is_default',
         [id, sessionId],
