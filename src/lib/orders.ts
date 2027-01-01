@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db'
 import { calculateCouponDiscountCents, isCouponCurrentlyUsable, type Coupon } from '@/lib/coupons'
 import { lockStoreCoupons, saveStoreCouponsWithClient } from '@/lib/coupon-settings'
@@ -45,6 +46,10 @@ interface CreateOrderInput {
 interface LockedProduct {
   id: string
   name: string
+  model: string | null
+  storage: string | null
+  color: string | null
+  condition: string | null
   price: number | string | null
   price_on_inquiry: boolean | null
   price_hidden: boolean | null
@@ -56,6 +61,7 @@ interface LockedProduct {
 
 interface InventoryProduct {
   id: string
+  name: string
   in_stock: boolean | null
   is_available: boolean | null
   is_visible: boolean | null
@@ -148,9 +154,9 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     const existing = await client.query<{ order_number: string; total_price: string | number; status: OrderStatus }>(
       `SELECT order_number, total_price, status
        FROM public.orders
-       WHERE position($1 in COALESCE(notes, '')) > 0
+       WHERE idempotency_key = $1::uuid
        LIMIT 1`,
-      [`"idempotency_key":"${idempotencyKey}"`],
+      [idempotencyKey],
     )
 
     if (existing.rows[0]) {
@@ -166,7 +172,7 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     }
 
     const productResult = await client.query<LockedProduct>(
-      `SELECT id, name, price, price_on_inquiry, price_hidden, is_available, is_visible, in_stock, stock_quantity
+      `SELECT id, name, model, storage, color, condition, price, price_on_inquiry, price_hidden, is_available, is_visible, in_stock, stock_quantity
        FROM public.products
        WHERE id = ANY($1::uuid[])
        ORDER BY id
@@ -259,16 +265,77 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
     const deliveryNote = customerAddress === 'استلام من المحل' ? 'طريقة الاستلام: من المتجر' : 'طريقة الاستلام: توصيل'
     const notes = serializeOrderNotes(metadata, deliveryNote)
     const singleProductId = productIds.length === 1 ? productIds[0] : null
-    const inserted = await client.query<{ order_number: string; total_price: string | number }>(
+    const inserted = await client.query<{ id: string; order_number: string; total_price: string | number }>(
       `INSERT INTO public.orders
-         (customer_name, customer_phone, customer_address, product_id, quantity, total_price, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING order_number, total_price`,
-      [customerName, customerPhone, customerAddress, singleProductId, totalQuantity, totalCents / 100, notes],
+         (customer_name, customer_phone, customer_address, product_id, quantity,
+          total_price, notes, idempotency_key, subtotal_cents, discount_cents, coupon_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid, $9, $10, $11)
+       RETURNING id, order_number, total_price`,
+      [
+        customerName,
+        customerPhone,
+        customerAddress,
+        singleProductId,
+        totalQuantity,
+        totalCents / 100,
+        notes,
+        idempotencyKey,
+        subtotalCents,
+        couponResult.discountCents,
+        couponResult.couponCode,
+      ],
     )
 
-    if (!inserted.rows[0]) {
+    const createdOrder = inserted.rows[0]
+    if (!createdOrder) {
       throw new Error('Order insert returned no row')
+    }
+
+    // Persist the immutable commercial lines and the matching stock deltas
+    // in the same transaction as the order and stock reservation.
+    const inventoryEventId = randomUUID()
+    for (const [index, snapshot] of snapshots.entries()) {
+      const product = products.get(snapshot.product_id)
+      if (!product) throw new Error('Locked product disappeared before order line persistence')
+      const stockBefore = toAvailableStock(product.stock_quantity, product.in_stock)
+      const stockAfter = stockBefore - snapshot.quantity
+
+      await client.query(
+        `INSERT INTO public.order_items
+           (order_id, line_number, product_id, product_name, quantity, unit_price_cents, product_snapshot)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+        [
+          createdOrder.id,
+          index + 1,
+          snapshot.product_id,
+          snapshot.product_name,
+          snapshot.quantity,
+          toCents(snapshot.unit_price) ?? 0,
+          JSON.stringify({
+            model: product.model,
+            storage: product.storage,
+            color: product.color,
+            condition: product.condition,
+          }),
+        ],
+      )
+
+      await client.query(
+        `INSERT INTO public.inventory_movements
+           (event_id, order_id, product_id, product_name, movement_type,
+            quantity, stock_before, stock_after, note)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'reservation', $5, $6, $7, $8)`,
+        [
+          inventoryEventId,
+          createdOrder.id,
+          snapshot.product_id,
+          product.name,
+          snapshot.quantity,
+          stockBefore,
+          stockAfter,
+          'Order stock reservation',
+        ],
+      )
     }
 
     // Coupon usage is incremented under the same advisory lock and database
@@ -297,11 +364,27 @@ export async function createOrderTransaction(input: CreateOrderInput): Promise<C
   }
 }
 
-function orderInventoryLines(order: OrderRow): Array<{ product_id: string; quantity: number }> {
-  // Only orders created by this version contain a real stock reservation.
-  // Legacy orders are deliberately not restocked because they never reserved stock.
+async function orderInventoryLines(
+  client: PoolClient,
+  order: OrderRow,
+): Promise<Array<{ product_id: string | null; product_name: string; quantity: number }>> {
+  // Relational order_items is the source of truth for new orders. The notes
+  // payload remains a compatibility fallback for orders created before 0009.
+  const persisted = await client.query<{ product_id: string | null; product_name: string; quantity: number }>(
+    `SELECT product_id, product_name, quantity
+       FROM public.order_items
+      WHERE order_id = $1
+      ORDER BY line_number ASC`,
+    [order.id],
+  )
+  if (persisted.rows.length > 0) return persisted.rows
+
   const metadata = parseOrderNotes(order.notes).metadata
-  return metadata?.items?.map((item) => ({ product_id: item.product_id, quantity: item.quantity })) ?? []
+  return metadata?.items?.map((item) => ({
+    product_id: item.product_id,
+    product_name: item.product_name,
+    quantity: item.quantity,
+  })) ?? []
 }
 
 async function lockInventoryProducts(
@@ -310,7 +393,7 @@ async function lockInventoryProducts(
 ): Promise<Map<string, InventoryProduct>> {
   if (productIds.length === 0) return new Map()
   const result = await client.query<InventoryProduct>(
-    `SELECT id, stock_quantity, in_stock, is_available, is_visible
+    `SELECT id, name, stock_quantity, in_stock, is_available, is_visible
      FROM public.products
      WHERE id = ANY($1::uuid[])
      ORDER BY id
@@ -356,17 +439,22 @@ export async function updateOrderStatusTransaction(
         throw new OrderServiceError('لا يمكن إلغاء الطلب قبل حسم حالة إثبات الدفع وتسوية أي تحويل محتمل.', 409)
       }
     }
-    const inventoryLines = orderInventoryLines(previous)
-    const productIds = [...new Set(inventoryLines.map((line) => line.product_id))].sort()
+    const inventoryLines = await orderInventoryLines(client, previous)
+    const productIds = [...new Set(inventoryLines
+      .map((line) => line.product_id)
+      .filter((productId): productId is string => productId !== null))].sort()
     const inventory = await lockInventoryProducts(client, productIds)
+    const inventoryEventId = randomUUID()
 
     if (previous.status !== 'cancelled' && targetStatus === 'cancelled') {
       // A cancellation releases the reservation exactly once.
       for (const line of inventoryLines) {
+        if (!line.product_id) continue
         const product = inventory.get(line.product_id)
         if (!product) continue
         const current = toAvailableStock(product.stock_quantity, product.in_stock)
-        const next = Math.max(0, current) + line.quantity
+        const before = Math.max(0, current)
+        const next = before + line.quantity
         if (!Number.isSafeInteger(next) || next > 2_147_483_647) {
           throw new OrderServiceError('تعذر إعادة المخزون بسبب تجاوز حد الكمية.', 409)
         }
@@ -376,9 +464,25 @@ export async function updateOrderStatusTransaction(
            WHERE id = $1`,
           [line.product_id, next, next > 0],
         )
+        await client.query(
+          `INSERT INTO public.inventory_movements
+             (event_id, order_id, product_id, product_name, movement_type,
+              quantity, stock_before, stock_after, note)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'release', $5, $6, $7, $8)`,
+          [
+            inventoryEventId,
+            previous.id,
+            line.product_id,
+            product.name || line.product_name,
+            line.quantity,
+            before,
+            next,
+            'Order cancellation released reserved stock',
+          ],
+        )
       }
     } else if (previous.status === 'cancelled' && targetStatus !== 'cancelled') {
-      if (inventoryLines.length === 0) {
+      if (inventoryLines.length === 0 || inventoryLines.some((line) => line.product_id === null)) {
         throw new OrderServiceError('لا يمكن إعادة تفعيل الطلب لعدم توفر تفاصيل مخزون موثوقة.', 409)
       }
       if (inventory.size !== productIds.length) {
@@ -403,6 +507,22 @@ export async function updateOrderStatusTransaction(
            SET stock_quantity = $2, in_stock = $3, updated_at = now()
            WHERE id = $1`,
           [line.product_id, remaining, remaining > 0],
+        )
+        await client.query(
+          `INSERT INTO public.inventory_movements
+             (event_id, order_id, product_id, product_name, movement_type,
+              quantity, stock_before, stock_after, note)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'reservation', $5, $6, $7, $8)`,
+          [
+            inventoryEventId,
+            previous.id,
+            line.product_id,
+            product.name || line.product_name,
+            line.quantity,
+            current,
+            remaining,
+            'Order reactivation reserved stock again',
+          ],
         )
       }
     }
@@ -523,7 +643,11 @@ export async function expireUnpaidOrderReservations(options: {
         }
 
         const metadata = parseOrderNotes(order.notes).metadata
-        if (!metadata?.items?.length || metadata.version !== 1) {
+        const inventoryLines = await orderInventoryLines(client, order)
+        if (
+          inventoryLines.length === 0 ||
+          (metadata !== null && metadata.version !== 1)
+        ) {
           await deferInvalidReservationForReview(client, order, 'invalid_metadata', ttlMinutes)
           result.skipped_invalid_orders += 1
           await client.query('COMMIT')
@@ -531,8 +655,9 @@ export async function expireUnpaidOrderReservations(options: {
         }
 
         const quantities = new Map<string, number>()
+        const productNames = new Map<string, string>()
         let invalid = false
-        for (const item of metadata.items) {
+        for (const item of inventoryLines) {
           if (
             !item ||
             typeof item.product_id !== 'string' ||
@@ -550,6 +675,7 @@ export async function expireUnpaidOrderReservations(options: {
             break
           }
           quantities.set(item.product_id, next)
+          productNames.set(item.product_id, item.product_name)
         }
 
         if (invalid || quantities.size === 0) {
@@ -561,7 +687,15 @@ export async function expireUnpaidOrderReservations(options: {
 
         const productIds = [...quantities.keys()].sort()
         const inventory = await lockInventoryProducts(client, productIds)
-        const stockUpdates: Array<{ product_id: string; stock_quantity: number; in_stock: boolean }> = []
+        const stockUpdates: Array<{
+          product_id: string
+          product_name: string
+          quantity: number
+          stock_before: number
+          stock_after: number
+          stock_quantity: number
+          in_stock: boolean
+        }> = []
 
         for (const productId of productIds) {
           const product = inventory.get(productId)
@@ -580,6 +714,10 @@ export async function expireUnpaidOrderReservations(options: {
 
           stockUpdates.push({
             product_id: productId,
+            product_name: product.name || productNames.get(productId) || 'Deleted product',
+            quantity: quantities.get(productId) ?? 0,
+            stock_before: currentStock,
+            stock_after: nextStock,
             stock_quantity: nextStock,
             in_stock: nextStock > 0,
           })
@@ -616,6 +754,26 @@ export async function expireUnpaidOrderReservations(options: {
         if (cancelled.rows.length === 0) {
           await client.query('ROLLBACK')
           continue
+        }
+
+        const inventoryEventId = randomUUID()
+        for (const stock of stockUpdates) {
+          await client.query(
+            `INSERT INTO public.inventory_movements
+               (event_id, order_id, product_id, product_name, movement_type,
+                quantity, stock_before, stock_after, note)
+             VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'release', $5, $6, $7, $8)`,
+            [
+              inventoryEventId,
+              order.id,
+              stock.product_id,
+              stock.product_name,
+              stock.quantity,
+              stock.stock_before,
+              stock.stock_after,
+              'Unpaid order reservation expired',
+            ],
+          )
         }
 
         await client.query(
